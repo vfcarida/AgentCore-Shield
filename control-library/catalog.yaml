@@ -1,0 +1,79 @@
+# Master index of the control library. See .kiro/specs/03-cedar-dogwood-policy/design.md.
+# Every <<param>> token used in any file must be declared here, and each artifact's
+# `params` must equal the set of tokens its file uses.
+version: v1
+
+parameters:
+  gateway_arn:
+    description: ARN of the AgentCore Gateway that every policy targets.
+  gateway_execution_role_arn:
+    description: ARN of the IAM execution role used by the AgentCore Gateway.
+  memory_arn:
+    description: ARN of the AgentCore Memory resource.
+  approved_mcp_service_principal:
+    description: Service principal value of aws:CalledViaAWSMCP that the organization approves.
+
+artifacts:
+  - id: refund-abac
+    file: cedar/01-refund-abac.cedar
+    kind: policy
+    api_target: definition.cedar
+    validation_mode: FAIL_ON_ANY_FINDINGS
+    params: [gateway_arn]
+    owasp: [ASI02, ASI03, ASI09, "MCP02:2025"]
+
+  - id: tenant-and-scope-isolation
+    file: cedar/02-tenant-and-scope-isolation.cedar
+    kind: policy
+    api_target: definition.cedar
+    validation_mode: FAIL_ON_ANY_FINDINGS
+    params: [gateway_arn]
+    owasp: [ASI03, "MCP02:2025", "MCP07:2025"]
+
+  - id: mcp-io-guardrails
+    file: guardrails/02-mcp-io-guardrails.cedar
+    kind: policy
+    api_target: definition.policy
+    validation_mode: FAIL_ON_ANY_FINDINGS
+    params: [gateway_arn]
+    owasp: [ASI01, "MCP06:2025", "MCP10:2025"]
+
+  - id: disburse-only-approved
+    file: dogwood/03-disburse-only-approved.dw
+    kind: policy
+    api_target: definition.policy
+    validation_mode: FAIL_ON_ANY_FINDINGS
+    params: [gateway_arn]
+    owasp: [ASI02, ASI09, "MCP02:2025"]
+
+  - id: bedrock-guardrail-config
+    file: guardrails/bedrock-guardrail-config.json
+    kind: guardrail-config
+    api_target: bedrock.CreateGuardrail
+    validation_mode: null
+    params: []
+    owasp: [ASI01, "MCP01:2025", "MCP10:2025"]
+
+  - id: refund-compliance-rules
+    file: automated-reasoning/refund-compliance-rules.json
+    kind: automated-reasoning
+    api_target: bedrock.AutomatedReasoningPolicy
+    validation_mode: null
+    params: []
+    owasp: [ASI09]
+
+  - id: memory-gateway-only-resource-policy
+    file: iam-scp/memory-gateway-only-resource-policy.json
+    kind: resource-policy
+    api_target: bedrock-agentcore.MemoryResourcePolicy
+    validation_mode: null
+    params: [gateway_arn, gateway_execution_role_arn, memory_arn]
+    owasp: [ASI06, "MCP07:2025"]
+
+  - id: org-mcp-governance-scp
+    file: iam-scp/org-mcp-governance-scp.json
+    kind: scp
+    api_target: organizations.ServiceControlPolicy
+    validation_mode: null
+    params: [approved_mcp_service_principal]
+    owasp: [ASI04, "MCP09:2025"]

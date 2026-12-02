@@ -1,0 +1,22 @@
+[project]
+name = "shield-supervisor-agui"
+version = "0.1.0"
+description = "AgentCore Shield supervisor agent, exposed over AG-UI 1.0."
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = [
+    "strands-agentcore-shield[server,agents]",
+]
+
+[project.optional-dependencies]
+observability = ["aws-opentelemetry-distro~=0.21.0"]
+
+[tool.uv.sources]
+strands-agentcore-shield = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/supervisor_agui"]

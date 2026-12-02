@@ -1,0 +1,49 @@
+{
+  "name": "agentcore-shield-guardrail",
+  "description": "Blocks prompt attacks, sensitive information, AWS access keys, and JWTs.",
+  "blockedInputMessaging": "This request was blocked by AgentCore Shield.",
+  "blockedOutputsMessaging": "This response was blocked by AgentCore Shield.",
+  "contentPolicyConfig": {
+    "filtersConfig": [
+      { "type": "PROMPT_ATTACK", "inputStrength": "HIGH", "outputStrength": "NONE" }
+    ]
+  },
+  "sensitiveInformationPolicyConfig": {
+    "piiEntitiesConfig": [
+      {
+        "type": "US_SOCIAL_SECURITY_NUMBER",
+        "action": "BLOCK",
+        "inputEnabled": true,
+        "outputEnabled": true
+      },
+      {
+        "type": "CREDIT_DEBIT_CARD_NUMBER",
+        "action": "BLOCK",
+        "inputEnabled": true,
+        "outputEnabled": true
+      }
+    ],
+    "regexesConfig": [
+      {
+        "name": "aws-access-key-id",
+        "description": "AWS access key ID",
+        "pattern": "AKIA[0-9A-Z]{16}",
+        "action": "BLOCK",
+        "inputAction": "BLOCK",
+        "outputAction": "BLOCK",
+        "inputEnabled": true,
+        "outputEnabled": true
+      },
+      {
+        "name": "jwt",
+        "description": "JSON Web Token (three base64url segments)",
+        "pattern": "eyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}",
+        "action": "BLOCK",
+        "inputAction": "BLOCK",
+        "outputAction": "BLOCK",
+        "inputEnabled": true,
+        "outputEnabled": true
+      }
+    ]
+  }
+}

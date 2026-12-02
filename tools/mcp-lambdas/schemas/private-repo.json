@@ -1,0 +1,32 @@
+[
+  {
+    "name": "write",
+    "description": "Write a file to a private repository of the caller's tenant.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string",
+          "description": "File content, at most 20000 characters."
+        },
+        "path": {
+          "type": "string",
+          "description": "File path inside the repository."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Set by the gateway from the caller's token. Any value sent by the caller is replaced."
+        },
+        "repo": {
+          "type": "string",
+          "description": "Repository name."
+        }
+      },
+      "required": [
+        "repo",
+        "path",
+        "content"
+      ]
+    }
+  }
+]

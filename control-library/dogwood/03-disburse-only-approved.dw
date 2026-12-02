@@ -1,0 +1,37 @@
+// definition.policy | Mitigates ASI02, ASI09, MCP02:2025
+// Gateway: <<gateway_arn>>
+
+// Prerequisite. Under default deny, an action that is never permitted never records
+// a ::response event, so the temporal rule below could never match.
+@id("approve-claim-permit-records-response")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"policy-auditor___approve_claim",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+);
+
+// Disbursement requires an approval response for the same resource and claim in the last hour.
+@id("disburse-permit-only-after-approval")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"finance-tools___disburse_payment",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when temporal {
+  formerly within 1h AgentCore::Action::"policy-auditor___approve_claim"::response{
+    eventResource: resource,
+    output.claimId: context.input.claimId
+  }
+};
+
+// Block read-then-exfiltrate: no write to the private repo after a public issue read.
+// 8h equals the session max_lifetime (28800 s), so the window covers the whole session.
+@id("forbid-public-read-then-private-write")
+forbid (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"private-repo___write",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when temporal {
+  formerly within 8h AgentCore::Action::"public-issue___read"::response
+};

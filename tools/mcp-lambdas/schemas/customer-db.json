@@ -1,0 +1,22 @@
+[
+  {
+    "name": "query_customer",
+    "description": "Look up one customer record by customer ID. Returns only records of the caller's tenant.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "description": "Customer ID, for example cust-1001."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Set by the gateway from the caller's token. Any value sent by the caller is replaced."
+        }
+      },
+      "required": [
+        "customerId"
+      ]
+    }
+  }
+]

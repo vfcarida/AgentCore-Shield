@@ -1,0 +1,15 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyShadowMcpServers",
+      "Effect": "Deny",
+      "Action": "*",
+      "Resource": "*",
+      "Condition": {
+        "Null": { "aws:CalledViaAWSMCP": "false" },
+        "StringNotEquals": { "aws:CalledViaAWSMCP": "<<approved_mcp_service_principal>>" }
+      }
+    }
+  ]
+}

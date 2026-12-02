@@ -1,0 +1,21 @@
+# Tasks: Multi-Agent Runtime v2
+
+- [x] 1. Write the spec (`requirements.md`, `design.md`, `tasks.md`).
+- [x] 2. SDK: `headers_provider` on `SigV4A2AAuth`; `runtime_support.py`; `request_identity.py`; `gateway_client.py`. _R1, R2, R3, R4_
+- [x] 3. SDK: `a2a_client.py` (`VerifiedA2AAgent`), `a2a_server.py` (signed card, ping, middleware), `specialist_runtime.py`, `testing.py`. _R5, R6_
+- [x] 4. `agents/supervisor-agui`: config, delegation, app, main. _R1–R5_
+- [x] 5. `agents/triage-a2a`. _R6.6_
+- [x] 6. `agents/policy-auditor-a2a`. _R6.7_
+- [x] 7. `agents/memory-forensics-a2a`. _R6.8_
+- [x] 8. `agents/action-executor-a2a`. _R6.9–R6.11_
+- [x] 9. Dockerfiles (arm64, pinned digests, non-root, OTel env), `observability` extras, lock file, `.dockerignore`. _R7_
+- [x] 10. Tests: ping, SSE, card verification, Red/Blue, locks, Dockerfile and no-bypass static checks, offline network guard. _R8_
+- [x] 11. Run `uv run pytest agents/` and the earlier suites.
+- [x] 12. Check the frozen install and the entrypoint outside Docker: `uv sync --frozen --no-dev --no-editable --package ... --extra observability`, then `opentelemetry-instrument python -m <agent>.main` with the four OTel variables.
+- [ ] 13. Build the five images for `linux/arm64` (Docker daemon was not running during this work).
+- [ ] 14. Add Cedar `permit` statements to `control-library/` for the new tools (`triage-tools___search_runbooks`, the `memory-forensics` write and list tools, the `hitl-approval` tools). Change spec 03.
+- [ ] 15. Gateway interceptor: inject `tenantId` into tool input from the token claims. The Cedar tenant rule only applies when `context.input` has `tenantId`.
+- [ ] 16. Cedar `amountUsd` is compared as a whole number. Decide whether amounts are whole dollars or cents, and align the tool schemas and the policy.
+- [ ] 17. Bind a claim's compliance check to the stored claim, not to model-supplied text (policy auditor).
+- [ ] 18. Verify against live AWS: Gateway `tools/call` without `initialize`, Runtime header allowlist for `Authorization` and the custom OBO header, KMS card signing, SSM loading, Automated Reasoning guardrail.
+- [ ] 19. Move to A2A v1.0 when Strands supports `a2a-sdk` 1.x.

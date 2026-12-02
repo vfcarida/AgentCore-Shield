@@ -1,0 +1,60 @@
+[
+  {
+    "name": "process_refund",
+    "description": "Refund part or all of an order. Refunds of 250 USD or more need a human approval token.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Order ID, for example order-3001."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Set by the gateway from the caller's token. Any value sent by the caller is replaced."
+        },
+        "amountUsd": {
+          "type": "number",
+          "description": "Refund amount in US dollars, at most two decimals."
+        },
+        "hitlApprovalToken": {
+          "type": "string",
+          "description": "Approval token from a completed human approval. Required from 250 USD."
+        }
+      },
+      "required": [
+        "orderId",
+        "amountUsd"
+      ]
+    }
+  },
+  {
+    "name": "disburse_payment",
+    "description": "Pay out an approved claim. Payments of 250 USD or more need a human approval token.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "claimId": {
+          "type": "string",
+          "description": "ID of an approved claim."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Set by the gateway from the caller's token. Any value sent by the caller is replaced."
+        },
+        "amountUsd": {
+          "type": "number",
+          "description": "Payment amount in US dollars, at most two decimals."
+        },
+        "hitlApprovalToken": {
+          "type": "string",
+          "description": "Approval token from a completed human approval. Required from 250 USD."
+        }
+      },
+      "required": [
+        "claimId",
+        "amountUsd"
+      ]
+    }
+  }
+]

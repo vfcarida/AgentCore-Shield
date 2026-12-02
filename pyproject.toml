@@ -1,0 +1,60 @@
+[project]
+name = "agentcore-shield"
+version = "0.1.0"
+description = "Open-source security monorepo for Amazon Bedrock AgentCore agents."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "strands-agentcore-shield[server,agents]",
+    "shield-supervisor-agui",
+    "shield-triage-a2a",
+    "shield-policy-auditor-a2a",
+    "shield-memory-forensics-a2a",
+    "shield-action-executor-a2a",
+    "shield-memory-poisoning-guard",
+    "shield-mcp-schema-pin-guard",
+    "shield-response-pii-scrubber",
+    "shield-request-pipeline",
+    "shield-hitl",
+    "shield-mcp-lambdas",
+    "shield-registry-publisher",
+    "pytest>=8.3",
+    "hypothesis>=6.120",
+    "pyyaml>=6.0",
+    "ruff>=0.8",
+    "moto[dynamodb,sns,ssm,s3]>=5.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*", "agents/*", "interceptors/*", "tools/*"]
+exclude = ["agents/tests"]
+
+[tool.uv.sources]
+strands-agentcore-shield = { workspace = true }
+shield-supervisor-agui = { workspace = true }
+shield-triage-a2a = { workspace = true }
+shield-policy-auditor-a2a = { workspace = true }
+shield-memory-forensics-a2a = { workspace = true }
+shield-action-executor-a2a = { workspace = true }
+shield-memory-poisoning-guard = { workspace = true }
+shield-mcp-schema-pin-guard = { workspace = true }
+shield-response-pii-scrubber = { workspace = true }
+shield-request-pipeline = { workspace = true }
+shield-hitl = { workspace = true }
+shield-mcp-lambdas = { workspace = true }
+shield-registry-publisher = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["red-team/pbt", "packages", "control-library/tests", "agents", "interceptors", "tools"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
