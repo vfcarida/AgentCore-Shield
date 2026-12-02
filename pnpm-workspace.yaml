@@ -1,0 +1,6 @@
+packages:
+  - frontend
+  - infra/cdk
+  - tools/mcp-lambdas
+  - interceptors/*
+  - power/agentcore-shield-power

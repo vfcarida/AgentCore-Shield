@@ -1,0 +1,144 @@
+{
+  "Comment": "Human approval for payments of 250 USD or more. Standard workflow. The task token is sent only to the register Lambda. A heartbeat is required every 300 s, so an approval nobody opens expires.",
+  "StartAt": "ValidateInput",
+  "States": {
+    "ValidateInput": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.tenantId", "IsString": true },
+            { "Variable": "$.requesterSub", "IsString": true },
+            { "Variable": "$.subjectId", "IsString": true },
+            { "Variable": "$.reason", "IsString": true },
+            { "Variable": "$.amountUsd", "IsNumeric": true }
+          ],
+          "Next": "CheckThreshold"
+        }
+      ],
+      "Default": "InvalidInput"
+    },
+    "InvalidInput": {
+      "Type": "Fail",
+      "Error": "InvalidInput",
+      "Cause": "tenantId, requesterSub, subjectId, reason, and amountUsd are required."
+    },
+    "CheckThreshold": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.amountUsd",
+          "NumericGreaterThanEquals": 250,
+          "Next": "GenerateApprovalId"
+        }
+      ],
+      "Default": "ApprovalNotRequired"
+    },
+    "ApprovalNotRequired": {
+      "Type": "Pass",
+      "Parameters": { "status": "NOT_REQUIRED" },
+      "End": true
+    },
+    "GenerateApprovalId": {
+      "Type": "Pass",
+      "Parameters": {
+        "approvalRequestId.$": "States.UUID()",
+        "tenantId.$": "$.tenantId",
+        "requesterSub.$": "$.requesterSub",
+        "subjectId.$": "$.subjectId",
+        "amountUsd.$": "$.amountUsd",
+        "reason.$": "$.reason"
+      },
+      "Next": "RequestHumanApproval"
+    },
+    "RequestHumanApproval": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {
+        "FunctionName": "<<hitl_register_function_arn>>",
+        "Payload": {
+          "taskToken.$": "$$.Task.Token",
+          "approvalRequestId.$": "$.approvalRequestId",
+          "tenantId.$": "$.tenantId",
+          "requesterSub.$": "$.requesterSub",
+          "subjectId.$": "$.subjectId",
+          "amountUsd.$": "$.amountUsd",
+          "reason.$": "$.reason"
+        }
+      },
+      "TimeoutSeconds": 3600,
+      "HeartbeatSeconds": 300,
+      "ResultPath": "$.decision",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["HitlRejected"],
+          "ResultPath": "$.rejection",
+          "Next": "Rejected"
+        },
+        {
+          "ErrorEquals": ["States.HeartbeatTimeout", "States.Timeout"],
+          "ResultPath": "$.error",
+          "Next": "MarkExpired"
+        },
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "MarkFailed"
+        }
+      ],
+      "Next": "Approved"
+    },
+    "Approved": {
+      "Type": "Pass",
+      "Parameters": {
+        "status": "APPROVED",
+        "approvalRequestId.$": "$.approvalRequestId",
+        "approvalToken.$": "$.decision.approvalToken"
+      },
+      "End": true
+    },
+    "Rejected": {
+      "Type": "Pass",
+      "Parameters": {
+        "status": "REJECTED",
+        "approvalRequestId.$": "$.approvalRequestId"
+      },
+      "End": true
+    },
+    "MarkExpired": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "<<approvals_table_name>>",
+        "Key": { "approvalRequestId": { "S.$": "$.approvalRequestId" } },
+        "UpdateExpression": "SET #s = :expired REMOVE approvalTokenHash, tokenExpiresAt",
+        "ConditionExpression": "#s = :pending",
+        "ExpressionAttributeNames": { "#s": "status" },
+        "ExpressionAttributeValues": { ":expired": { "S": "EXPIRED" }, ":pending": { "S": "PENDING" } }
+      },
+      "ResultPath": null,
+      "Catch": [
+        { "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "ResultPath": null, "Next": "Expired" }
+      ],
+      "Next": "Expired"
+    },
+    "Expired": {
+      "Type": "Fail",
+      "Error": "ApprovalExpired",
+      "Cause": "No approver kept the approval alive, or the approval timed out."
+    },
+    "MarkFailed": {
+      "Type": "Fail",
+      "Error": "ApprovalFailed",
+      "Cause": "The approval workflow failed."
+    }
+  }
+}

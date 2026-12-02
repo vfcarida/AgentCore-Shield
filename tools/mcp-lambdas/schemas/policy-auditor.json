@@ -1,0 +1,22 @@
+[
+  {
+    "name": "approve_claim",
+    "description": "Approve a claim that is pending review. Records the approver and the time.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "claimId": {
+          "type": "string",
+          "description": "Claim ID, for example claim-2001."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Set by the gateway from the caller's token. Any value sent by the caller is replaced."
+        }
+      },
+      "required": [
+        "claimId"
+      ]
+    }
+  }
+]

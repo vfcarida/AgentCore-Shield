@@ -1,0 +1,19 @@
+[project]
+name = "shield-response-pii-scrubber"
+version = "0.1.0"
+description = "Gateway RESPONSE interceptor that redacts secrets and personal data from tool responses."
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = [
+    "strands-agentcore-shield",
+]
+
+[tool.uv.sources]
+strands-agentcore-shield = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/response_pii_scrubber"]

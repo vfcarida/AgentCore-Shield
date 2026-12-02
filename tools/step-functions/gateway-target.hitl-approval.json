@@ -1,0 +1,20 @@
+{
+  "name": "hitl-approval",
+  "description": "Start a human approval and read its status. SendTask* and GetExecutionHistory are deliberately not exposed: task tokens must never reach an agent.",
+  "targetConfiguration": {
+    "mcp": {
+      "connector": {
+        "source": { "connectorId": "states" },
+        "configurations": [
+          {
+            "name": "StartExecution",
+            "parameterValues": { "stateMachineArn": "<<state_machine_arn>>" }
+          },
+          {
+            "name": "DescribeExecution"
+          }
+        ]
+      }
+    }
+  }
+}

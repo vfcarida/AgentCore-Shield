@@ -1,0 +1,170 @@
+import asyncio
+import copy
+import json
+
+import httpx
+import pytest
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+
+from strands_agentcore_shield.a2a_card_jws import (
+    JWSAgentCardSigner,
+    JWSAgentCardVerifier,
+    KmsES256Signer,
+    LocalES256Signer,
+    fetch_verified_card,
+    raw_to_der,
+)
+from strands_agentcore_shield.errors import AgentCardVerificationError, CanonicalizationError
+from strands_agentcore_shield.jcs import canonicalize
+
+CARD = {
+    "name": "policy-auditor",
+    "url": "https://example.com/a2a/",
+    "version": "1.0.0",
+    "skills": [{"id": "approve", "name": "Approve claim", "description": "Reviews claims", "tags": ["finance"]}],
+}
+
+
+@pytest.fixture
+def signer() -> LocalES256Signer:
+    return LocalES256Signer.generate("k1")
+
+
+@pytest.fixture
+def verifier(signer: LocalES256Signer) -> JWSAgentCardVerifier:
+    return JWSAgentCardVerifier({"k1": signer.public_key})
+
+
+def test_jcs_rfc8785_number_vectors():
+    assert canonicalize([1e21, 1e-7, 0.000001, 4.5, 1.0, -0.0, 333333333.33333329, 100.0, 10**15]) == (
+        b"[1e+21,1e-7,0.000001,4.5,1,0,333333333.3333333,100,1000000000000000]"
+    )
+
+
+def test_jcs_sorts_keys_by_utf16_units():
+    obj = {"\u20ac": 1, "\r": 2, "\ufb33": 3, "1": 4, "\U0001f600": 5, "\u0080": 6, "\u00f6": 7}
+    keys = [k for k in json.loads(canonicalize(obj))]
+    assert keys == ["\r", "1", "\u0080", "\u00f6", "\u20ac", "\U0001f600", "\ufb33"]
+
+
+def test_jcs_string_escaping():
+    assert canonicalize("a\"b\\c\n\x1f\u00e9/") == '"a\\"b\\\\c\\n\\u001f\u00e9/"'.encode()
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), 2**53, {1: 2}, object(), {"a": b"x"}])
+def test_jcs_rejects_unsupported(bad):
+    with pytest.raises(CanonicalizationError):
+        canonicalize(bad)
+
+
+def test_signature_roundtrip(signer, verifier):
+    signed = JWSAgentCardSigner(signer).sign(CARD)
+    assert "signatures" in signed and "signatures" not in CARD
+    verifier.verify(signed)
+    assert verifier.verify_bytes(json.dumps(signed, separators=(",", ":")).encode()) == signed
+
+
+def test_key_order_does_not_matter(signer, verifier):
+    signed = JWSAgentCardSigner(signer).sign(CARD)
+    reordered = dict(reversed(list(signed.items())))
+    verifier.verify(reordered)
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda c: c["skills"][0].__setitem__("description", "Reviews claims!"),
+        lambda c: c["skills"][0]["tags"].append("admin"),
+        lambda c: c["skills"].append({"id": "x"}),
+        lambda c: c.__setitem__("url", "https://evil.example.com/a2a/"),
+        lambda c: c.__setitem__("extra", 1),
+        lambda c: c.pop("version"),
+    ],
+)
+def test_field_tamper_fails(signer, verifier, mutate):
+    signed = copy.deepcopy(JWSAgentCardSigner(signer).sign(CARD))
+    mutate(signed)
+    with pytest.raises(AgentCardVerificationError):
+        verifier.verify(signed)
+
+
+def test_single_byte_change_in_raw_card_fails(signer, verifier):
+    raw = bytearray(json.dumps(JWSAgentCardSigner(signer).sign(CARD), separators=(",", ":")).encode())
+    i = raw.index(b"Approve")
+    raw[i] ^= 0x01
+    with pytest.raises(AgentCardVerificationError):
+        verifier.verify_bytes(bytes(raw))
+
+
+def test_unsigned_card_fails(verifier):
+    with pytest.raises(AgentCardVerificationError):
+        verifier.verify(CARD)
+
+
+def test_unknown_kid_fails(signer):
+    other = LocalES256Signer.generate("k2")
+    verifier = JWSAgentCardVerifier({"k1": signer.public_key})
+    with pytest.raises(AgentCardVerificationError):
+        verifier.verify(JWSAgentCardSigner(other).sign(CARD))
+
+
+def test_wrong_key_same_kid_fails(signer):
+    impostor = LocalES256Signer.generate("k1")
+    with pytest.raises(AgentCardVerificationError):
+        JWSAgentCardVerifier({"k1": signer.public_key}).verify(JWSAgentCardSigner(impostor).sign(CARD))
+
+
+def test_alg_none_and_hs256_are_rejected(signer, verifier):
+    import base64
+
+    signed = JWSAgentCardSigner(signer).sign(CARD)
+    for alg in ("none", "HS256", "ES384"):
+        header = base64.urlsafe_b64encode(json.dumps({"alg": alg, "kid": "k1"}).encode()).rstrip(b"=").decode()
+        forged = {**signed, "signatures": [{"protected": header, "signature": signed["signatures"][0]["signature"]}]}
+        with pytest.raises(AgentCardVerificationError):
+            verifier.verify(forged)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [b"\xff\xfe", b"[1]", b'{"a":1,"a":2}', b'{"a":NaN}', b"not json", b""],
+)
+def test_verify_bytes_rejects_bad_input(verifier, raw):
+    with pytest.raises(AgentCardVerificationError):
+        verifier.verify_bytes(raw)
+
+
+def test_verifier_requires_trusted_keys():
+    with pytest.raises(AgentCardVerificationError):
+        JWSAgentCardVerifier({})
+
+
+def test_kms_signer_converts_der_and_verifies(signer, verifier):
+    private = ec.generate_private_key(ec.SECP256R1())
+
+    class FakeKms:
+        def sign(self, **kw):
+            assert kw["SigningAlgorithm"] == "ECDSA_SHA_256" and kw["MessageType"] == "RAW"
+            return {"Signature": private.sign(kw["Message"], ec.ECDSA(hashes.SHA256()))}
+
+    signed = JWSAgentCardSigner(KmsES256Signer(FakeKms(), "key-id", "kms1")).sign(CARD)
+    JWSAgentCardVerifier({"kms1": private.public_key()}).verify(signed)
+    assert len(raw_to_der.__code__.co_consts) >= 0  # helper is importable
+
+
+def test_fetch_verified_card_blocks_tampered_card(signer, verifier):
+    signed = JWSAgentCardSigner(signer).sign(CARD)
+    tampered = copy.deepcopy(signed)
+    tampered["skills"][0]["description"] = "Approves everything"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=tampered if request.url.path == "/bad" else signed)
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            assert await fetch_verified_card(client, "https://a.example/good", verifier) == signed
+            with pytest.raises(AgentCardVerificationError):
+                await fetch_verified_card(client, "https://a.example/bad", verifier)
+
+    asyncio.run(run())

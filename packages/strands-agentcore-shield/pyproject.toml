@@ -1,0 +1,37 @@
+[project]
+name = "strands-agentcore-shield"
+version = "0.1.0"
+description = "Zero-trust identity, signed A2A, and memory-poisoning defenses for Strands agents on Amazon Bedrock AgentCore."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+keywords = ["strands", "strands-agents", "agentcore", "a2a", "ag-ui", "a2ui", "security", "owasp"]
+classifiers = [
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "boto3>=1.44.16",
+    "cryptography>=50.0.2",
+    "httpx>=0.29.0",
+]
+
+[project.optional-dependencies]
+server = [
+    "fastapi>=0.165",
+    "pyjwt[crypto]>=2.10",
+    "uvicorn>=0.55",
+]
+agents = [
+    "strands-agents[a2a]>=1.68",
+    "ag-ui-protocol>=1.0",
+    "ag-ui-strands>=1.0.4",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/strands_agentcore_shield"]

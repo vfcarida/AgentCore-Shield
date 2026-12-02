@@ -1,0 +1,31 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "guard-pre-tool",
+      "event": "PreToolUse",
+      "matcher": "write_file|edit_file|execute_bash",
+      "action": {
+        "type": "command",
+        "command": "python scripts/kiro-hooks/guard_pre_tool.py"
+      }
+    },
+    {
+      "name": "validate-controls",
+      "event": "PostFileSave",
+      "matcher": "^control-library/.*\\.(cedar|dw|yaml|json)$",
+      "action": {
+        "type": "command",
+        "command": "uv run python scripts/kiro-hooks/validate_controls.py"
+      }
+    },
+    {
+      "name": "stop-pbt-gate",
+      "event": "Stop",
+      "action": {
+        "type": "command",
+        "command": "uv run python scripts/kiro-hooks/stop_pbt_gate.py"
+      }
+    }
+  ]
+}

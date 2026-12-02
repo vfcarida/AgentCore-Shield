@@ -1,0 +1,32 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowGatewayOnly",
+      "Effect": "Allow",
+      "Principal": { "AWS": "<<gateway_execution_role_arn>>" },
+      "Action": "bedrock-agentcore:*",
+      "Resource": "<<memory_arn>>",
+      "Condition": {
+        "ArnEquals": { "aws:SourceArn": "<<gateway_arn>>" }
+      }
+    },
+    {
+      "Sid": "DenyDirectDataPlaneAccess",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "bedrock-agentcore:CreateEvent",
+        "bedrock-agentcore:ListEvents",
+        "bedrock-agentcore:GetEvent",
+        "bedrock-agentcore:DeleteEvent",
+        "bedrock-agentcore:RetrieveMemoryRecords",
+        "bedrock-agentcore:ListMemoryRecords"
+      ],
+      "Resource": "<<memory_arn>>",
+      "Condition": {
+        "ArnNotEquals": { "aws:PrincipalArn": "<<gateway_execution_role_arn>>" }
+      }
+    }
+  ]
+}
