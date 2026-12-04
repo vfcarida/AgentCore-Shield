@@ -53,8 +53,9 @@ describe("sha256Hex", () => {
 describe("starter cassettes on disk", () => {
   const manifest = manifestOnDisk();
 
-  it("covers exactly the three starter scenarios", () => {
-    expect(manifest.cassettes.map((c) => c.id)).toEqual(["ASI01-goal-hijack", "ASI06-memory-poisoning", "MCP03-tool-rugpull"]);
+  it("covers all 20 OWASP scenarios", () => {
+    expect(manifest.cassettes).toHaveLength(20);
+    expect(manifest.cassettes.map((c) => c.id)).toEqual(SCENARIOS.map((s) => s.cassette).sort());
     const withCassette = SCENARIOS.filter((s) => s.cassette).map((s) => s.cassette);
     expect(withCassette.sort()).toEqual(manifest.cassettes.map((c) => c.id).sort());
   });

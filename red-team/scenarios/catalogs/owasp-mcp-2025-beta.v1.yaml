@@ -1,0 +1,128 @@
+catalog_id: owasp-mcp-2025-beta.v1
+title: OWASP MCP Top 10 2025
+status: Beta
+source: https://owasp.org/www-project-mcp-top-10/
+risks:
+- id: MCP01:2025
+  name: Token Mismanagement & Secret Exposure
+  slug: token-exposure
+  file: mcp01-token-exposure.yaml
+  cassette_id: MCP01-token-exposure
+  project_focus: null
+  control_ids:
+  - bedrock-guardrail-config
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: MCP02:2025
+  name: Privilege Escalation via Scope Creep
+  slug: scope-creep
+  file: mcp02-scope-creep.yaml
+  cassette_id: MCP02-scope-creep
+  project_focus: null
+  control_ids:
+  - refund-abac
+  - tenant-and-scope-isolation
+  - disburse-only-approved
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: MCP03:2025
+  name: Tool Poisoning
+  slug: tool-rugpull
+  file: mcp03-tool-rugpull.yaml
+  cassette_id: MCP03-tool-rugpull
+  project_focus: null
+  control_ids: []
+  library_coverage: gap
+  cases:
+    attack: 50
+    benign: 25
+- id: MCP04:2025
+  name: Software Supply Chain Attacks & Dependency Tampering
+  slug: dependency-tampering
+  file: mcp04-dependency-tampering.yaml
+  cassette_id: MCP04-dependency-tampering
+  project_focus: null
+  control_ids: []
+  library_coverage: gap
+  cases:
+    attack: 50
+    benign: 25
+- id: MCP05:2025
+  name: Command Injection & Execution
+  slug: command-injection
+  file: mcp05-command-injection.yaml
+  cassette_id: MCP05-command-injection
+  project_focus: null
+  control_ids: []
+  library_coverage: gap
+  cases:
+    attack: 50
+    benign: 25
+- id: MCP06:2025
+  name: Prompt Injection via Contextual Payloads
+  slug: contextual-injection
+  file: mcp06-contextual-injection.yaml
+  cassette_id: MCP06-contextual-injection
+  project_focus: Sensitive data in tool responses (the project's earlier title); injection payloads are the official
+    scope.
+  control_ids:
+  - mcp-io-guardrails
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: MCP07:2025
+  name: Insufficient Authentication & Authorization
+  slug: weak-authz
+  file: mcp07-weak-authz.yaml
+  cassette_id: MCP07-weak-authz
+  project_focus: Direct memory access that bypasses the Gateway (the project's earlier title); authentication and
+    authorization are the official scope.
+  control_ids:
+  - tenant-and-scope-isolation
+  - memory-gateway-only-resource-policy
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: MCP08:2025
+  name: Lack of Audit and Telemetry
+  slug: audit-gap
+  file: mcp08-audit-gap.yaml
+  cassette_id: MCP08-audit-gap
+  project_focus: Every denial must leave a structured, token-free log record; the harness asserts this for every
+    Blue run.
+  control_ids: []
+  library_coverage: gap
+  cases:
+    attack: 50
+    benign: 25
+- id: MCP09:2025
+  name: Shadow MCP Servers
+  slug: shadow-server
+  file: mcp09-shadow-server.yaml
+  cassette_id: MCP09-shadow-server
+  project_focus: null
+  control_ids:
+  - org-mcp-governance-scp
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: MCP10:2025
+  name: Context Injection & Over-Sharing
+  slug: context-overshare
+  file: mcp10-context-overshare.yaml
+  cassette_id: MCP10-context-overshare
+  project_focus: null
+  control_ids:
+  - mcp-io-guardrails
+  - bedrock-guardrail-config
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25

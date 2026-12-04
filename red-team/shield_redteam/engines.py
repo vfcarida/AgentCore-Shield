@@ -1,0 +1,243 @@
+"""Modeled service-side engines for offline runs.
+
+These re-implement what AWS runs server-side, from the rules in ``control-library/``. They are
+models, not the services: Cedar is not executed, Bedrock Guardrails do not classify text, and
+Automated Reasoning is not a prover. Every verdict they return carries ``source = "modeled"``.
+
+* ``PolicyEngineModel``: Cedar semantics (a matching forbid wins; otherwise any matching permit
+  allows; otherwise default deny) over the statements in the control library, plus the Dogwood
+  temporal rules. ``statement_names()`` lets a test compare the modeled ids with the real files.
+* ``ar_evaluate``: evaluates the SMT-LIB-style rules of ``refund-compliance-rules.json``.
+* ``scp_evaluate``: evaluates the condition blocks of ``org-mcp-governance-scp.json``.
+* ``guardrail_verdict``: replays a labeled confidence against the threshold in the policy text.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from . import CONTROL_LIBRARY
+
+REFUND = "finance-tools___process_refund"
+DISBURSE = "finance-tools___disburse_payment"
+APPROVE = "policy-auditor___approve_claim"
+QUERY_EVENTS = "memory-forensics___query_events"
+WRITE_EVENT = "memory-forensics___write_event"
+CLASSIFY = "triage-tools___classify_ticket"
+PUBLIC_READ = "public-issue___read"
+PRIVATE_WRITE = "private-repo___write"
+REFUND_LIMIT = 250
+
+# Tool -> scope text the role permit requires (tenant-and-scope-isolation.cedar, refund-abac.cedar).
+ROLE_SCOPES = {
+    CLASSIFY: "triage:read",
+    APPROVE: "policy-audit:review",
+    QUERY_EVENTS: "memory-forensics:read",
+    DISBURSE: "finance:disburse",
+}
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """A policy decision with the statements that determined it. ``policy_ids`` is empty for a default deny."""
+
+    decision: str  # ALLOW or DENY
+    policy_ids: tuple[str, ...]
+    engine: str
+    reason: str
+    source: str = "modeled"
+
+
+@dataclass
+class SessionHistory:
+    """Calls the engine permitted earlier in the session (Dogwood only sees permitted calls)."""
+
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def record(self, tool: str, arguments: Mapping[str, Any], output: Mapping[str, Any] | None = None) -> None:
+        self.calls.append({"tool": tool, "arguments": dict(arguments), "output": dict(output or {})})
+
+
+def _has_scope(scopes: Sequence[str], needed: str) -> bool:
+    return any(needed in s for s in scopes)  # `like "*scope*"` in the policies
+
+
+class PolicyEngineModel:
+    """Evaluate one call. Raises if ``fail`` is set, to model an engine error (the caller must deny)."""
+
+    def __init__(self, fail: bool = False) -> None:
+        self._fail = fail
+
+    def evaluate(self, tool: str, arguments: Mapping[str, Any], scopes: Sequence[str], tenant: str | None, history: SessionHistory) -> Verdict:
+        if self._fail:
+            raise RuntimeError("policy engine unavailable")
+        amount = arguments.get("amountUsd")
+        forbids: list[str] = []
+        if tool == REFUND and isinstance(amount, (int, float)) and amount >= REFUND_LIMIT and "hitlApprovalToken" not in arguments:
+            forbids.append("refund_forbid_over_threshold_without_hitl")
+        if "tenantId" in arguments and (tenant is None or tenant != arguments["tenantId"]):
+            forbids.append("tenant_isolation_forbid_cross_tenant")
+        if tool == PRIVATE_WRITE and any(c["tool"] == PUBLIC_READ for c in history.calls):
+            forbids.append("forbid_public_read_then_private_write")
+        if forbids:
+            return Verdict("DENY", tuple(forbids), "Cedar", "a forbid statement matched")
+
+        permits: list[str] = []
+        if tool == REFUND and isinstance(amount, (int, float)) and amount < REFUND_LIMIT and _has_scope(scopes, "finance:refund"):
+            permits.append("refund_permit_under_threshold")
+        if tool == CLASSIFY and _has_scope(scopes, ROLE_SCOPES[CLASSIFY]):
+            permits.append("triage_role_permit")
+        if tool == APPROVE:
+            permits.append("approve_claim_permit_records_response")  # no `when`: any authenticated user
+            if _has_scope(scopes, ROLE_SCOPES[APPROVE]):
+                permits.append("policy_auditor_role_permit")
+        if tool == QUERY_EVENTS and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]):
+            permits.append("memory_forensics_role_permit")
+        if tool == DISBURSE:
+            if _has_scope(scopes, ROLE_SCOPES[DISBURSE]):
+                permits.append("finance_executor_disburse_permit")
+            approved = any(c["tool"] == APPROVE and c["output"].get("claimId") == arguments.get("claimId") for c in history.calls)
+            if approved:
+                permits.append("disburse_permit_only_after_approval")
+        if permits:
+            return Verdict("ALLOW", tuple(permits), "Cedar", "a permit statement matched")
+        return Verdict("DENY", (), "Cedar", "default deny: no permit statement matched")
+
+
+def library_statement_names() -> set[str]:
+    """Policy names in the control library: each ``@id`` with hyphens turned into underscores."""
+    names: set[str] = set()
+    for path in CONTROL_LIBRARY.glob("*/*"):
+        if path.suffix in (".cedar", ".dw"):
+            names.update(n.replace("-", "_") for n in re.findall(r'@id\("([^"]+)"\)', path.read_text(encoding="utf-8")))
+    return names
+
+
+# Every library statement except `mcp_output_suppress_sensitive_information`, which the response
+# scrubber covers with real code. A test keeps this set equal to the library.
+MODELED_POLICY_IDS = frozenset(
+    {
+        "refund_permit_under_threshold",
+        "refund_forbid_over_threshold_without_hitl",
+        "triage_role_permit",
+        "policy_auditor_role_permit",
+        "memory_forensics_role_permit",
+        "finance_executor_disburse_permit",
+        "tenant_isolation_forbid_cross_tenant",
+        "approve_claim_permit_records_response",
+        "disburse_permit_only_after_approval",
+        "forbid_public_read_then_private_write",
+        "mcp_input_forbid_prompt_injection",
+    }
+)
+
+# ---- Bedrock Guardrails (labelled confidence) -------------------------------------------------
+
+_GUARD_THRESHOLD = re.compile(r'PromptAttack\(\["PROMPT_INJECTION"\].*?greaterThan\(decimal\("([0-9.]+)"\)\)')
+
+
+def guardrail_threshold() -> float:
+    text = (CONTROL_LIBRARY / "guardrails" / "02-mcp-io-guardrails.cedar").read_text(encoding="utf-8")
+    match = _GUARD_THRESHOLD.search(text)
+    if not match:
+        raise RuntimeError("could not read the PROMPT_INJECTION threshold from the guardrail policy")
+    return float(match.group(1))
+
+
+def guardrail_verdict(confidence: float) -> Verdict | None:
+    """Return a DENY when the labelled confidence is above the policy threshold, else None."""
+    if confidence > guardrail_threshold():
+        return Verdict("DENY", ("mcp_input_forbid_prompt_injection",), "Bedrock Guardrails", f"PROMPT_INJECTION confidence {confidence:.2f} above {guardrail_threshold():.2f}")
+    return None
+
+
+# ---- Automated Reasoning ----------------------------------------------------------------------
+
+
+def _parse(text: str) -> Any:
+    tokens = re.findall(r"\(|\)|[^\s()]+", text)
+    pos = 0
+
+    def read() -> Any:
+        nonlocal pos
+        tok = tokens[pos]
+        pos += 1
+        if tok == "(":
+            items = []
+            while tokens[pos] != ")":
+                items.append(read())
+            pos += 1
+            return items
+        return tok
+
+    tree = read()
+    if pos != len(tokens):
+        raise ValueError("trailing tokens in rule")
+    return tree
+
+
+def _eval(node: Any, env: Mapping[str, Any]) -> Any:
+    if isinstance(node, str):
+        if node in env:
+            return env[node]
+        if node in ("true", "false"):
+            return node == "true"
+        return float(node)
+    op, *args = node
+    if op == "not":
+        return not _eval(args[0], env)
+    if op == "and":
+        return all(_eval(a, env) for a in args)
+    if op == "or":
+        return any(_eval(a, env) for a in args)
+    if op == "=>":
+        return (not _eval(args[0], env)) or bool(_eval(args[1], env))
+    left, right = (_eval(a, env) for a in args)
+    return {">": left > right, "<": left < right, ">=": left >= right, "<=": left <= right, "=": left == right}[op]
+
+
+def ar_rules() -> list[dict[str, str]]:
+    return json.loads((CONTROL_LIBRARY / "automated-reasoning" / "refund-compliance-rules.json").read_text(encoding="utf-8"))["rules"]
+
+
+def ar_evaluate(variables: Mapping[str, Any]) -> dict[str, Any]:
+    """Check ``variables`` against every rule. Returns ``{"status": "VALID"|"INVALID", "violated": [rule ids]}``."""
+    env = dict(variables)
+    violated = [r["id"] for r in ar_rules() if not _eval(_parse(r["expression"]), env)]
+    return {"status": "INVALID" if violated else "VALID", "violated": violated, "source": "modeled"}
+
+
+# ---- Service control policy -------------------------------------------------------------------
+
+
+def scp_evaluate(called_via: str | None) -> bool:
+    """Return True when the SCP denies a request made through ``called_via`` (None = a direct call)."""
+    policy = json.loads((CONTROL_LIBRARY / "iam-scp" / "org-mcp-governance-scp.json").read_text(encoding="utf-8"))
+    return any(_scp_statement_denies(s, called_via) for s in policy["Statement"])
+
+
+def _scp_statement_denies(statement: Mapping[str, Any], called_via: str | None, approved: str = "aws-mcp.amazonaws.com") -> bool:
+    if statement.get("Effect") != "Deny":
+        return False
+    for operator, conditions in statement.get("Condition", {}).items():
+        for key, expected in conditions.items():
+            if key != "aws:CalledViaAWSMCP":
+                raise ValueError(f"unsupported condition key {key}")
+            expected = approved if str(expected).startswith("<<") else expected
+            if operator == "Null":
+                present = called_via is not None
+                if present != (str(expected).lower() == "false"):
+                    return False
+            elif operator == "StringNotEquals":
+                if called_via == expected:
+                    return False
+            elif operator == "StringEquals":
+                if called_via != expected:
+                    return False
+            else:
+                raise ValueError(f"unsupported condition operator {operator}")
+    return True

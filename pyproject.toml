@@ -27,6 +27,7 @@ dev = [
     "pyyaml>=6.0",
     "ruff>=0.8",
     "moto[dynamodb,sns,ssm,s3]>=5.0",
+    "pyarrow>=26.0.1",
 ]
 
 [tool.uv]
@@ -52,7 +53,7 @@ shield-mcp-lambdas = { workspace = true }
 shield-registry-publisher = { workspace = true }
 
 [tool.pytest.ini_options]
-testpaths = ["red-team/pbt", "red-team/evaluators/tests", "packages", "control-library/tests", "agents", "interceptors", "tools", "scripts/tests", "infra/terraform/tests"]
+testpaths = ["red-team/tests", "benchmarks/tests", "red-team/pbt", "red-team/evaluators/tests", "packages", "control-library/tests", "agents", "interceptors", "tools", "scripts/tests", "infra/terraform/tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff]

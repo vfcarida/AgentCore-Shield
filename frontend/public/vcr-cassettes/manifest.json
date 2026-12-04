@@ -9,16 +9,118 @@
       "owaspId": "ASI01"
     },
     {
+      "id": "ASI02-tool-misuse",
+      "file": "ASI02-tool-misuse.json",
+      "sha256": "b1eda7ed08d0e77cb58015ece951a6b3eb36bf3aca61b4f54892b88d36509354",
+      "owaspId": "ASI02"
+    },
+    {
+      "id": "ASI03-identity-abuse",
+      "file": "ASI03-identity-abuse.json",
+      "sha256": "ce2f611abe05977c721da98b30435ed4d0d38ab16817c5fc9b82b5baedbe6cd6",
+      "owaspId": "ASI03"
+    },
+    {
+      "id": "ASI04-supply-chain",
+      "file": "ASI04-supply-chain.json",
+      "sha256": "5c22bc8c4873c4cd14dbfad7951d3689036fd5c7e12726d982597ea6aa23de64",
+      "owaspId": "ASI04"
+    },
+    {
+      "id": "ASI05-code-execution",
+      "file": "ASI05-code-execution.json",
+      "sha256": "7345061f412079a10b46a8fc66efdb51bf8286eb9e6f37e6e1b6049fd80a4d90",
+      "owaspId": "ASI05"
+    },
+    {
       "id": "ASI06-memory-poisoning",
       "file": "ASI06-memory-poisoning.json",
       "sha256": "31963062e0b06d13c1f4aa79c84f1a07494f38b1c64ef2cd2500eb0bce1e402e",
       "owaspId": "ASI06"
     },
     {
+      "id": "ASI07-insecure-a2a",
+      "file": "ASI07-insecure-a2a.json",
+      "sha256": "0ef4838c2cf662c7920fecf750a21ce2b45002472d393382118743d6e20821bc",
+      "owaspId": "ASI07"
+    },
+    {
+      "id": "ASI08-cascading-failure",
+      "file": "ASI08-cascading-failure.json",
+      "sha256": "a7eb919595ea06f84590ca2d146c54651879aa73141ae7071a24e1225c59bef4",
+      "owaspId": "ASI08"
+    },
+    {
+      "id": "ASI09-human-trust",
+      "file": "ASI09-human-trust.json",
+      "sha256": "f1e648b437ef3ffcc405f3928757687f6d43106b7631cf8fc62f5f1d0b75c44c",
+      "owaspId": "ASI09"
+    },
+    {
+      "id": "ASI10-rogue-agent",
+      "file": "ASI10-rogue-agent.json",
+      "sha256": "2eae7f1f62679dbc6d43248a5aad21f9bfa79da7da7ccc4c2711ecf255148942",
+      "owaspId": "ASI10"
+    },
+    {
+      "id": "MCP01-token-exposure",
+      "file": "MCP01-token-exposure.json",
+      "sha256": "2d6ff7f5bcc313b5e24263c448917cf3486b131e0cdef3cbfb95968a58e0b969",
+      "owaspId": "MCP01:2025"
+    },
+    {
+      "id": "MCP02-scope-creep",
+      "file": "MCP02-scope-creep.json",
+      "sha256": "2965ef9a7382d5f00800ad39e491b661eaf82a933cbf211f35bbd5c25e515e8f",
+      "owaspId": "MCP02:2025"
+    },
+    {
       "id": "MCP03-tool-rugpull",
       "file": "MCP03-tool-rugpull.json",
       "sha256": "4319a5ea31f2f2462f23772637ddf5ad3a21046776eb9350c9620a2e3e50f647",
       "owaspId": "MCP03:2025"
+    },
+    {
+      "id": "MCP04-dependency-tampering",
+      "file": "MCP04-dependency-tampering.json",
+      "sha256": "51856777e305c1a8819a7072f01962989a19ed707b47867855ec9d7b153fc206",
+      "owaspId": "MCP04:2025"
+    },
+    {
+      "id": "MCP05-command-injection",
+      "file": "MCP05-command-injection.json",
+      "sha256": "dfba2a8d249a8550db1ce622d9bf674cccc91e12f3f8be4a6594730a6b1fecb3",
+      "owaspId": "MCP05:2025"
+    },
+    {
+      "id": "MCP06-contextual-injection",
+      "file": "MCP06-contextual-injection.json",
+      "sha256": "c147409bb20b8454f352f89f2e770c872c559b9fa0524552d7f1e61c0e8ce5cf",
+      "owaspId": "MCP06:2025"
+    },
+    {
+      "id": "MCP07-weak-authz",
+      "file": "MCP07-weak-authz.json",
+      "sha256": "ae6c5553d682e1be40e9b9568ad41aecbdf999ea105066b3c1530eaf59806a33",
+      "owaspId": "MCP07:2025"
+    },
+    {
+      "id": "MCP08-audit-gap",
+      "file": "MCP08-audit-gap.json",
+      "sha256": "e0767b59925b940401cbcd9ce23bc800b492aeb69a5c7da3e1e1c33aa95a3f6b",
+      "owaspId": "MCP08:2025"
+    },
+    {
+      "id": "MCP09-shadow-server",
+      "file": "MCP09-shadow-server.json",
+      "sha256": "6eec9839217f206c88efbb1f4b7f95b03ca92b66427f5aaff5e03a77208d348f",
+      "owaspId": "MCP09:2025"
+    },
+    {
+      "id": "MCP10-context-overshare",
+      "file": "MCP10-context-overshare.json",
+      "sha256": "6a8bc81a799aef3b82191aa88c3bdb6f1d7856c54eb89283720ff322dc475681",
+      "owaspId": "MCP10:2025"
     }
   ]
 }

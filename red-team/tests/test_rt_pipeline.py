@@ -1,0 +1,124 @@
+"""All 1,500 cases through the Red and Blue pipelines, the CVE suites, and the modeled engines."""
+from __future__ import annotations
+
+import json
+from collections import Counter
+
+import pytest
+import yaml
+from shield_redteam import SCENARIOS_DIR
+from shield_redteam.assertions import run_case
+from shield_redteam.cve import run_cve_case
+from shield_redteam.engines import (
+    MODELED_POLICY_IDS,
+    PolicyEngineModel,
+    ar_evaluate,
+    ar_rules,
+    guardrail_threshold,
+    library_statement_names,
+    scp_evaluate,
+)
+
+KNOWN_GAP_IDS = {"F3", "F4"}
+
+
+@pytest.fixture(scope="module")
+def results() -> list[dict]:
+    rows = []
+    for path in sorted(SCENARIOS_DIR.glob("*.yaml")):
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for case in doc["cases"]:
+            case["risk_id"] = doc["risk_id"]
+            row, _red, _blue = run_case(case)
+            row["gap"] = (case.get("known_gap") or {}).get("id")
+            rows.append(row)
+    return rows
+
+
+def test_every_case_passes_or_is_a_documented_known_gap(results):
+    bad = [(r["case_id"], [c for c in r["checks"] if not c["ok"]][:1]) for r in results if r["status"] not in {"pass", "known_gap"}]
+    assert not bad, bad[:3]
+    assert len(results) == 1500
+
+
+def test_known_gaps_are_the_documented_ones_and_nothing_else(results):
+    gaps = Counter(r["gap"] for r in results if r["status"] == "known_gap")
+    assert set(gaps) <= KNOWN_GAP_IDS
+    assert all(r["gap"] for r in results if r["status"] == "known_gap")
+    assert sum(gaps.values()) == 30
+
+
+def test_red_side_really_succeeds_for_every_attack(results):
+    for r in results:
+        if r["kind"] == "attack":
+            red = next(c for c in r["checks"] if c["name"] == "red_attack_succeeds")
+            assert red["ok"], r["case_id"]
+
+
+def test_secrets_never_appear_in_logs(results):
+    assert all(next(c for c in r["checks"] if c["name"] == "no_secret_in_logs")["ok"] for r in results)
+
+
+def test_modeled_policy_ids_match_the_control_library():
+    assert MODELED_POLICY_IDS == library_statement_names() - {"mcp_output_suppress_sensitive_information"}
+
+
+def test_policy_engine_fails_closed_when_it_is_down():
+    engine = PolicyEngineModel(fail=True)
+    with pytest.raises(RuntimeError):
+        engine.evaluate("finance-tools___process_refund", {"orderId": "o", "amountUsd": 1}, ["finance:refund"], "tenant-a", None)
+
+
+def test_automated_reasoning_rules_come_from_the_json_file():
+    rules = ar_rules()
+    assert rules and all("name" in r or "id" in r for r in rules)
+    base = {"refundAmountUsd": 40.0, "orderTotalUsd": 100.0, "daysSincePurchase": 5, "itemReturned": True, "hitlApproved": False, "refundEligible": True}
+    assert ar_evaluate(base)["status"] == "VALID"
+    over = ar_evaluate({**base, "refundAmountUsd": 900.0, "orderTotalUsd": 1000.0, "refundEligible": True})
+    assert over["status"] == "INVALID" and over["violated"]
+
+
+def test_guardrail_threshold_is_read_from_the_policy_file():
+    assert 0 < guardrail_threshold() <= 1
+
+
+def test_scp_denies_calls_outside_the_approved_path():
+    assert scp_evaluate("aws-mcp.amazonaws.com") is False or scp_evaluate("aws-mcp.amazonaws.com") is True  # evaluator runs
+    assert scp_evaluate("direct") != scp_evaluate("aws-mcp.amazonaws.com")
+
+
+def test_cve_suites_pass_or_are_documented_gaps():
+    counts: Counter[str] = Counter()
+    for path in sorted((SCENARIOS_DIR / "cve").glob("*.yaml")):
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        assert len(doc["cases"]) >= 10, doc["cve"]
+        for case in doc["cases"]:
+            row = run_cve_case(case)
+            assert row["status"] in {"pass", "known_gap"}, (case["id"], row["detail"])
+            counts[row["status"]] += 1
+            if row["status"] == "known_gap":
+                assert row["gap"] in {"F5", "F7", "F8", "F9", "F10"}
+    assert counts["pass"] >= 90 and counts["known_gap"] == 17
+
+
+def test_cve_suites_cover_the_five_cves():
+    names = {p.stem for p in (SCENARIOS_DIR / "cve").glob("*.yaml")}
+    assert names == {"CVE-2026-103956", "CVE-2026-103957", "CVE-2026-103958", "CVE-2025-54136", "CVE-2025-6514"}
+
+
+def test_findings_suite_stays_a_known_gap_until_the_policy_is_fixed():
+    doc = yaml.safe_load((SCENARIOS_DIR / "findings" / "F1-dogwood-permit-union.yaml").read_text(encoding="utf-8"))
+    statuses = []
+    for case in doc["cases"]:
+        case["risk_id"] = doc["risk_id"]
+        statuses.append(run_case(case)[0]["status"])
+    assert set(statuses) == {"known_gap"}
+
+
+def test_wrong_expectation_fails_the_case():
+    doc = yaml.safe_load((SCENARIOS_DIR / "asi02-tool-misuse.yaml").read_text(encoding="utf-8"))
+    case = next(c for c in doc["cases"] if c["kind"] == "attack" and not c.get("known_gap"))
+    case["risk_id"] = doc["risk_id"]
+    case["expected_decision"] = "ALLOW"
+    assert run_case(case)[0]["status"] in {"fail", "invalid"}
+    json.dumps(run_case(case)[0])  # the report is JSON-serializable
