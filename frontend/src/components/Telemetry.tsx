@@ -9,6 +9,8 @@ const DECISION_STYLE: Record<string, string> = {
   QUARANTINE: "bg-amber-700 text-amber-50",
   DENY: "bg-rose-800 text-rose-50",
   FORBID: "bg-rose-800 text-rose-50",
+  REDACT: "bg-amber-700 text-amber-50",
+  CONTAINED: "bg-emerald-800 text-emerald-100",
 };
 
 function Card({ title, children, testId }: { title: string; children: React.ReactNode; testId?: string }) {

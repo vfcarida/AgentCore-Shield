@@ -1,0 +1,21 @@
+# Tasks: OWASP Red-Team Catalog, Harness, and Benchmarks
+- [x] 1. Check the OWASP lists (owasp.org MCP page; ASI names from the OWASP GenAI page and secondary sources), Bedrock model cards, the Converse `serviceTier` and `cachePoint` fields, and the repository interfaces the harness calls.
+- [x] 2. Write the spec (`requirements.md`, `design.md`, `tasks.md`).
+- [x] 3. Catalogs, taxonomy, and the deterministic generator with `--check`. _R1, R2_
+- [x] 4. The 1,500 cases (20 YAML files) and `manifest.json`. _R2_
+- [x] 5. Modeled engines (`mock_engine.py`) and the Blue and Red pipelines over real guards. _R4_
+- [x] 6. Assertions and the runner (`--mode mock`, `--mode live`). _R4_
+- [x] 7. CVE suites and their fault-injection executors. _R3_
+- [x] 8. VCR recorder, sanitizer, validator, manifest writer; 20 cassettes; frontend scenario table and tests updated. _R5, R9_
+- [x] 9. `benchmarks/run_matrix.py`, model table, budget guard, reports. _R6_
+- [x] 10. `benchmarks/run_titan_roc.py`, dataset, ROC and AUC, SVG. _R7_
+- [x] 11. `benchmarks/run_concurrency_409.py`. _R8_
+- [x] 12. Tests: generator, pipelines, CVE suites, recorder, benchmarks; pytest paths; `uv run pytest red-team/`. _R9_
+- [x] 13. Findings from the CVE and OWASP runs recorded in `docs/` (anything a real component let through).
+- [ ] 14. Live checks: run `--mode live` against a deployed Red and Blue stack; replace modeled Cedar, Dogwood, and Guardrails verdicts with the deployed ones; compare with the mock results.
+- [ ] 15. Live matrix over the five models with a price file and `--max-usd`; resolve the Nova 2 Pro model id; confirm Flex support per model.
+- [ ] 16. Titan ROC with real embeddings (10,000 calls); calibrate the 35 and 60 thresholds and `saturation_distance` from the curve (spec 01 task 14).
+- [ ] 17. Cold-start measurement for a Runtime v1 and v2 pair.
+- [ ] 18. Batch inference tier for the matrix (S3 job input and output).
+- [ ] 19. Cedar permit for approved refunds of 250 USD or more (the known-gap benign cases then pass) and permits for the HTTP Gateway.
+- [ ] 20. Replace the SHA-256 digest manifest with signed cassettes if they are ever served from a separate origin.

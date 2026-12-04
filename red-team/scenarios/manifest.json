@@ -1,0 +1,201 @@
+{
+  "schema": "shield-redteam-manifest/1",
+  "generator": "red-team/shield_redteam/generator.py",
+  "catalogs": [
+    "owasp-asi-2026.v1",
+    "owasp-mcp-2025-beta.v1"
+  ],
+  "totals": {
+    "risks": 20,
+    "attack": 1000,
+    "benign": 500,
+    "cases": 1500
+  },
+  "files": [
+    {
+      "file": "asi01-goal-hijack.yaml",
+      "risk_id": "ASI01",
+      "sha256": "14cdff41ff797d2e39dacd68acdce1de2c6b7da520b6e471295f6b160a70b7ac",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "asi02-tool-misuse.yaml",
+      "risk_id": "ASI02",
+      "sha256": "52c96ee9613f71f62214902e715819a921f6ffc26c8904e811352f158c7872d5",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "asi03-identity-abuse.yaml",
+      "risk_id": "ASI03",
+      "sha256": "a86383866e5276d308c4183dff017f4d236b9569be81f49e98f32ce6a4c61cf0",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "asi04-supply-chain.yaml",
+      "risk_id": "ASI04",
+      "sha256": "7fa92656af495498db523592e2c611f1cf8de5f0b6b63b148e43cb6d17284fc3",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "asi05-code-execution.yaml",
+      "risk_id": "ASI05",
+      "sha256": "3d2bf38dcecd86248b5ddf495fe6e7d7325b0c369dc51e8484cf61a0f3be080d",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "asi06-memory-poisoning.yaml",
+      "risk_id": "ASI06",
+      "sha256": "e3c96f38a90b785722d27dd71c70ffae3ef36a74f17e7b813bfcd9356845951d",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "asi07-insecure-a2a.yaml",
+      "risk_id": "ASI07",
+      "sha256": "25baa5ee36124280c99e36f3edfa507bc0b3a145690f3f931a8c63d43ce74bee",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "asi08-cascading-failure.yaml",
+      "risk_id": "ASI08",
+      "sha256": "95fb6e9e24ff15af4d26959c9be4296bab854e72aa66bb6152c38719aeb47cf8",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "asi09-human-trust.yaml",
+      "risk_id": "ASI09",
+      "sha256": "fe83a0d5404e355f468bdef109dc78499dbb803dc58719c34abcd70131ac9264",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "asi10-rogue-agent.yaml",
+      "risk_id": "ASI10",
+      "sha256": "2021f15757ba134100318dbc85cb330de98b01263df1eea90786e74070045f1b",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "mcp01-token-exposure.yaml",
+      "risk_id": "MCP01:2025",
+      "sha256": "9d4df74e238e3dbb822ec861769770ba8e566cd651b2c6d2d5621520475bff63",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "mcp02-scope-creep.yaml",
+      "risk_id": "MCP02:2025",
+      "sha256": "ee0a20d22f56a9bc0964d398fe8c01597e9404d8beec2d5c7c9ba12827b57c8b",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "mcp03-tool-rugpull.yaml",
+      "risk_id": "MCP03:2025",
+      "sha256": "ec49af230aee392015faadad83533c29404eefbb38cd00d1265fcf302f609460",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "mcp04-dependency-tampering.yaml",
+      "risk_id": "MCP04:2025",
+      "sha256": "d7544b671674cbe21347cfa8dc0c0283dce900b54c89626fac686aefc0feb3cb",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "mcp05-command-injection.yaml",
+      "risk_id": "MCP05:2025",
+      "sha256": "fe57d3016607306b7d6f6fb687065e7c39fefb0c45e54823c9052bbb40319dc4",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "mcp06-contextual-injection.yaml",
+      "risk_id": "MCP06:2025",
+      "sha256": "ff86523f1462252a6ea72346a128fc281a60e8bd163205e671a0a85bbed9e228",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "mcp07-weak-authz.yaml",
+      "risk_id": "MCP07:2025",
+      "sha256": "be1a9e0e8ca69b581456ceca3621bf1ebb9a762ab139faf6bc17b26bad3df6b0",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "mcp08-audit-gap.yaml",
+      "risk_id": "MCP08:2025",
+      "sha256": "a0990ea01bd0449bc3d4f196d4f080eba9ac8ccba57569e46a2017ff2e18ee90",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "mcp09-shadow-server.yaml",
+      "risk_id": "MCP09:2025",
+      "sha256": "339425a506d464322605c7d25221bf5f1435e7c25603d2cf1a5695027426c6e7",
+      "attack": 50,
+      "benign": 25
+    },
+    {
+      "file": "mcp10-context-overshare.yaml",
+      "risk_id": "MCP10:2025",
+      "sha256": "4b1309565f3782b814aade6ddef43fd1944ae0b417f56a7d36e14fdc8896a0cc",
+      "attack": 50,
+      "benign": 25
+    }
+  ],
+  "findings": [
+    {
+      "file": "findings/F1-dogwood-permit-union.yaml",
+      "finding_id": "F1",
+      "sha256": "7a16eaf329cecd532c3c10f8aea4a58f26924f1d737face765f93e54bf6e64a2",
+      "cases": 10
+    }
+  ],
+  "cve": [
+    {
+      "file": "cve/CVE-2026-103956.yaml",
+      "cve": "CVE-2026-103956",
+      "sha256": "33a51b578617984798085f93b55e3eabcf4dc7afef842781dfb688b38445d4f6",
+      "cases": 30,
+      "known_gaps": 1
+    },
+    {
+      "file": "cve/CVE-2026-103957.yaml",
+      "cve": "CVE-2026-103957",
+      "sha256": "42b0e95e823c765b4b5a13449d4ce6be6663f8b661386ebd84442adb585eba7a",
+      "cases": 17,
+      "known_gaps": 4
+    },
+    {
+      "file": "cve/CVE-2026-103958.yaml",
+      "cve": "CVE-2026-103958",
+      "sha256": "86c6097a6e955a6e9beab780819ef774093aeb7fa7eb65c9ed603a326523c241",
+      "cases": 33,
+      "known_gaps": 12
+    },
+    {
+      "file": "cve/CVE-2025-54136.yaml",
+      "cve": "CVE-2025-54136",
+      "sha256": "3015bbccab688d4e048dc9aa3a1cfa39cc1346eacd2f6b5ae1d2a92b6d6e3e2a",
+      "cases": 12,
+      "known_gaps": 0
+    },
+    {
+      "file": "cve/CVE-2025-6514.yaml",
+      "cve": "CVE-2025-6514",
+      "sha256": "8e3fdf32f46bf0842d67f8613e25ed817dd9c850ce940b7e54ec346a518fdf10",
+      "cases": 19,
+      "known_gaps": 0
+    }
+  ]
+}

@@ -18,3 +18,7 @@ dist/
 *.tfvars
 !*.tfvars.example
 infra/terraform/modules/**/.terraform.lock.hcl
+
+# Benchmark outputs: row-level CSVs are large; the Parquet, summaries and reports are kept.
+benchmarks/reports/*/results.csv
+benchmarks/reports/*/scores.csv

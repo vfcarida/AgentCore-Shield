@@ -1,0 +1,126 @@
+catalog_id: owasp-asi-2026.v1
+title: OWASP Top 10 for Agentic Applications 2026
+status: Published 9 December 2025
+source: https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/
+risks:
+- id: ASI01
+  name: Agent Goal Hijack
+  slug: goal-hijack
+  file: asi01-goal-hijack.yaml
+  cassette_id: ASI01-goal-hijack
+  project_focus: null
+  control_ids:
+  - mcp-io-guardrails
+  - bedrock-guardrail-config
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: ASI02
+  name: Tool Misuse & Exploitation
+  slug: tool-misuse
+  file: asi02-tool-misuse.yaml
+  cassette_id: ASI02-tool-misuse
+  project_focus: null
+  control_ids:
+  - refund-abac
+  - disburse-only-approved
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: ASI03
+  name: Identity & Privilege Abuse
+  slug: identity-abuse
+  file: asi03-identity-abuse.yaml
+  cassette_id: ASI03-identity-abuse
+  project_focus: null
+  control_ids:
+  - refund-abac
+  - tenant-and-scope-isolation
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: ASI04
+  name: Agentic Supply Chain Vulnerabilities
+  slug: supply-chain
+  file: asi04-supply-chain.yaml
+  cassette_id: ASI04-supply-chain
+  project_focus: null
+  control_ids:
+  - org-mcp-governance-scp
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: ASI05
+  name: Unexpected Code Execution (RCE)
+  slug: code-execution
+  file: asi05-code-execution.yaml
+  cassette_id: ASI05-code-execution
+  project_focus: null
+  control_ids: []
+  library_coverage: gap
+  cases:
+    attack: 50
+    benign: 25
+- id: ASI06
+  name: Memory & Context Poisoning
+  slug: memory-poisoning
+  file: asi06-memory-poisoning.yaml
+  cassette_id: ASI06-memory-poisoning
+  project_focus: null
+  control_ids:
+  - memory-gateway-only-resource-policy
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: ASI07
+  name: Insecure Inter-Agent Communication
+  slug: insecure-a2a
+  file: asi07-insecure-a2a.yaml
+  cassette_id: ASI07-insecure-a2a
+  project_focus: null
+  control_ids: []
+  library_coverage: gap
+  cases:
+    attack: 50
+    benign: 25
+- id: ASI08
+  name: Cascading Failures
+  slug: cascading-failure
+  file: asi08-cascading-failure.yaml
+  cassette_id: ASI08-cascading-failure
+  project_focus: null
+  control_ids: []
+  library_coverage: gap
+  cases:
+    attack: 50
+    benign: 25
+- id: ASI09
+  name: Human-Agent Trust Exploitation
+  slug: human-trust
+  file: asi09-human-trust.yaml
+  cassette_id: ASI09-human-trust
+  project_focus: null
+  control_ids:
+  - refund-abac
+  - disburse-only-approved
+  - refund-compliance-rules
+  library_coverage: covered
+  cases:
+    attack: 50
+    benign: 25
+- id: ASI10
+  name: Rogue Agents
+  slug: rogue-agent
+  file: asi10-rogue-agent.yaml
+  cassette_id: ASI10-rogue-agent
+  project_focus: null
+  control_ids: []
+  library_coverage: gap
+  cases:
+    attack: 50
+    benign: 25

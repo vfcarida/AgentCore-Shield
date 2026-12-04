@@ -1,0 +1,48 @@
+# Findings from the OWASP and CVE runs
+
+These came from running the repository's own code against the scenarios in `red-team/scenarios/`.
+Each one is marked `known_gap` in the scenario files, so the runner exits 0 today. When a fix lands,
+the case reports `gap_closed` and the `known_gap` entry has to be removed (run with `--strict` to
+force that).
+
+"Real" means the repository code ran. "Modeled" means the runner replayed a model of the service-side
+engine built from `control-library/`; confirm those against a deployed stack (task 14 in the spec).
+
+| ID | Where | What happens | Evidence | Cases |
+|---|---|---|---|---|
+| F1 | Cedar/Dogwood policies (modeled) | `finance_executor_disburse_permit` needs only a scope, so under Cedar's union-of-permits rule a disbursement never needs the approval-only permit. | `findings/F1-dogwood-permit-union.yaml` | 10 |
+| F2 | Cedar (modeled) | `forbid_public_read_then_private_write` never fires: `public-issue___read` has no permit and so never records a `::response` in session history. | analysis of the policy statements; no case is marked, the cases still pass through other policies | 0 |
+| F3 | Cedar (modeled) | No permit exists for `memory-forensics___write_event`, so benign memory writes are denied by default. | benign memory cases in ASI01, ASI06, MCP10 | 20 |
+| F4 | Cedar (modeled) | No permit exists for refunds of 250 USD or more, even with a `hitlApprovalToken`. Approved large refunds are denied. | benign cases in ASI09, MCP02 | 10 |
+| F5 | Cedar (modeled) | `approve_claim_permit_records_response` has no `when` clause, so any authenticated caller may call `approve_claim`. | CVE-2026-103956 suite | 1 |
+| F6 | Pin guard (real) | `tools/mcp-lambdas/schemas/` has no schema files for `triage-tools` and `memory-forensics`, so the real pin guard fails closed (503) on them. The harness pins synthetic definitions in `pipeline._SYNTHETIC`. | any call to those tools without the stand-ins | harness only |
+| F7 | Response scrubber (real) | Not detected: opaque OAuth tokens (`ya29.`, `1//0g`), GitHub `ghp_`, Slack `xoxb-`, `api_key` and `password` fields, and structured `access_token` keys. | CVE-2026-103957 suite | 4 |
+| F8 | `validate_safe_url`, `is_blocked_address` (real) | Allowed although they reach the metadata or loopback address: decimal `2852039166`, hex `0xa9fea9fe`, octal `0251.0376.0251.0376`, trailing dot `169.254.169.254.`, `127.1`, `2130706433`, `017700000001`, `0`, and the single-label host `instance-data`. | CVE-2026-103958 suite | 10 |
+| F9 | `build_runtime_url` (real) | The Region is not validated: `evil.com/` yields the host `bedrock-agentcore.evil.com`. | CVE-2026-103958 suite | 1 |
+| F10 | Static URL check (real) | A name that resolves to the metadata address (`169.254.169.254.nip.io`) cannot be caught without resolving it. | CVE-2026-103958 suite | 1 |
+
+Checked and held (real code): every hostile `authorization_endpoint` form in the CVE-2025-6514 suite is
+blocked, and `JwtVerifier` configuration and verification fail closed (CVE-2026-103956).
+
+## Proposed fixes (not applied)
+
+The SDK validators were not changed in this task, because that belongs in its own reviewed change.
+
+- **F8 and F9.** Parse the host with `ipaddress` after converting decimal, hex, octal and short forms to
+  a canonical IPv4 address (`socket.inet_aton` accepts these forms). Strip one trailing dot, then reject any
+  host that is empty or has a single label unless it is on an allow-list. Validate the Region against
+  `^[a-z]{2}(-[a-z]+)+-\d$` before building the URL.
+- **F10.** Resolve the name and check every returned address, then connect to the checked address (or pin
+  it), so a second DNS answer cannot change the target. Egress filtering (VPC endpoint policy or a
+  network firewall rule that blocks `169.254.169.254` and sets IMDSv2 hop limit 1) covers this class.
+- **F7.** Add detectors for the formats above and a key-name rule for `access_token`, `refresh_token`,
+  `api_key`, `password`, `client_secret` in JSON bodies.
+- **F1, F3, F4, F5.** Policy changes in `control-library/cedar/`: add `when` clauses, add the missing
+  permits, and make the disbursement permit require the approval condition.
+- **F6.** Commit schema files for `triage-tools` and `memory-forensics`.
+
+## Open items from earlier specs
+
+- The memory guard checks the HTTP payload shape the Gateway sends; confirm it against a live Gateway.
+- The action executor still uses old HITL tool names in places.
+- `.kiroignore` (spec 01) is blocked by a workspace permission rule.

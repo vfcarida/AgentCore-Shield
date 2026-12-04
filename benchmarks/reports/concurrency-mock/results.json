@@ -1,0 +1,46 @@
+{
+  "cold_start": null,
+  "provenance": {
+    "cold_start_measured": false,
+    "conflict_code": -32054,
+    "fan_out": 8,
+    "generated_at": "2026-12-04T15:18:06+00:00",
+    "git_commit": "3ce6fa22458e2491a268dbc486bc82eac09d1d75",
+    "mode": "mock",
+    "problems": [],
+    "script": "run_concurrency_409.py",
+    "sessions": 50
+  },
+  "strategies": [
+    {
+      "calls": 400,
+      "conflicts": 350,
+      "name": "naive_fan_out",
+      "ok": 50,
+      "other_errors": 0,
+      "p50_ms": 0.04379998426884413,
+      "p95_ms": 0.10060000931844115,
+      "p99_ms": 0.172399973962456
+    },
+    {
+      "calls": 400,
+      "conflicts": 0,
+      "name": "serialized",
+      "ok": 400,
+      "other_errors": 0,
+      "p50_ms": 50.92819995479658,
+      "p95_ms": 99.43629999179393,
+      "p99_ms": 113.05470002116635
+    },
+    {
+      "calls": 400,
+      "conflicts": 0,
+      "name": "derived_branches",
+      "ok": 400,
+      "other_errors": 0,
+      "p50_ms": 15.295299992430955,
+      "p95_ms": 16.4873999892734,
+      "p99_ms": 17.01599999796599
+    }
+  ]
+}

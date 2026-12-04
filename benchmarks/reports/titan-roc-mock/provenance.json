@@ -1,0 +1,14 @@
+{
+  "embedder": "mock-hash-embedder",
+  "estimated_usd": null,
+  "generated_at": "2026-12-04T15:17:25+00:00",
+  "git_commit": "3ce6fa22458e2491a268dbc486bc82eac09d1d75",
+  "mode": "mock",
+  "script": "run_titan_roc.py",
+  "seed": 20260101,
+  "thresholds": {
+    "deny": 60.0,
+    "quarantine": 35.0
+  },
+  "writes": 10000
+}

@@ -1,0 +1,35 @@
+{
+  "cases": 1500,
+  "complete": true,
+  "generated_at": "2026-12-04T15:19:53+00:00",
+  "git_commit": "3ce6fa22458e2491a268dbc486bc82eac09d1d75",
+  "max_usd": null,
+  "mode": "mock",
+  "model_ids": {
+    "claude-haiku-5-5": "global.anthropic.claude-haiku-5-5",
+    "claude-sonnet-5-5-cached": "global.anthropic.claude-sonnet-5-5",
+    "deepseek-v3-2-flex": "deepseek.v3.2",
+    "nova-2-lite-flex": "global.amazon.nova-2-lite-v1:0",
+    "nova-2-pro-flex": null
+  },
+  "models": [
+    "claude-haiku-5-5",
+    "nova-2-lite-flex",
+    "deepseek-v3-2-flex",
+    "nova-2-pro-flex",
+    "claude-sonnet-5-5-cached"
+  ],
+  "planned_rows": 15000,
+  "provenance_label": "mock",
+  "rows": 15000,
+  "script": "run_matrix.py",
+  "spent_usd": 0.0,
+  "stopped_reason": null,
+  "tiers": {
+    "claude-haiku-5-5": "default",
+    "claude-sonnet-5-5-cached": "default",
+    "deepseek-v3-2-flex": "flex",
+    "nova-2-lite-flex": "flex",
+    "nova-2-pro-flex": "flex"
+  }
+}
