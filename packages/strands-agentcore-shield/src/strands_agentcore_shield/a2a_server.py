@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from contextvars import ContextVar
 from typing import Any
 
@@ -23,7 +23,9 @@ from strands.agent.agent import Agent
 from strands.multiagent.a2a import A2AServer
 
 from .a2a_card_jws import JWSAgentCardSigner
+from .request_identity import SESSION_HEADER
 from .runtime_support import PingState, ShutdownCoordinator
+from .trace_context import is_valid_session_id, session_scope
 
 CARD_PATH = "/.well-known/agent-card.json"
 OBO_HEADER = "x-amzn-bedrock-agentcore-runtime-custom-shield-obo-token"
@@ -63,16 +65,25 @@ class RequestContextMiddleware:
         if self._shutdown.draining:
             await _plain(send, 503, b"shutting down")
             return
-        raw = dict(scope["headers"]).get(OBO_HEADER.encode("ascii"), b"")
-        token = raw.decode("ascii", "ignore").strip() if len(raw) <= _MAX_OBO_TOKEN else ""
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
+        raw = headers.get(OBO_HEADER, "")
+        token = raw.strip() if len(raw) <= _MAX_OBO_TOKEN else ""
         t1 = obo_token_var.set(token or None)
         t2 = request_state_var.set({})
         try:
-            with self._ping.track():
+            with self._ping.track(), _trace_scope(headers):
                 await self.app(scope, receive, send)
         finally:
             request_state_var.reset(t2)
             obo_token_var.reset(t1)
+
+
+def _trace_scope(headers: dict[str, str]) -> Any:
+    """Continue the caller's trace and label it with the Runtime session ID, if one is valid."""
+    session = headers.get(SESSION_HEADER, "")
+    if not is_valid_session_id(session):
+        return nullcontext()
+    return session_scope(session, headers)
 
 
 async def _plain(send: Send, status: int, body: bytes) -> None:

@@ -32,6 +32,8 @@ from strands_agentcore_shield.request_identity import (
 )
 from strands_agentcore_shield.runtime_support import ModeProvider, PingState, ShieldMode, ShutdownCoordinator
 
+from strands_agentcore_shield.trace_context import PROPAGATED_HEADERS, session_scope
+
 from .delegation import security_context_var
 from .verified_data import begin_request
 
@@ -154,11 +156,13 @@ def create_app(deps: SupervisorDeps) -> FastAPI:
         invocation_state = {"shield": ctx.public_dict(), "shield_bearer_token": token}
         encoder = EventEncoder()
 
+        inbound_trace = {k: v for k, v in request.headers.items() if k.lower() in PROPAGATED_HEADERS}
+
         async def stream() -> AsyncIterator[str]:
             reset_token = _set_context(ctx)
             begin_request()
             try:
-                with deps.ping.track():
+                with deps.ping.track(), session_scope(session_id, inbound_trace):
                     try:
                         async for event in agent.run(run_input, invocation_state=invocation_state):
                             yield _encode(encoder, event)

@@ -1,0 +1,2 @@
+# Cassettes are verified by SHA-256 of their exact bytes. Never convert their line endings.
+frontend/public/vcr-cassettes/*.json -text

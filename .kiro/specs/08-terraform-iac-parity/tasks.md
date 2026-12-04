@@ -1,0 +1,22 @@
+# Tasks: Terraform IaC Parity
+- [x] 1. Read provider schemas (aws 6.75.0, awscc 1.112.0, time 0.14.2), provider docs, botocore models, and AWS docs for every resource and limit used.
+- [x] 2. Write the spec (`requirements.md`, `design.md`, `tasks.md`).
+- [x] 3. `modules/control-renderer` and its tests; byte-identical to `renderer.py` on the real catalog. _R2_
+- [x] 4. `modules/security-foundation`. _R1_
+- [x] 5. `modules/memory-s3vectors` with the strategy chain. _R5_
+- [x] 6. `modules/gateway-policy`. _R3, R4_
+- [x] 7. `modules/guardrails-ar`. _R6_
+- [x] 8. `modules/runtime-v2` with shared log delivery. _R7_
+- [x] 9. `modules/identity-obo`. _R8_
+- [x] 10. `modules/registry-obs` and `personas.json`; `modules/org-scps`. _R9_
+- [x] 11. Root module, `terraform.tfvars.example`, multi-platform lock file, `.gitignore`, README, ADR 0001 (wildcards). _R1_
+- [x] 12. `verify_parity.py` and its pytest suite. _R10_
+- [x] 13. `terraform test` for the root and every module with mock providers; `fmt -check`, `validate`. _R11_
+- [ ] 14. Build the CDK stack in `infra/cdk/` (`aws-cdk-lib >= 2.278.0`, `manageDeliveryResourcePolicy: false`) with the same controls, the same AR rule id mapping, and the same policy names; then `verify_parity.py` passes for both stacks.
+- [ ] 15. Fix the rule ids in `control-library/automated-reasoning/refund-compliance-rules.json` to `[A-Z][0-9A-Z]{11}` (spec 03), then drop the mapping in both stacks.
+- [ ] 16. Create the Memory connector target when a provider supports `target_configuration.http.connector` (or with CloudFormation).
+- [ ] 17. Replace the AWS CLI step when a provider models the S3 Vectors index mode.
+- [ ] 18. IaC for the Lambdas, state machine, tables, topics, and HITL API from spec 04 task 14, and the ECR repositories.
+- [ ] 19. Cedar permits for the HTTP Gateway (Runtime targets, Memory connector actions).
+- [ ] 20. Live checks: `terraform plan`/`apply` in a sandbox account; awscc Memory with external strategies; vended log delivery for Runtimes; registry IAM action names; Guardrail with an AR policy version.
+- [ ] 21. Approve or revise `docs/adr/0001-wildcard-resources.md`.

@@ -1,0 +1,89 @@
+# Copy to terraform.tfvars (git-ignored) and replace the placeholders. No value here is a secret:
+# the OBO client credentials stay in Secrets Manager and are read at apply time.
+
+region      = "us-east-1"
+name_prefix = "shield"
+environment = "dev"
+
+# security-foundation
+cognito_domain_prefix = "shield-demo-example"
+callback_urls         = ["https://playground.example.com/api/auth/callback"]
+logout_urls           = ["https://playground.example.com/"]
+alert_emails          = ["finops@example.com"]
+monthly_budget_usd    = 50
+
+# gateway-policy: Lambdas built from interceptors/ and tools/mcp-lambdas/ (spec 04)
+request_interceptor_lambda_arn  = "arn:aws:lambda:us-east-1:000000000000:function:shield-request-pipeline"
+response_interceptor_lambda_arn = "arn:aws:lambda:us-east-1:000000000000:function:shield-response-pii-scrubber"
+hitl_state_machine_arn          = "arn:aws:states:us-east-1:000000000000:stateMachine:high-value-disbursement-hitl"
+mcp_lambda_targets = {
+  "finance-tools"  = { lambda_arn = "arn:aws:lambda:us-east-1:000000000000:function:shield-finance-tools" }
+  "customer-db"    = { lambda_arn = "arn:aws:lambda:us-east-1:000000000000:function:shield-customer-db" }
+  "policy-auditor" = { lambda_arn = "arn:aws:lambda:us-east-1:000000000000:function:shield-policy-auditor" }
+  "public-issue"   = { lambda_arn = "arn:aws:lambda:us-east-1:000000000000:function:shield-public-issue" }
+  "private-repo"   = { lambda_arn = "arn:aws:lambda:us-east-1:000000000000:function:shield-private-repo" }
+}
+
+# memory-s3vectors
+vector_bucket_name      = "shield-vectors-example"
+vector_writer_role_arns = ["arn:aws:iam::000000000000:role/shield-vector-seeder"]
+
+# runtime-v2: images pinned by digest (never :latest), built for linux/arm64 (spec 02)
+runtimes = {
+  supervisor = {
+    container_uri      = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shield/supervisor-agui@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    server_protocol    = "AGUI"
+    inbound_auth       = "jwt"
+    invokes            = ["triage", "policy-auditor", "memory-forensics", "action-executor"]
+    query_vectors      = true
+    use_obo            = true
+    bedrock_model_arns = ["arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0"]
+    # SHIELD_SSM_PREFIX (/agentcore-shield/supervisor) is set by the module. The Blue/Red mode
+    # is the SSM parameter named by mode_parameter_name under that prefix (spec 02).
+
+  }
+  supervisor-red = {
+    container_uri   = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shield/supervisor-agui@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    server_protocol = "AGUI"
+    inbound_auth    = "jwt"
+
+  }
+  triage = {
+    container_uri   = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shield/triage-a2a@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    server_protocol = "A2A"
+    sign_cards      = true
+  }
+  policy-auditor = {
+    container_uri   = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shield/policy-auditor-a2a@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    server_protocol = "A2A"
+    sign_cards      = true
+  }
+  memory-forensics = {
+    container_uri   = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shield/memory-forensics-a2a@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    server_protocol = "A2A"
+    sign_cards      = true
+  }
+  action-executor = {
+    container_uri   = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shield/action-executor-a2a@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    server_protocol = "A2A"
+    sign_cards      = true
+    use_obo         = true
+  }
+}
+
+# identity-obo: the secret holds {"client_id": "...", "client_secret": "..."}
+obo = {
+  client_credentials_secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:shield/obo-client-EXAMPLE"
+  downstream_discovery_url      = "https://idp.example.com/.well-known/openid-configuration"
+}
+
+# registry-obs: one principal per persona
+registry_persona_principals = {
+  Admin     = ["arn:aws:iam::000000000000:role/platform-admin"]
+  Publisher = ["arn:aws:iam::000000000000:role/ci-registry-publisher"]
+  Curator   = ["arn:aws:iam::000000000000:role/security-reviewer"]
+  Consumer  = ["arn:aws:iam::000000000000:role/agent-consumer"]
+}
+
+# org-scps: only from the Organizations management account
+enable_org_scps = false

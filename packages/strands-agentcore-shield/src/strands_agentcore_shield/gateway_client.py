@@ -19,6 +19,7 @@ import httpx
 
 from .a2a_sigv4 import is_blocked_address
 from .errors import GatewayError, SecurityConfigurationError
+from .trace_context import outbound_headers
 
 _TOOL_NAME = re.compile(r"[a-z0-9][a-z0-9-]*___[A-Za-z0-9_-]+")
 _MAX_RESPONSE_BYTES = 1_000_000
@@ -115,7 +116,7 @@ class GatewayClient:
             response = await self._http.post(
                 self._url,
                 json=payload,
-                headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+                headers={**outbound_headers(), "Authorization": f"Bearer {token}", "Accept": "application/json"},
                 follow_redirects=False,
             )
         except httpx.HTTPError:
