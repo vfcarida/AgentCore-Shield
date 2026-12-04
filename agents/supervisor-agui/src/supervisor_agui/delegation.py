@@ -20,6 +20,7 @@ from strands_agentcore_shield.obo_identity import AgentCoreOBOClient
 from strands_agentcore_shield.request_identity import SESSION_HEADER, SecurityContext
 from strands_agentcore_shield.runtime_support import ShieldMode
 from strands_agentcore_shield.session_lock import SessionConcurrencyManager
+from strands_agentcore_shield.trace_context import outbound_headers as trace_headers
 
 MAX_REPLY_CHARS = 20_000
 
@@ -82,7 +83,7 @@ SPECIALISTS: Mapping[str, SpecialistSpec] = {
 
 def outbound_headers() -> dict[str, str]:
     """Headers for the current Specialist call. Used as ``SigV4A2AAuth.headers_provider``."""
-    headers: dict[str, str] = {}
+    headers: dict[str, str] = trace_headers()
     session = _outbound_session_var.get()
     token = _outbound_obo_var.get()
     if session:

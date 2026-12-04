@@ -1,0 +1,114 @@
+variable "name_prefix" {
+  description = "Prefix for resource names."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{2,20}$", var.name_prefix))
+    error_message = "name_prefix must be 3 to 21 lowercase letters, digits, or hyphens, starting with a letter."
+  }
+}
+
+variable "tags" {
+  description = "Tags for every resource."
+  type        = map(string)
+  default     = {}
+}
+
+variable "cognito_domain_prefix" {
+  description = "Cognito Hosted UI domain prefix (globally unique per Region)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", var.cognito_domain_prefix)) && !can(regex("aws|amazon|cognito", var.cognito_domain_prefix))
+    error_message = "cognito_domain_prefix must be lowercase letters, digits, and hyphens, and must not contain aws, amazon, or cognito."
+  }
+}
+
+variable "cognito_deletion_protection" {
+  description = "Protect the user pool from deletion."
+  type        = bool
+  default     = true
+}
+
+variable "resource_server_identifier" {
+  description = "Cognito resource server identifier; custom scopes become <identifier>/<scope>."
+  type        = string
+  default     = "agentcore-shield"
+}
+
+variable "oauth_scopes" {
+  description = "Custom scopes and their descriptions. The Cedar policies match on the scope text (for example finance:refund)."
+  type        = map(string)
+  default = {
+    "finance:refund" = "Request refunds through the finance tools"
+    "agents:invoke"  = "Invoke the AgentCore Shield agents"
+  }
+}
+
+variable "callback_urls" {
+  description = "Hosted UI callback URLs (the Playground /api/auth/callback). https only."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.callback_urls) > 0 && alltrue([for u in var.callback_urls : startswith(u, "https://")])
+    error_message = "callback_urls must be a non-empty list of https URLs."
+  }
+}
+
+variable "logout_urls" {
+  description = "Hosted UI sign-out URLs. https only."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for u in var.logout_urls : startswith(u, "https://")])
+    error_message = "logout_urls must be https URLs."
+  }
+}
+
+variable "monthly_budget_usd" {
+  description = "Monthly cost budget in USD for resources tagged with the cost allocation tag."
+  type        = number
+  default     = 50
+
+  validation {
+    condition     = var.monthly_budget_usd > 0
+    error_message = "monthly_budget_usd must be positive."
+  }
+}
+
+variable "cost_allocation_tag_key" {
+  description = "Cost allocation tag key that scopes the budget (activate it in Billing first)."
+  type        = string
+  default     = "project"
+}
+
+variable "cost_allocation_tag_value" {
+  description = "Cost allocation tag value that scopes the budget."
+  type        = string
+  default     = "agentcore-shield"
+}
+
+variable "alert_emails" {
+  description = "Email addresses for budget and cost anomaly alerts. Empty disables notifications."
+  type        = list(string)
+  default     = []
+}
+
+variable "create_anomaly_monitor" {
+  description = "Create the AWS-services anomaly monitor (one per account is allowed)."
+  type        = bool
+  default     = true
+}
+
+variable "existing_anomaly_monitor_arn" {
+  description = "ARN of an existing anomaly monitor, used when create_anomaly_monitor is false."
+  type        = string
+  default     = null
+}
+
+variable "anomaly_threshold_usd" {
+  description = "Total anomaly impact in USD that triggers an alert."
+  type        = number
+  default     = 10
+}

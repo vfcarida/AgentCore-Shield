@@ -1,0 +1,20 @@
+# Tasks: AG-UI, A2UI, and VCR Red/Blue Playground
+- [x] 1. Check Next.js, CopilotKit v2, `@ag-ui/client` and `@ag-ui/core`, Tailwind 4, Vitest, and fast-check versions and APIs against the registry and the installed type declarations.
+- [x] 2. Write the spec (`requirements.md`, `design.md`, `tasks.md`).
+- [x] 3. Workspace setup: `frontend/package.json`, `next.config.ts` (server and static builds), `tsconfig.json`, Tailwind and PostCSS, `vitest.config.ts`, `.env.example` with placeholders, `.gitignore`, `pnpm-workspace.yaml` build allowlist. _R11_
+- [x] 4. A2UI catalog and strict parser (`src/lib/a2ui/`). _R7_
+- [x] 5. Surface renderer and HITL approval card (`src/components/a2ui/`). _R7, R8_
+- [x] 6. VCR engine: schema with AG-UI event validation and per-path checks, SHA-256 integrity, deterministic player (`src/lib/vcr-engine/`). _R4, R5_
+- [x] 7. Cassette generator, manifest builder, the three starter cassettes, `.gitattributes`. _R5, R6_
+- [x] 8. Pane reducer with JSON Patch and telemetry (`src/lib/pane-state.ts`) and the telemetry cards. _R10_
+- [x] 9. Cognito PKCE helpers and the login, callback, and session routes. _R9_
+- [x] 10. `BedrockAgentCoreRuntimeHttpAgent` with per-run session ids and the HITL decision flow; the `/api/copilotkit` BFF with `identifyUser` and 401 before the handler. _R8, R9_
+- [x] 11. Console UI: control bar, scenario selector (20 scenarios), playback controls, split panes, Event Inspector, lazily loaded Live session. _R1 to R4_
+- [x] 12. Static export script and the export verifier (no API routes, cassette hashes, no server-only strings, no Live code). _R2.3, R11.2_
+- [x] 13. Tests: parser unit and fast-check properties (1000 runs each), player with a fake clock, integrity and real cassettes, session ids, runtime agent with a mock fetch, Cognito, pane state, BFF route with the real CopilotKit runtime, DOM render. `pnpm --filter frontend test`, `typecheck`, `build`, `build:static` all pass. _R11_
+- [ ] 14. The other 17 cassettes (Prompt 9), ideally recorded from the deployed Red and Blue Supervisors instead of scripted.
+- [ ] 15. Supervisor contract: emit `/shield` state (verdict, drift, automatedReasoning, traceId, outcome) and the `approval-<uuid>` surface with `/serverVerifiedDiff`, and accept `forwardedProps.hitlResult` (spec 02 follow-up).
+- [ ] 16. Live checks against AWS: Runtime invocation with a Cognito bearer token, session header handling, HITL callback round trip, CopilotKit thread scoping with two users.
+- [ ] 17. Check the CVE-2026-1039xx identifiers against cve.org before a talk; add CVE references for the remaining scenarios where one exists.
+- [ ] 18. Browser smoke test of the static export on GitHub Pages (or an end-to-end test with Playwright).
+- [ ] 19. Optional: sign the cassette manifest if cassettes are served from a separate origin or CDN.

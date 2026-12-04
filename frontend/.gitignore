@@ -1,0 +1,5 @@
+# Next.js build output (server build in .next/, static GitHub Pages export in out/)
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo

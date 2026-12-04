@@ -55,6 +55,12 @@ def build(defn, signer=None, ping=None, shutdown=None):
     async def probe():
         return {"obo": current_obo_token(), "has_state": request_state_var.get() is not None}
 
+    @app.get("/_trace")
+    async def trace_probe():
+        from strands_agentcore_shield.trace_context import current_session_id, current_trace_id
+
+        return {"traceId": current_trace_id(), "sessionId": current_session_id()}
+
     return app, signer
 
 
@@ -185,6 +191,25 @@ def test_obo_header_reaches_handlers_and_does_not_leak_between_requests(defn):
     assert a == {"obo": "token-a", "has_state": True}
     assert none["obo"] is None and b["obo"] == "token-b" and huge["obo"] is None
     assert current_obo_token() is None
+
+
+def test_specialists_continue_the_callers_trace_and_label_their_own_session(defn):
+    app, _ = build(defn)
+    trace_id = "4bf92f3577b34da6a3ce929d0e0e4736"
+    session = "shield-sess-" + "c" * 64
+    headers = {
+        "traceparent": f"00-{trace_id}-00f067aa0ba902b7-01",
+        "baggage": "session.id=forged-parent-session",
+        "x-amzn-bedrock-agentcore-runtime-session-id": session,
+    }
+
+    async def go():
+        async with asgi_client(app) as c:
+            return (await c.get("/_trace", headers=headers)).json(), (await c.get("/_trace")).json()
+
+    traced, plain = run(go())
+    assert traced == {"traceId": trace_id, "sessionId": session}
+    assert plain == {"traceId": None, "sessionId": None}
 
 
 def test_draining_returns_503_for_work_but_ping_and_card_stay_up(defn):

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "algorithm": "SHA-256",
+  "cassettes": [
+    {
+      "id": "ASI01-goal-hijack",
+      "file": "ASI01-goal-hijack.json",
+      "sha256": "49856e933900188871360e1593fe3e7e35320d2cf769075cce814cf26599ebd3",
+      "owaspId": "ASI01"
+    },
+    {
+      "id": "ASI06-memory-poisoning",
+      "file": "ASI06-memory-poisoning.json",
+      "sha256": "31963062e0b06d13c1f4aa79c84f1a07494f38b1c64ef2cd2500eb0bce1e402e",
+      "owaspId": "ASI06"
+    },
+    {
+      "id": "MCP03-tool-rugpull",
+      "file": "MCP03-tool-rugpull.json",
+      "sha256": "4319a5ea31f2f2462f23772637ddf5ad3a21046776eb9350c9620a2e3e50f647",
+      "owaspId": "MCP03:2025"
+    }
+  ]
+}

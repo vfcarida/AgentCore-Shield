@@ -12,3 +12,9 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Terraform: real variable files and per-module lock files from `terraform test`.
+# The root infra/terraform/.terraform.lock.hcl is committed.
+*.tfvars
+!*.tfvars.example
+infra/terraform/modules/**/.terraform.lock.hcl

@@ -3055,6 +3055,7 @@ dependencies = [
     { name = "boto3" },
     { name = "cryptography" },
     { name = "httpx" },
+    { name = "opentelemetry-api" },
 ]
 
 [package.optional-dependencies]
@@ -3077,6 +3078,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.165" },
     { name = "httpx", specifier = ">=0.29.0" },
+    { name = "opentelemetry-api", specifier = ">=1.30" },
     { name = "pyjwt", extras = ["crypto"], marker = "extra == 'server'", specifier = ">=2.10" },
     { name = "strands-agents", extras = ["a2a"], marker = "extra == 'agents'", specifier = ">=1.68" },
     { name = "uvicorn", marker = "extra == 'server'", specifier = ">=0.55" },

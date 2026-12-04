@@ -1,0 +1,32 @@
+version: v1
+
+parameters:
+  gateway_arn:
+    description: Gateway ARN.
+  role_arn:
+    description: Role ARN.
+
+artifacts:
+  - id: iam-vars
+    file: iam-vars.json
+    kind: resource-policy
+    api_target: test
+    validation_mode: null
+    params: [role_arn]
+    owasp: [ASI03]
+
+  - id: two-statements
+    file: two-statements.cedar
+    kind: policy
+    api_target: definition.cedar
+    validation_mode: FAIL_ON_ANY_FINDINGS
+    params: [gateway_arn]
+    owasp: [ASI02]
+
+  - id: wrong-params
+    file: wrong-params.cedar
+    kind: policy
+    api_target: definition.cedar
+    validation_mode: FAIL_ON_ANY_FINDINGS
+    params: []
+    owasp: [ASI02]

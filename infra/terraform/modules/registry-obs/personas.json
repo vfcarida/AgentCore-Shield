@@ -1,0 +1,71 @@
+{
+  "_source": "scripts/registry_governance.py (_ACTIONS, _DENIED). infra/terraform/verify_parity.py fails if they differ.",
+  "personas": {
+    "Admin": {
+      "allow": [
+        "agent-registry:CreateRegistry",
+        "agent-registry:UpdateRegistry",
+        "agent-registry:GetRegistry",
+        "agent-registry:ListRegistries",
+        "agent-registry:DeleteRegistry",
+        "agent-registry:TagResource",
+        "agent-registry:ListTagsForResource",
+        "agent-registry:CreatePublisher",
+        "agent-registry:GetPublisher",
+        "agent-registry:ListPublishers",
+        "agent-registry:AssociatePublisher",
+        "agent-registry:DisassociatePublisher"
+      ],
+      "deny": [
+        "agent-registry:UpdateRegistryRecordStatus",
+        "agent-registry:CreateRegistryRecord",
+        "agent-registry:SubmitRegistryRecordForApproval"
+      ]
+    },
+    "Publisher": {
+      "allow": [
+        "agent-registry:CreateRegistryRecord",
+        "agent-registry:UpdateRegistryRecord",
+        "agent-registry:GetRegistryRecord",
+        "agent-registry:ListRegistryRecords",
+        "agent-registry:SubmitRegistryRecordForApproval"
+      ],
+      "deny": [
+        "agent-registry:UpdateRegistryRecordStatus",
+        "agent-registry:UpdateRegistry",
+        "agent-registry:CreateRegistry",
+        "agent-registry:DeleteRegistry"
+      ]
+    },
+    "Curator": {
+      "allow": [
+        "agent-registry:GetRegistryRecord",
+        "agent-registry:ListRegistryRecords",
+        "agent-registry:UpdateRegistryRecordStatus",
+        "agent-registry:GetRegistry"
+      ],
+      "deny": [
+        "agent-registry:CreateRegistryRecord",
+        "agent-registry:UpdateRegistryRecord",
+        "agent-registry:SubmitRegistryRecordForApproval",
+        "agent-registry:UpdateRegistry"
+      ]
+    },
+    "Consumer": {
+      "allow": [
+        "agent-registry:SearchDiscoverableRegistryRecords",
+        "agent-registry:ListDiscoverableRegistryRecords",
+        "agent-registry:BatchGetDiscoverableRegistryRecord"
+      ],
+      "deny": [
+        "agent-registry:CreateRegistryRecord",
+        "agent-registry:UpdateRegistryRecord",
+        "agent-registry:UpdateRegistryRecordStatus",
+        "agent-registry:SubmitRegistryRecordForApproval",
+        "agent-registry:UpdateRegistry",
+        "agent-registry:CreateRegistry",
+        "agent-registry:DeleteRegistry"
+      ]
+    }
+  }
+}

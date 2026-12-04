@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #070d1f;
+  --color-navy-900: #0d1730;
+  --color-navy-800: #14213f;
+  --color-shield-blue: #2563eb;
+  --color-shield-orange: #f97316;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-shield-orange);
+  outline-offset: 2px;
+}

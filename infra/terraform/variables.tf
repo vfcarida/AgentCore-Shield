@@ -1,0 +1,201 @@
+# No variable holds a secret. OAuth client credentials are read from Secrets Manager at apply
+# time (identity-obo, write-only arguments).
+
+variable "region" {
+  description = "AWS Region. Needs AgentCore Runtime V2 and Automated Reasoning (for example us-east-1)."
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "name_prefix" {
+  description = "Prefix for resource names."
+  type        = string
+  default     = "shield"
+}
+
+variable "environment" {
+  description = "Environment tag (dev, demo, prod)."
+  type        = string
+  default     = "dev"
+}
+
+variable "tags" {
+  description = "Extra tags for every resource."
+  type        = map(string)
+  default     = {}
+}
+
+# --- security-foundation -------------------------------------------------------------------
+
+variable "cognito_domain_prefix" {
+  description = "Cognito Hosted UI domain prefix."
+  type        = string
+}
+
+variable "callback_urls" {
+  description = "Playground callback URLs (https://<host>/api/auth/callback)."
+  type        = list(string)
+}
+
+variable "logout_urls" {
+  description = "Playground sign-out URLs."
+  type        = list(string)
+  default     = []
+}
+
+variable "alert_emails" {
+  description = "Budget and cost anomaly alert recipients."
+  type        = list(string)
+  default     = []
+}
+
+variable "monthly_budget_usd" {
+  description = "Monthly budget for resources tagged project=agentcore-shield."
+  type        = number
+  default     = 50
+}
+
+variable "create_anomaly_monitor" {
+  description = "Create the AWS-services cost anomaly monitor (one per account)."
+  type        = bool
+  default     = true
+}
+
+variable "existing_anomaly_monitor_arn" {
+  description = "Existing anomaly monitor ARN when create_anomaly_monitor is false."
+  type        = string
+  default     = null
+}
+
+# --- gateway-policy ------------------------------------------------------------------------
+
+variable "request_interceptor_lambda_arn" {
+  description = "ARN of the deployed interceptors/request-pipeline Lambda."
+  type        = string
+}
+
+variable "response_interceptor_lambda_arn" {
+  description = "ARN of the deployed interceptors/response-pii-scrubber Lambda."
+  type        = string
+}
+
+variable "mcp_lambda_targets" {
+  description = "MCP Lambda tools by target name. schema names a file in tools/mcp-lambdas/schemas/ (defaults to the target name)."
+  type = map(object({
+    lambda_arn  = string
+    schema      = optional(string)
+    description = optional(string)
+  }))
+  default = {}
+}
+
+variable "hitl_state_machine_arn" {
+  description = "Pinned ARN of tools/step-functions/high-value-disbursement-hitl. Null skips the HITL target."
+  type        = string
+  default     = null
+}
+
+variable "http_gateway_runtime_targets" {
+  description = "Runtime keys exposed as targets on the HTTP Gateway. The specialists are normally called over A2A directly."
+  type        = list(string)
+  default     = []
+}
+
+# --- memory-s3vectors ----------------------------------------------------------------------
+
+variable "vector_bucket_name" {
+  description = "S3 Vectors bucket name (globally unique per Region and account)."
+  type        = string
+}
+
+variable "vector_writer_role_arns" {
+  description = "Roles allowed to write vectors (the seeding role used by scripts/seed_s3_vectors.py)."
+  type        = list(string)
+}
+
+variable "set_index_mode_with_aws_cli" {
+  description = "Set the S3 Vectors default index mode to ENHANCED with the AWS CLI during apply."
+  type        = bool
+  default     = true
+}
+
+# --- runtime-v2 ----------------------------------------------------------------------------
+
+variable "runtimes" {
+  description = <<-EOT
+    AgentCore Runtime agents. Example keys: supervisor (AGUI, jwt) and triage, policy-auditor,
+    memory-forensics, action-executor (A2A, iam). container_uri must be pinned (@sha256 or a
+    version tag). use_obo grants the OBO token exchange; sign_cards grants kms:Sign on the card key.
+  EOT
+  type = map(object({
+    description                  = optional(string)
+    container_uri                = string
+    server_protocol              = string
+    inbound_auth                 = optional(string, "iam")
+    idle_session_timeout_seconds = optional(number, 900)
+    environment_variables        = optional(map(string), {})
+    bedrock_model_arns           = optional(list(string), [])
+    invokes                      = optional(list(string), [])
+    query_vectors                = optional(bool, false)
+    use_obo                      = optional(bool, false)
+    sign_cards                   = optional(bool, false)
+  }))
+}
+
+variable "private_vpc" {
+  description = "Run the runtimes in a VPC. Null keeps PUBLIC network mode."
+  type = object({
+    subnet_ids         = list(string)
+    security_group_ids = list(string)
+  })
+  default = null
+}
+
+# --- identity-obo --------------------------------------------------------------------------
+
+variable "obo" {
+  description = "OBO credential provider settings. Null skips identity-obo."
+  type = object({
+    client_credentials_secret_arn = string
+    downstream_discovery_url      = string
+    credentials_mode              = optional(string, "write_only")
+    credentials_version           = optional(number, 1)
+    external_client_id            = optional(string)
+    grant_type                    = optional(string, "TOKEN_EXCHANGE")
+  })
+  default = null
+}
+
+# --- registry-obs --------------------------------------------------------------------------
+
+variable "registry_persona_principals" {
+  description = "Principals per registry persona (Admin, Publisher, Curator, Consumer)."
+  type        = map(list(string))
+  default     = {}
+}
+
+variable "registry_publisher_lambda_arn" {
+  description = "ARN of the deployed tools/registry-publisher Lambda. Null skips the schedule."
+  type        = string
+  default     = null
+}
+
+# --- org-scps ------------------------------------------------------------------------------
+
+variable "enable_org_scps" {
+  description = "Create the MCP governance SCP. Only from the Organizations management account."
+  type        = bool
+  default     = false
+}
+
+variable "approved_mcp_service_principal" {
+  description = "The approved AWS MCP service principal for the SCP."
+  type        = string
+  default     = "aws-mcp.amazonaws.com"
+}
+
+variable "scp_target_ids" {
+  description = "Root, OU, or account IDs for the SCP."
+  type        = list(string)
+  default     = []
+}

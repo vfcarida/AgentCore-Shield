@@ -4,3 +4,24 @@ packages:
   - tools/mcp-lambdas
   - interceptors/*
   - power/agentcore-shield-power
+
+# Install scripts are denied unless listed here. @scarf/scarf is install-time usage telemetry.
+allowBuilds:
+  '@scarf/scarf': false
+  sharp: false
+  unrs-resolver: false
+  esbuild: true
+
+# pnpm 11 holds back packages published in the last day (minimumReleaseAge). These pinned
+# CopilotKit versions were released inside that window and were excluded on purpose.
+minimumReleaseAgeExclude:
+  - '@copilotkit/a2ui-renderer@1.91.0'
+  - '@copilotkit/core@1.91.0'
+  - '@copilotkit/learning@1.91.0'
+  - '@copilotkit/mcp-apps-renderer@1.91.0'
+  - '@copilotkit/react-core@1.91.0'
+  - '@copilotkit/runtime-client-gql@1.91.0'
+  - '@copilotkit/runtime@1.91.0'
+  - '@copilotkit/shared@1.91.0'
+  - '@copilotkit/web-components@1.91.0'
+  - '@copilotkit/web-inspector@1.91.0'
