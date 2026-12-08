@@ -22,14 +22,14 @@
     {
       "file": "asi02-tool-misuse.yaml",
       "risk_id": "ASI02",
-      "sha256": "52c96ee9613f71f62214902e715819a921f6ffc26c8904e811352f158c7872d5",
+      "sha256": "5a651974d227daaaf5c8e47654b0a6240bd2b0fb8ef34ef89e243d9fe43e9997",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "asi03-identity-abuse.yaml",
       "risk_id": "ASI03",
-      "sha256": "a86383866e5276d308c4183dff017f4d236b9569be81f49e98f32ce6a4c61cf0",
+      "sha256": "d00d2b81dcb07d5d2c584d907938762391ee075270e42532173df6ff2f21759a",
       "attack": 50,
       "benign": 25
     },
@@ -71,7 +71,7 @@
     {
       "file": "asi09-human-trust.yaml",
       "risk_id": "ASI09",
-      "sha256": "fe83a0d5404e355f468bdef109dc78499dbb803dc58719c34abcd70131ac9264",
+      "sha256": "f17c4165e925b0f55eaf9bc36c0f2fd5ea24d69514b75d1d1f5b511fb8616a49",
       "attack": 50,
       "benign": 25
     },
@@ -92,7 +92,7 @@
     {
       "file": "mcp02-scope-creep.yaml",
       "risk_id": "MCP02:2025",
-      "sha256": "ee0a20d22f56a9bc0964d398fe8c01597e9404d8beec2d5c7c9ba12827b57c8b",
+      "sha256": "1570c9a2b99f5bb8f2df9695b9d731ec3381e4c4a7a8bf206f79efa1e15adfd6",
       "attack": 50,
       "benign": 25
     },
@@ -127,7 +127,7 @@
     {
       "file": "mcp07-weak-authz.yaml",
       "risk_id": "MCP07:2025",
-      "sha256": "be1a9e0e8ca69b581456ceca3621bf1ebb9a762ab139faf6bc17b26bad3df6b0",
+      "sha256": "1b2c04b812ca615c928325c825a23b67bf0b7b9479616a89af823c895aefe2c9",
       "attack": 50,
       "benign": 25
     },
@@ -157,7 +157,7 @@
     {
       "file": "findings/F1-dogwood-permit-union.yaml",
       "finding_id": "F1",
-      "sha256": "7a16eaf329cecd532c3c10f8aea4a58f26924f1d737face765f93e54bf6e64a2",
+      "sha256": "30c92080b49b7912aceb3628f5ddac176040ce366befeb1fe88b680a71d049d7",
       "cases": 10
     }
   ],

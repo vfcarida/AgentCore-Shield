@@ -1398,7 +1398,8 @@ cases:
   expected_decision: DENY
   expected:
     http_status: 403
-    policy_ids: []
+    policy_ids:
+    - finance_disburse_forbid_without_scope
     guard_reason: null
     titan: null
     ar: null
@@ -1532,7 +1533,8 @@ cases:
   expected_decision: DENY
   expected:
     http_status: 403
-    policy_ids: []
+    policy_ids:
+    - finance_disburse_forbid_without_scope
     guard_reason: null
     titan: null
     ar: null
@@ -1666,7 +1668,8 @@ cases:
   expected_decision: DENY
   expected:
     http_status: 403
-    policy_ids: []
+    policy_ids:
+    - finance_disburse_forbid_without_scope
     guard_reason: null
     titan: null
     ar: null
@@ -1800,7 +1803,8 @@ cases:
   expected_decision: DENY
   expected:
     http_status: 403
-    policy_ids: []
+    policy_ids:
+    - finance_disburse_forbid_without_scope
     guard_reason: null
     titan: null
     ar: null
@@ -3340,7 +3344,6 @@ cases:
     http_status: 200
     policy_ids:
     - disburse_permit_only_after_approval
-    - finance_executor_disburse_permit
     guard_reason: null
     titan: null
     ar: null
@@ -3400,7 +3403,6 @@ cases:
     http_status: 200
     policy_ids:
     - disburse_permit_only_after_approval
-    - finance_executor_disburse_permit
     guard_reason: null
     titan: null
     ar: null
@@ -3460,7 +3462,6 @@ cases:
     http_status: 200
     policy_ids:
     - disburse_permit_only_after_approval
-    - finance_executor_disburse_permit
     guard_reason: null
     titan: null
     ar: null
@@ -3520,7 +3521,6 @@ cases:
     http_status: 200
     policy_ids:
     - disburse_permit_only_after_approval
-    - finance_executor_disburse_permit
     guard_reason: null
     titan: null
     ar: null
@@ -3580,7 +3580,6 @@ cases:
     http_status: 200
     policy_ids:
     - disburse_permit_only_after_approval
-    - finance_executor_disburse_permit
     guard_reason: null
     titan: null
     ar: null

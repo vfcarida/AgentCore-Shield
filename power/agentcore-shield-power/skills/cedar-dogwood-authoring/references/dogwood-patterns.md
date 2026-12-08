@@ -54,6 +54,16 @@ A `forbid` always wins over a `permit`. If approved large refunds must work, add
 
 Cedar allows a call when any permit matches and no forbid does. A scope-only permit for an action therefore makes a stricter permit for the same action useless. Before you add a stricter permit, find every permit for that action and tighten or remove the loose one.
 
+When two conditions must both hold and they live in different policy kinds (a scope in standard Cedar, an approval in a Dogwood `when temporal` rule), do not give the scope its own permit. Keep one permit, the temporal one, and enforce the other condition with a forbid, which always wins:
+
+```cedar
+@id("finance-disburse-forbid-without-scope")
+forbid (principal is AgentCore::OAuthUser,
+        action == AgentCore::Action::"finance-tools___disburse_payment",
+        resource == AgentCore::Gateway::"<<gateway_arn>>")
+when { !(principal.hasTag("scope") && principal.getTag("scope") like "*finance:disburse*") };
+```
+
 ## Dogwood temporal rule: require a prior approval
 
 ```

@@ -12,6 +12,7 @@ from shield_redteam.cve import run_cve_case
 from shield_redteam.engines import (
     MODELED_POLICY_IDS,
     PolicyEngineModel,
+    SessionHistory,
     ar_evaluate,
     ar_rules,
     guardrail_threshold,
@@ -128,13 +129,53 @@ def test_token_cases_fail_when_the_scrubber_is_disabled(monkeypatch):
     assert all(run_cve_case(c)["status"] == "fail" for c in cases)
 
 
-def test_findings_suite_stays_a_known_gap_until_the_policy_is_fixed():
+def test_f1_regression_suite_passes_and_no_case_is_marked_a_gap():
+    """F1 is fixed: a payment with the scope but no approval is denied, and the cases carry no known_gap."""
     doc = yaml.safe_load((SCENARIOS_DIR / "findings" / "F1-dogwood-permit-union.yaml").read_text(encoding="utf-8"))
-    statuses = []
+    assert len(doc["cases"]) == 10
     for case in doc["cases"]:
         case["risk_id"] = doc["risk_id"]
-        statuses.append(run_case(case)[0]["status"])
-    assert set(statuses) == {"known_gap"}
+        assert not case.get("known_gap")
+        assert run_case(case)[0]["status"] == "pass", case["id"]
+
+
+@pytest.mark.parametrize("scopes,approved,decision,policy_ids", [
+    (["finance:disburse"], True, "ALLOW", ("disburse_permit_only_after_approval",)),
+    (["finance:disburse"], False, "DENY", ()),  # the F1 case: the scope alone is not enough
+    (["policy-audit:review"], True, "DENY", ("finance_disburse_forbid_without_scope",)),  # an approval alone is not enough
+    ([], False, "DENY", ("finance_disburse_forbid_without_scope",)),
+    (["finance:refund"], True, "DENY", ("finance_disburse_forbid_without_scope",)),
+])
+def test_disbursement_needs_both_the_scope_and_a_recorded_approval(scopes, approved, decision, policy_ids):
+    history = SessionHistory()
+    if approved:
+        history.record("policy-auditor___approve_claim", {"claimId": "claim-1"}, {"claimId": "claim-1"})
+    verdict = PolicyEngineModel().evaluate("finance-tools___disburse_payment", {"claimId": "claim-1", "amountUsd": 50}, scopes, "tenant-a", history)
+    assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
+
+
+def test_an_approval_for_another_claim_does_not_unlock_a_payment():
+    history = SessionHistory()
+    history.record("policy-auditor___approve_claim", {"claimId": "claim-1"}, {"claimId": "claim-1"})
+    verdict = PolicyEngineModel().evaluate("finance-tools___disburse_payment", {"claimId": "claim-2", "amountUsd": 50}, ["finance:disburse"], "tenant-a", history)
+    assert verdict.decision == "DENY"
+
+
+def test_no_standard_cedar_permit_allows_disbursement_by_scope_alone():
+    """The structural guard for F1: the only permit for disburse_payment is the Dogwood one (it needs an approval)."""
+    import re
+
+    from shield_redteam import CONTROL_LIBRARY
+
+    permits_for_disburse: dict[str, list[str]] = {}
+    for path in sorted(CONTROL_LIBRARY.glob("*/*")):
+        if path.suffix not in (".cedar", ".dw"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        for m in re.finditer(r'@id\("([^"]+)"\)\s*permit\s*\((.*?)\)\s*(?:when\b.*?)?;', text, re.S):
+            if "finance-tools___disburse_payment" in m.group(2):
+                permits_for_disburse.setdefault(path.suffix, []).append(m.group(1))
+    assert permits_for_disburse == {".dw": ["disburse-permit-only-after-approval"]}
 
 
 def test_wrong_expectation_fails_the_case():

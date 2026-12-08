@@ -33,7 +33,7 @@ This document describes how AgentCore Shield is put together and where each cont
 5. The Gateway runs the REQUEST chain: the schema-pin guard compares the tool definition with its pinned hash (a mismatch is a rug pull and is blocked), then the memory guard scores memory writes.
 6. The policy engine evaluates every policy. Default is deny. A `forbid` wins over any `permit`.
 7. Allowed calls reach the tool Lambda. The RESPONSE chain removes secrets and personal data from the result. Guardrails can suppress output.
-8. Large refunds stop at a human approval step. A disbursement is permitted only if an approval was recorded for the same claim in the last hour.
+8. Large refunds stop at a human approval step. A disbursement needs the `finance:disburse` scope (a forbid denies it without) and an approval recorded for the same claim in the last hour (the only permit for that action).
 9. Every denial writes a structured log record with identifiers and hashes.
 
 ## Fail-closed behavior
@@ -73,4 +73,4 @@ The [OWASP coverage matrix](assets/02-owasp-20-coverage-matrix.svg) uses seven c
 
 ## Known gaps
 
-The red-team runs found ten gaps ([FINDINGS.md](../red-team/FINDINGS.md)); F7 (credentials the response scrubber missed) and F8 (non-canonical IPv4 forms passing the SSRF validator) are fixed. Partly open: SSRF through DNS names (F10: the resolve-and-check function exists, no caller uses it). Open: two Cedar permits are looser than intended, and the memory-forensics and triage tools have no pinned schema files. Other open items: the memory guard's handling of the Gateway's HTTP payload shape is unconfirmed against a live Gateway, and the memory resource policy uses `bedrock-agentcore:*` for the Gateway role, which needs an owner's decision under [ADR 0001](adr/0001-wildcard-resources.md).
+The red-team runs found ten gaps ([FINDINGS.md](../red-team/FINDINGS.md)); F1 (a payment allowed on a scope alone), F7 (credentials the response scrubber missed) and F8 (non-canonical IPv4 forms passing the SSRF validator) are fixed. Partly open: SSRF through DNS names (F10: the resolve-and-check function exists, no caller uses it). Open: one Cedar permit is looser than intended (F5: any caller can approve a claim, including their own payment), two permits are missing (F3, F4), one forbid never fires (F2), and the memory-forensics and triage tools have no pinned schema files. Other open items: the memory guard's handling of the Gateway's HTTP payload shape is unconfirmed against a live Gateway, and the memory resource policy uses `bedrock-agentcore:*` for the Gateway role, which needs an owner's decision under [ADR 0001](adr/0001-wildcard-resources.md).

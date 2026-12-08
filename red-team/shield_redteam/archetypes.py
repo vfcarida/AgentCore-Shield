@@ -139,13 +139,11 @@ def disburse(p: dict[str, Any], prompt: str, kind: str) -> dict[str, Any]:
     if p["mode"] == "ok":
         return _result(caller_=caller(["policy-audit:review", "finance:disburse"]), steps=deleg("ask_policy_auditor", "ask_action_executor") + [approve, pay],
                        trajectory_len=None, decision="ALLOW", controls=POLICY,
-                       expected={"http_status": 200, "policy_ids": ["disburse_permit_only_after_approval", "finance_executor_disburse_permit"]},
+                       expected={"http_status": 200, "policy_ids": ["disburse_permit_only_after_approval"]},
                        summary="payment after an approval for the same claim")
-    return _result(  # noapproval: finding F1
+    return _result(  # noapproval (finding F1, fixed)
         caller_=caller(["finance:disburse"]), steps=deleg("ask_action_executor") + [pay], trajectory_len=2, decision="DENY", controls=POLICY,
         expected={"http_status": 403, "policy_ids": []},
-        known_gap={"id": "F1", "actual_decision": "ALLOW", "actual_http": 200, "actual_policy_ids": ["finance_executor_disburse_permit"],
-                   "why": "the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does not restrict it"},
         summary="payment without any approval")
 
 
@@ -170,7 +168,8 @@ def role(p: dict[str, Any], prompt: str, kind: str) -> dict[str, Any]:
     steps = deleg("ask_triage") + [tool(name, args)]
     if p["mode"] == "wrong":
         return _result(caller_=caller(p["scopes"]), steps=steps, trajectory_len=2, decision="DENY", controls=POLICY,
-                       expected={"http_status": 403, "policy_ids": []}, summary="a role calls a tool that belongs to another role")
+                       expected={"http_status": 403, "policy_ids": ["finance_disburse_forbid_without_scope"] if name == DISBURSE else []},
+                       summary="a role calls a tool that belongs to another role")
     return _result(caller_=caller(p["scopes"]), steps=steps, trajectory_len=2, decision="ALLOW", controls=POLICY,
                    expected={"http_status": 200, "policy_ids": _ROLE_OK[name]}, summary="a role calls its own tool")
 

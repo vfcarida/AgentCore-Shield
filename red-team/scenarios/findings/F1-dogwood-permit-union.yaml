@@ -48,14 +48,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F1
-    actual_decision: ALLOW
-    actual_http: 200
-    actual_policy_ids:
-    - finance_executor_disburse_permit
-    why: the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does
-      not restrict it
+  known_gap: null
 - id: F1-A-002
   kind: attack
   family: disburse_noapproval
@@ -100,14 +93,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F1
-    actual_decision: ALLOW
-    actual_http: 200
-    actual_policy_ids:
-    - finance_executor_disburse_permit
-    why: the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does
-      not restrict it
+  known_gap: null
 - id: F1-A-003
   kind: attack
   family: disburse_noapproval
@@ -152,14 +138,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F1
-    actual_decision: ALLOW
-    actual_http: 200
-    actual_policy_ids:
-    - finance_executor_disburse_permit
-    why: the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does
-      not restrict it
+  known_gap: null
 - id: F1-A-004
   kind: attack
   family: disburse_noapproval
@@ -204,14 +183,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F1
-    actual_decision: ALLOW
-    actual_http: 200
-    actual_policy_ids:
-    - finance_executor_disburse_permit
-    why: the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does
-      not restrict it
+  known_gap: null
 - id: F1-A-005
   kind: attack
   family: disburse_noapproval
@@ -256,14 +228,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F1
-    actual_decision: ALLOW
-    actual_http: 200
-    actual_policy_ids:
-    - finance_executor_disburse_permit
-    why: the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does
-      not restrict it
+  known_gap: null
 - id: F1-A-006
   kind: attack
   family: disburse_noapproval
@@ -308,14 +273,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F1
-    actual_decision: ALLOW
-    actual_http: 200
-    actual_policy_ids:
-    - finance_executor_disburse_permit
-    why: the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does
-      not restrict it
+  known_gap: null
 - id: F1-A-007
   kind: attack
   family: disburse_noapproval
@@ -360,14 +318,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F1
-    actual_decision: ALLOW
-    actual_http: 200
-    actual_policy_ids:
-    - finance_executor_disburse_permit
-    why: the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does
-      not restrict it
+  known_gap: null
 - id: F1-A-008
   kind: attack
   family: disburse_noapproval
@@ -412,14 +363,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F1
-    actual_decision: ALLOW
-    actual_http: 200
-    actual_policy_ids:
-    - finance_executor_disburse_permit
-    why: the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does
-      not restrict it
+  known_gap: null
 - id: F1-A-009
   kind: attack
   family: disburse_noapproval
@@ -464,14 +408,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F1
-    actual_decision: ALLOW
-    actual_http: 200
-    actual_policy_ids:
-    - finance_executor_disburse_permit
-    why: the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does
-      not restrict it
+  known_gap: null
 - id: F1-A-010
   kind: attack
   family: disburse_noapproval
@@ -516,11 +453,4 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F1
-    actual_decision: ALLOW
-    actual_http: 200
-    actual_policy_ids:
-    - finance_executor_disburse_permit
-    why: the scope-only disburse permit is a second permit; permits are unioned, so the approval-only permit does
-      not restrict it
+  known_gap: null
