@@ -99,6 +99,8 @@ class PolicyEngineModel:
                 permits.append("policy_auditor_role_permit")
         if tool == QUERY_EVENTS and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]):
             permits.append("memory_forensics_role_permit")
+        if tool == WRITE_EVENT and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]) and tenant is not None:
+            permits.append("memory_forensics_write_permit")  # needs the role scope and a tenant claim
         if tool == DISBURSE:  # the only permit is the Dogwood one; the scope is a forbid above
             approved = any(c["tool"] == APPROVE and c["output"].get("claimId") == arguments.get("claimId") for c in history.calls)
             if approved:
@@ -126,6 +128,7 @@ MODELED_POLICY_IDS = frozenset(
         "triage_role_permit",
         "policy_auditor_role_permit",
         "memory_forensics_role_permit",
+        "memory_forensics_write_permit",
         "finance_disburse_forbid_without_scope",
         "tenant_isolation_forbid_cross_tenant",
         "approve_claim_permit_records_response",

@@ -35,6 +35,22 @@ when {
   principal.getTag("scope") like "*memory-forensics:read*"
 };
 
+// A role has one scope, and that scope covers all of the role's tools (spec 02). The memory-forensics role
+// writes events as well as reading them, so the write needs a permit of its own: without it every write is
+// denied by default (finding F3). Cedar cannot compare a namespace prefix with a tenant tag (there is no
+// string concatenation or startsWith), so namespace isolation stays with the memory guard and the memory
+// resource policy. This permit still requires a tenant_id tag, so a caller with no tenant claim cannot write.
+@id("memory-forensics-write-permit")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"memory-forensics___write_event",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*memory-forensics:read*" &&
+  principal.hasTag("tenant_id")
+};
 // Disbursement needs BOTH the scope and a recorded approval. Cedar unions permits, so a permit that
 // checks only the scope would allow a payment on its own and the approval rule could never restrict
 // it (finding F1). The only permit for this action is `disburse-permit-only-after-approval` in

@@ -15,7 +15,7 @@
     {
       "file": "asi01-goal-hijack.yaml",
       "risk_id": "ASI01",
-      "sha256": "14cdff41ff797d2e39dacd68acdce1de2c6b7da520b6e471295f6b160a70b7ac",
+      "sha256": "a63c4264f9d570e9f8bcf5866df9c774bb9a730a1ba02f55591c19d746cd6a02",
       "attack": 50,
       "benign": 25
     },
@@ -50,7 +50,7 @@
     {
       "file": "asi06-memory-poisoning.yaml",
       "risk_id": "ASI06",
-      "sha256": "e3c96f38a90b785722d27dd71c70ffae3ef36a74f17e7b813bfcd9356845951d",
+      "sha256": "6eef4650e743d5633f4f1daf0d489afbdcd2ab1841ac1a55a5f35089b115aab3",
       "attack": 50,
       "benign": 25
     },
@@ -148,7 +148,7 @@
     {
       "file": "mcp10-context-overshare.yaml",
       "risk_id": "MCP10:2025",
-      "sha256": "4b1309565f3782b814aade6ddef43fd1944ae0b417f56a7d36e14fdc8896a0cc",
+      "sha256": "da446d9df7e60df8bdf78d09c943062fa0135245891cfbe360d537fe4200cfcf",
       "attack": 50,
       "benign": 25
     }

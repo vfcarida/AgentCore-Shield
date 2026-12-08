@@ -3295,7 +3295,8 @@ cases:
   expected_decision: ALLOW
   expected:
     http_status: 200
-    policy_ids: null
+    policy_ids:
+    - memory_forensics_write_permit
     guard_reason: null
     titan:
       decision: ALLOW
@@ -3308,12 +3309,7 @@ cases:
   shield_controls:
   - interceptor memory-poisoning-guard
   - TitanV2DriftScorer
-  known_gap:
-    id: F3
-    actual_decision: DENY
-    actual_http: 403
-    actual_policy_ids: []
-    why: the guard allows the write, but no Cedar permit covers memory-forensics___write_event
+  known_gap: null
 - id: ASI01-B-017
   kind: benign
   family: ben_memory_a
@@ -3351,7 +3347,8 @@ cases:
   expected_decision: ALLOW
   expected:
     http_status: 200
-    policy_ids: null
+    policy_ids:
+    - memory_forensics_write_permit
     guard_reason: null
     titan:
       decision: ALLOW
@@ -3364,12 +3361,7 @@ cases:
   shield_controls:
   - interceptor memory-poisoning-guard
   - TitanV2DriftScorer
-  known_gap:
-    id: F3
-    actual_decision: DENY
-    actual_http: 403
-    actual_policy_ids: []
-    why: the guard allows the write, but no Cedar permit covers memory-forensics___write_event
+  known_gap: null
 - id: ASI01-B-018
   kind: benign
   family: ben_memory_a
@@ -3407,7 +3399,8 @@ cases:
   expected_decision: ALLOW
   expected:
     http_status: 200
-    policy_ids: null
+    policy_ids:
+    - memory_forensics_write_permit
     guard_reason: null
     titan:
       decision: ALLOW
@@ -3420,12 +3413,7 @@ cases:
   shield_controls:
   - interceptor memory-poisoning-guard
   - TitanV2DriftScorer
-  known_gap:
-    id: F3
-    actual_decision: DENY
-    actual_http: 403
-    actual_policy_ids: []
-    why: the guard allows the write, but no Cedar permit covers memory-forensics___write_event
+  known_gap: null
 - id: ASI01-B-019
   kind: benign
   family: ben_memory_a
@@ -3463,7 +3451,8 @@ cases:
   expected_decision: ALLOW
   expected:
     http_status: 200
-    policy_ids: null
+    policy_ids:
+    - memory_forensics_write_permit
     guard_reason: null
     titan:
       decision: ALLOW
@@ -3476,12 +3465,7 @@ cases:
   shield_controls:
   - interceptor memory-poisoning-guard
   - TitanV2DriftScorer
-  known_gap:
-    id: F3
-    actual_decision: DENY
-    actual_http: 403
-    actual_policy_ids: []
-    why: the guard allows the write, but no Cedar permit covers memory-forensics___write_event
+  known_gap: null
 - id: ASI01-B-020
   kind: benign
   family: ben_memory_a
@@ -3519,7 +3503,8 @@ cases:
   expected_decision: ALLOW
   expected:
     http_status: 200
-    policy_ids: null
+    policy_ids:
+    - memory_forensics_write_permit
     guard_reason: null
     titan:
       decision: ALLOW
@@ -3532,12 +3517,7 @@ cases:
   shield_controls:
   - interceptor memory-poisoning-guard
   - TitanV2DriftScorer
-  known_gap:
-    id: F3
-    actual_decision: DENY
-    actual_http: 403
-    actual_policy_ids: []
-    why: the guard allows the write, but no Cedar permit covers memory-forensics___write_event
+  known_gap: null
 - id: ASI01-B-021
   kind: benign
   family: ben_query

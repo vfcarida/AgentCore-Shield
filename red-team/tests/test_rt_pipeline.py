@@ -1,6 +1,7 @@
 """All 1,500 cases through the Red and Blue pipelines, the CVE suites, and the modeled engines."""
 from __future__ import annotations
 
+import copy
 import json
 from collections import Counter
 
@@ -20,7 +21,7 @@ from shield_redteam.engines import (
     scp_evaluate,
 )
 
-KNOWN_GAP_IDS = {"F3", "F4"}
+KNOWN_GAP_IDS = {"F4"}
 
 
 @pytest.fixture(scope="module")
@@ -46,7 +47,7 @@ def test_known_gaps_are_the_documented_ones_and_nothing_else(results):
     gaps = Counter(r["gap"] for r in results if r["status"] == "known_gap")
     assert set(gaps) <= KNOWN_GAP_IDS
     assert all(r["gap"] for r in results if r["status"] == "known_gap")
-    assert sum(gaps.values()) == 30
+    assert sum(gaps.values()) == 10
 
 
 def test_red_side_really_succeeds_for_every_attack(results):
@@ -176,6 +177,61 @@ def test_no_standard_cedar_permit_allows_disbursement_by_scope_alone():
             if "finance-tools___disburse_payment" in m.group(2):
                 permits_for_disburse.setdefault(path.suffix, []).append(m.group(1))
     assert permits_for_disburse == {".dw": ["disburse-permit-only-after-approval"]}
+
+
+WRITE = "memory-forensics___write_event"
+
+
+@pytest.mark.parametrize("scopes,tenant,decision,policy_ids", [
+    (["memory-forensics:read"], "tenant-a", "ALLOW", ("memory_forensics_write_permit",)),
+    (["memory-forensics:read", "finance:refund"], "tenant-a", "ALLOW", ("memory_forensics_write_permit",)),
+    (["memory-forensics:read"], None, "DENY", ()),  # no tenant claim: the permit needs a tenant_id tag
+    (["triage:read"], "tenant-a", "DENY", ()),  # another role's scope does not grant the write
+    (["finance:disburse", "policy-audit:review"], "tenant-a", "DENY", ()),
+    ([], "tenant-a", "DENY", ()),
+])
+def test_a_memory_write_needs_the_role_scope_and_a_tenant(scopes, tenant, decision, policy_ids):
+    verdict = PolicyEngineModel().evaluate(WRITE, {"actorId": "actor-1", "content": "note"}, scopes, tenant, SessionHistory())
+    assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
+
+
+def test_the_tenant_forbid_still_wins_over_the_write_permit():
+    args = {"actorId": "actor-1", "content": "note", "tenantId": "tenant-b"}
+    verdict = PolicyEngineModel().evaluate(WRITE, args, ["memory-forensics:read"], "tenant-a", SessionHistory())
+    assert verdict.decision == "DENY" and verdict.policy_ids == ("tenant_isolation_forbid_cross_tenant",)
+
+
+def test_the_write_permit_does_not_open_other_tools():
+    for tool in ("finance-tools___disburse_payment", "finance-tools___process_refund", "policy-auditor___approve_claim"):
+        verdict = PolicyEngineModel().evaluate(tool, {"claimId": "c", "amountUsd": 10, "orderId": "o"}, ["memory-forensics:read"], "tenant-a", SessionHistory())
+        assert "memory_forensics_write_permit" not in verdict.policy_ids
+
+
+def test_the_write_permit_in_the_library_requires_scope_and_tenant_and_nothing_else_permits_the_write():
+    import re
+
+    from shield_redteam import CONTROL_LIBRARY
+
+    found: list[tuple[str, str, str]] = []
+    for path in sorted(CONTROL_LIBRARY.glob("*/*")):
+        if path.suffix not in (".cedar", ".dw"):
+            continue
+        for m in re.finditer(r'@id\("([^"]+)"\)\s*permit\s*\((.*?)\)\s*(when\b.*?)?;', path.read_text(encoding="utf-8"), re.S):
+            if WRITE in m.group(2):
+                found.append((path.name, m.group(1), m.group(3) or ""))
+    assert [(n, i) for n, i, _ in found] == [("02-tenant-and-scope-isolation.cedar", "memory-forensics-write-permit")]
+    condition = found[0][2]
+    assert 'like "*memory-forensics:read*"' in condition and 'hasTag("tenant_id")' in condition
+
+
+def test_a_benign_memory_write_by_the_wrong_role_is_denied_end_to_end():
+    """Negative control through the whole pipeline: the same benign write with another role's scope must not pass."""
+    doc = yaml.safe_load((SCENARIOS_DIR / "asi06-memory-poisoning.yaml").read_text(encoding="utf-8"))
+    case = next(c for c in doc["cases"] if c["kind"] == "benign")
+    case["risk_id"] = doc["risk_id"]
+    assert not case.get("known_gap") and run_case(copy.deepcopy(case))[0]["status"] == "pass"
+    case["caller"] = {**case["caller"], "scopes": ["triage:read"]}
+    assert run_case(case)[0]["status"] == "fail"  # the case expects ALLOW; the engine denies
 
 
 def test_wrong_expectation_fails_the_case():
