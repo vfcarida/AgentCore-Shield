@@ -13,7 +13,7 @@ import time
 from collections.abc import Sequence
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from strands_agentcore_shield import safe_input
 from strands_agentcore_shield.safe_input import (
@@ -276,10 +276,12 @@ def test_blocked_lookups_are_logged_without_the_url(caplog: pytest.LogCaptureFix
 # ---- property-based --------------------------------------------------------------------------------
 
 def blocked_v4(n: int) -> bool:
+    """An independent definition. ``is_global`` alone is not enough: Python reports 224.0.0.0 (multicast) as global."""
     ip = ipaddress.IPv4Address(n)
-    return not ip.is_global
+    return not ip.is_global or ip.is_multicast or ip.is_reserved or ip.is_unspecified or ip.is_loopback or ip.is_link_local
 
 
+@example(answers=[3_758_096_384])  # 224.0.0.0, multicast: found by Hypothesis
 @settings(max_examples=200, deadline=None)
 @given(answers=st.lists(st.integers(min_value=0, max_value=2**32 - 1), min_size=1, max_size=5))
 def test_a_name_is_allowed_only_if_every_record_is_public(answers: list[int]):
