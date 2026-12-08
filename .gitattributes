@@ -1,2 +1,9 @@
 # Cassettes are verified by SHA-256 of their exact bytes. Never convert their line endings.
 frontend/public/vcr-cassettes/*.json -text
+
+# Skill scripts start with a shebang; a CRLF checkout would break them on Linux and macOS.
+power/**/scripts/*.py text eol=lf
+
+# Generated diagrams are compared byte for byte by scripts/docs/generate_visuals.py --check.
+docs/assets/*.svg -text
+docs/assets/*.png binary

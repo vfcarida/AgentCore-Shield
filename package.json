@@ -1,9 +1,16 @@
-{
+﻿{
   "name": "agentcore-shield-monorepo",
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
   "engines": {
     "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter frontend dev",
+    "build": "pnpm --filter frontend build",
+    "build:static": "pnpm --filter frontend build:static",
+    "test": "pnpm --filter frontend test",
+    "typecheck": "pnpm --filter frontend typecheck"
   }
 }

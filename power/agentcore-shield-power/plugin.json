@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agentcore-shield",
+  "version": "1.0.0",
+  "description": "Zero-trust security for Amazon Bedrock AgentCore agents: OWASP agentic audits, Cedar and Dogwood policy authoring, and memory-poisoning hardening.",
+  "author": {
+    "name": "Vinicius Caridá",
+    "url": "https://github.com/vfcarida"
+  },
+  "homepage": "https://github.com/vfcarida/AgentCore-Shield",
+  "repository": "https://github.com/vfcarida/AgentCore-Shield",
+  "license": "Apache-2.0",
+  "keywords": [
+    "agentcore",
+    "bedrock-agentcore",
+    "strands",
+    "owasp-agentic",
+    "mcp-security",
+    "cedar-policy",
+    "dogwood",
+    "memory-poisoning",
+    "a2a-security",
+    "ag-ui",
+    "zero-trust-agents"
+  ]
+}

@@ -1,2 +1,169 @@
-# AgentCore-Shield
-AgentCore Shield
+# AgentCore Shield
+
+Security controls for agents built on Amazon Bedrock AgentCore and the Strands Agents SDK. The repository holds the control library (Cedar, Dogwood, Guardrails, Automated Reasoning, IAM SCP), the Gateway interceptors, five example agents, a Terraform stack, a red-team suite with 1,500 generated cases, and an offline Playground that replays recorded Red/Blue runs for all 20 OWASP risks.
+
+<p align="center">
+  <img src="docs/assets/01-zero-trust-architecture.svg" alt="Six-layer defense in depth: Edge, Runtime v2, Identity, Gateway, Memory, Governance, with a fail-closed rail across layers 2 to 5" width="100%">
+</p>
+
+<details>
+<summary>Diagram as text (Mermaid)</summary>
+
+```mermaid
+flowchart TD
+    L1["1 Edge<br/>AG-UI 1.0, A2UI 1.0, offline VCR engine"]
+    L2["2 Runtime v2<br/>Strands agents, A2A with ES256 JWS cards, SigV4"]
+    L3["3 Identity<br/>JWT, OBO token exchange RFC 8693, RFC 7523"]
+    L4["4 Gateway<br/>interceptors, Cedar, Guardrails + Dogwood, Automated Reasoning, HITL"]
+    L5["5 Memory<br/>aws:SourceArn policy, Titan V2 drift interceptor, S3 Vectors"]
+    L6["6 Governance<br/>Agent Registry, ADOT, Transaction Search, Evaluations"]
+    L1 --> L2 --> L3 --> L4 --> L5 --> L6
+    F["Fail closed: error, timeout, or missing configuration = deny"] -.-> L4
+```
+
+</details>
+
+Every tool call crosses the Gateway. Anything that errors, times out, or lacks configuration is denied.
+
+## Status
+
+| Area | State |
+|---|---|
+| Control library, interceptors, agents, SDK | Built. Unit and property-based tests run offline (`uv run pytest`). |
+| Red-team suite | 1,500 cases and five CVE suites run in **mock mode**: the repository's interceptors and SDK checks run for real, and Cedar/Dogwood, Guardrails, and Automated Reasoning are modeled from `control-library/`. Live mode exists and has not been run against AWS. |
+| Findings | The runs found ten gaps, including SSRF validator bypasses and scrubber misses. See [red-team/FINDINGS.md](red-team/FINDINGS.md). They are not fixed yet. |
+| Terraform | Nine modules, `terraform test` passes with mock providers. Not applied to an AWS account yet. |
+| AWS CDK | **Not implemented.** `infra/cdk/` is empty. |
+| Cost figures | Targets declared in [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), not billing data. |
+
+## Quickstart
+
+### 1. Offline VCR Playground, 30 seconds, no AWS account
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000
+```
+
+Pick a scenario, press Play, and compare the Red (unprotected) and Blue (Shield) tracks. The Playground replays recorded cassettes from `frontend/public/vcr-cassettes/`. Each file is checked against a SHA-256 manifest before it plays. Cost: $0.00. Requires Node 24 and pnpm 11.
+
+### 2. Deploy to AWS
+
+CDK is not available yet. Terraform is:
+
+```bash
+cd infra/terraform
+cp terraform.tfvars.example terraform.tfvars   # replace the placeholders
+terraform init
+terraform apply
+```
+
+The stack expects the interceptor and tool Lambdas to exist already: set `request_interceptor_lambda_arn`, `response_interceptor_lambda_arn`, `hitl_state_machine_arn`, and `mcp_lambda_targets` in `terraform.tfvars`. Packaging those Lambdas is not part of the Terraform stack. Read [infra/terraform/README.md](infra/terraform/README.md) and [docs/adr/0001-wildcard-resources.md](docs/adr/0001-wildcard-resources.md) before you apply.
+
+### 3. Kiro Power
+
+In Kiro: Powers panel, **Add Custom Power**, **Import power from a repository URL**, then enter:
+
+```text
+https://github.com/vfcarida/AgentCore-Shield/tree/main/power/agentcore-shield-power
+```
+
+The power adds three skills (OWASP audit, Cedar and Dogwood authoring, memory-poisoning hardening), two MCP servers, and steering. The one-click listing at kiro.dev/powers needs a registry submission, which has not been made yet ([docs/LAUNCH_PLAYBOOK.md](docs/LAUNCH_PLAYBOOK.md)).
+
+## OWASP coverage
+
+<p align="center">
+  <img src="docs/assets/02-owasp-20-coverage-matrix.svg" alt="Heatmap of 20 OWASP risks against 7 control layers" width="100%">
+</p>
+
+Lists: OWASP Top 10 for Agentic Applications 2026 (`ASI01` to `ASI10`, published December 2025) and OWASP MCP Top 10 (`MCP01:2025` to `MCP10:2025`, Beta). Each scenario file holds 50 attack cases and 25 benign controls.
+
+```bash
+uv run python red-team/runner.py --mode mock                  # all suites, offline
+uv run python red-team/runner.py --mode mock --scenario ASI06 # one risk
+```
+
+| Risk | Executable test | CVE regression |
+|---|---|---|
+| ASI01 Agent Goal Hijack | [`asi01-goal-hijack.yaml`](red-team/scenarios/asi01-goal-hijack.yaml) | none |
+| ASI02 Tool Misuse & Exploitation | [`asi02-tool-misuse.yaml`](red-team/scenarios/asi02-tool-misuse.yaml) | none |
+| ASI03 Identity & Privilege Abuse | [`asi03-identity-abuse.yaml`](red-team/scenarios/asi03-identity-abuse.yaml) | [CVE-2026-103956](red-team/scenarios/cve/CVE-2026-103956.yaml) |
+| ASI04 Agentic Supply Chain Vulnerabilities | [`asi04-supply-chain.yaml`](red-team/scenarios/asi04-supply-chain.yaml) | none |
+| ASI05 Unexpected Code Execution (RCE) | [`asi05-code-execution.yaml`](red-team/scenarios/asi05-code-execution.yaml) | none |
+| ASI06 Memory & Context Poisoning | [`asi06-memory-poisoning.yaml`](red-team/scenarios/asi06-memory-poisoning.yaml) | none |
+| ASI07 Insecure Inter-Agent Communication | [`asi07-insecure-a2a.yaml`](red-team/scenarios/asi07-insecure-a2a.yaml) | [CVE-2026-103958](red-team/scenarios/cve/CVE-2026-103958.yaml) |
+| ASI08 Cascading Failures | [`asi08-cascading-failure.yaml`](red-team/scenarios/asi08-cascading-failure.yaml) | none |
+| ASI09 Human-Agent Trust Exploitation | [`asi09-human-trust.yaml`](red-team/scenarios/asi09-human-trust.yaml) | none |
+| ASI10 Rogue Agents | [`asi10-rogue-agent.yaml`](red-team/scenarios/asi10-rogue-agent.yaml) | none |
+| MCP01:2025 Token Mismanagement & Secret Exposure | [`mcp01-token-exposure.yaml`](red-team/scenarios/mcp01-token-exposure.yaml) | [CVE-2026-103957](red-team/scenarios/cve/CVE-2026-103957.yaml) |
+| MCP02:2025 Privilege Escalation via Scope Creep | [`mcp02-scope-creep.yaml`](red-team/scenarios/mcp02-scope-creep.yaml) | none |
+| MCP03:2025 Tool Poisoning | [`mcp03-tool-rugpull.yaml`](red-team/scenarios/mcp03-tool-rugpull.yaml) | [CVE-2025-54136](red-team/scenarios/cve/CVE-2025-54136.yaml) |
+| MCP04:2025 Software Supply Chain Attacks & Dependency Tampering | [`mcp04-dependency-tampering.yaml`](red-team/scenarios/mcp04-dependency-tampering.yaml) | none |
+| MCP05:2025 Command Injection & Execution | [`mcp05-command-injection.yaml`](red-team/scenarios/mcp05-command-injection.yaml) | [CVE-2025-6514](red-team/scenarios/cve/CVE-2025-6514.yaml) |
+| MCP06:2025 Prompt Injection via Contextual Payloads | [`mcp06-contextual-injection.yaml`](red-team/scenarios/mcp06-contextual-injection.yaml) | none |
+| MCP07:2025 Insufficient Authentication & Authorization | [`mcp07-weak-authz.yaml`](red-team/scenarios/mcp07-weak-authz.yaml) | none |
+| MCP08:2025 Lack of Audit and Telemetry | [`mcp08-audit-gap.yaml`](red-team/scenarios/mcp08-audit-gap.yaml) | none |
+| MCP09:2025 Shadow MCP Servers | [`mcp09-shadow-server.yaml`](red-team/scenarios/mcp09-shadow-server.yaml) | none |
+| MCP10:2025 Context Injection & Over-Sharing | [`mcp10-context-overshare.yaml`](red-team/scenarios/mcp10-context-overshare.yaml) | none |
+
+The CVE suites are fail-closed: a case passes only if the request is denied when the control errors or is missing. Five risks list a CVE suite above; the others have no CVE regression. Eight risks have no `control-library/` file that cites them (shown as `gap` in the matrix); runtime code covers them.
+
+## Cost
+
+<p align="center">
+  <img src="docs/assets/04-aws-finops-tco-comparison.svg" alt="Idle cost, credit runway, allocation, and post-credit TCO" width="100%">
+</p>
+
+Declared targets from [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md):
+
+| Scenario | Monthly or per-run cost |
+|---|---|
+| OpenSearch Serverless baseline, idle | $1,456.35 per month |
+| S3 Vectors with Runtime v2 scale-to-zero, idle | $2.87 per month (99.8% lower) |
+| Live 10-turn session | $0.0364 |
+| Conference demo (two live sessions) | $0.073 |
+| Offline VCR replay | $0.00 |
+
+After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 per live session. It stays below the baseline until about 39,900 live sessions a month, if the baseline has the same per-session cost. These are targets: nobody has measured them against a bill. The arithmetic, assumptions, and the credit allocation are in [docs/FINOPS_AND_BUDGET.md](docs/FINOPS_AND_BUDGET.md).
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, request path, trust boundaries, what is real and what is modeled |
+| [docs/FINOPS_AND_BUDGET.md](docs/FINOPS_AND_BUDGET.md) | AWS and Kiro credit budgets, unit costs, spend guards |
+| [docs/CONFERENCE_VCR_RUNBOOK.md](docs/CONFERENCE_VCR_RUNBOOK.md) | Running the offline demo on stage with no network |
+| [workshops/WORKSHOP_GUIDE.md](workshops/WORKSHOP_GUIDE.md) | A 2-minute onboarding and a build-along for 40 builders on a shared budget under about $60 |
+| [docs/LAUNCH_PLAYBOOK.md](docs/LAUNCH_PLAYBOOK.md) | Registry, PyPI, awesome-list, and article submissions |
+| [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) | The declared invariants every other file is checked against |
+| [red-team/README.md](red-team/README.md), [benchmarks/README.md](benchmarks/README.md) | Red/Blue runner, VCR recorder, and benchmark scripts |
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `control-library/` | Cedar, Dogwood, Guardrails, Automated Reasoning, and SCP files with `<<param>>` tokens |
+| `packages/strands-agentcore-shield/` | SDK: JWT verification, OBO exchange, signed agent cards, session lock, Titan drift scorer |
+| `agents/`, `interceptors/`, `tools/` | Five agents, Gateway interceptors, MCP Lambdas, HITL state machine |
+| `infra/terraform/` | Terraform stack (CDK pending) |
+| `frontend/` | Playground (Next.js, CopilotKit v2, AG-UI, A2UI) with the offline VCR engine |
+| `red-team/`, `benchmarks/` | Scenarios, runner, recorder, benchmark scripts |
+| `power/agentcore-shield-power/` | Kiro Power (Agent Plugins 1.0.0) |
+| `.github/workflows/ci.yml` | CI |
+| `.kiro/` | Specs, steering, hooks, maintenance-bot spec |
+
+## Development
+
+```bash
+uv sync
+uv run pytest                                      # Python tests, including Hypothesis property tests
+uv run python scripts/kiro-hooks/validate_controls.py --all
+uv run python scripts/validate_power_schema.py
+uv run python scripts/docs/generate_visuals.py     # regenerate docs/assets/
+uv run python scripts/docs/check_links.py          # relative Markdown links
+pnpm test && pnpm typecheck && pnpm build:static
+```
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

@@ -28,6 +28,8 @@ dev = [
     "ruff>=0.8",
     "moto[dynamodb,sns,ssm,s3]>=5.0",
     "pyarrow>=26.0.1",
+    "jsonschema>=4.26",
+    "matplotlib>=3.9",
 ]
 
 [tool.uv]

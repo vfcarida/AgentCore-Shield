@@ -1,0 +1,59 @@
+{
+  "_comment": "Inputs for scripts/docs/generate_visuals.py. Every number carries a `basis`: declared (docs/PROJECT_CONTEXT.md or a vendor page), derived (computed from declared values), or assumption (a planning choice you can change). Change a value and re-run the script; the charts and the claims below are recomputed.",
+  "claims": {
+    "_comment": "Figures stated in the launch brief. generate_visuals.py fails if the inputs do not reproduce them.",
+    "effective_multiplier": 1.16,
+    "buffer_percent": 17.1,
+    "idle_cost_drop_at_least_percent": 96
+  },
+  "kiro_credits": {
+    "budget_credits": {"value": 8000, "basis": "assumption", "note": "Credit grant stated in the launch brief; not verified against a Kiro plan."},
+    "days": {"value": 60, "basis": "assumption"},
+    "planned_work_units": {"value": 5725, "basis": "assumption", "note": "Agent work measured in base credits (what the work costs at a 1.0x multiplier)."},
+    "context_threshold_tokens": {"value": 272000, "basis": "declared", "source": "https://kiro.dev/docs/models/available-models/"},
+    "counterfactual_long_context_share": {"value": 0.10, "basis": "assumption", "note": "Share of all-Sol requests that exceed 272K tokens."},
+    "models": [
+      {"key": "haiku-5.5", "label": "Claude Haiku 5.5", "multiplier": 0.06, "share": 0.24, "role": "bulk edits, lint fixes, docs", "basis": "declared", "note": "0.06x up to 100K tokens; 0.3x above"},
+      {"key": "luna", "label": "GPT-5.6 Luna", "multiplier": 0.6, "share": 0.07, "role": "high-frequency agent loops", "basis": "declared"},
+      {"key": "sonnet-5.5", "label": "Claude Sonnet 5.5", "multiplier": 1.3, "share": 0.50, "role": "default implementation work", "basis": "declared"},
+      {"key": "opus-5.5", "label": "Claude Opus 5.5", "multiplier": 2.0, "share": 0.16, "role": "design, security review", "basis": "declared"},
+      {"key": "sol", "label": "GPT-5.6 Sol", "multiplier": 4.4, "share": 0.03, "role": "hardest multi-step tasks only", "basis": "declared", "long_context_multiplier": 8.8}
+    ],
+    "mix_basis": "assumption"
+  },
+  "aws_finops": {
+    "credit_usd": {"value": 4000, "basis": "assumption", "note": "12-month promotional credit stated in the launch brief."},
+    "months": {"value": 12, "basis": "assumption"},
+    "opensearch_baseline_monthly_usd": {"value": 1456.35, "basis": "declared", "source": "docs/PROJECT_CONTEXT.md section 6"},
+    "scale_to_zero_monthly_usd": {"value": 2.87, "basis": "declared", "source": "docs/PROJECT_CONTEXT.md section 6"},
+    "live_session_usd": {"value": 0.0364, "basis": "declared", "note": "One live 10-turn session; docs/PROJECT_CONTEXT.md section 6."},
+    "vcr_session_usd": {"value": 0.0, "basis": "declared"},
+    "sessions_per_demo": {"value": 2, "basis": "assumption", "note": "A conference demo is two live 10-turn sessions: 2 x 0.0364 = 0.0728, rounded to 0.073."},
+    "workshop": {"sessions": 12, "cap_usd_each": 60, "builders": 40, "basis": "assumption"},
+    "live_benchmarks_cap_usd": {"value": 500, "basis": "assumption", "note": "Spend limit you pass to benchmarks/run_matrix.py with --max-usd."},
+    "demo_count": {"value": 200, "basis": "assumption"}
+  },
+  "roadmap": {
+    "sprint_weeks": 9,
+    "sprint_phases": [
+      {"label": "Scaffold, steering, SDK", "start": 1, "end": 2},
+      {"label": "Control library: Cedar, Dogwood, Guardrails, AR, SCP", "start": 2, "end": 3},
+      {"label": "Agents on Runtime v2 with A2A", "start": 3, "end": 4},
+      {"label": "Interceptors and HITL tools", "start": 4, "end": 5},
+      {"label": "Memory, S3 Vectors, registry, observability", "start": 5, "end": 6},
+      {"label": "Playground: AG-UI, A2UI, offline VCR", "start": 6, "end": 7},
+      {"label": "Terraform parity (CDK pending)", "start": 7, "end": 8},
+      {"label": "Red team: 1,500 cases, 5 CVE suites, benchmarks", "start": 8, "end": 9},
+      {"label": "Kiro Power, docs, CI, v1.0.0", "start": 9, "end": 10}
+    ],
+    "basis": "assumption",
+    "launch_months": 12,
+    "launch_tracks": [
+      {"label": "Registry and package submissions", "items": [{"month": 1, "span": 3, "text": "Kiro registry, PyPI, awesome lists"}]},
+      {"label": "AWS Builder Center series (5 parts)", "items": [{"month": 1, "text": "1"}, {"month": 2, "text": "2"}, {"month": 3, "text": "3"}, {"month": 4, "text": "4"}, {"month": 5, "text": "5"}]},
+      {"label": "User Group Build-Alongs (12)", "items": [{"month": 1, "text": "1"}, {"month": 2, "text": "2"}, {"month": 3, "text": "3"}, {"month": 4, "text": "4"}, {"month": 5, "text": "5"}, {"month": 6, "text": "6"}, {"month": 7, "text": "7"}, {"month": 8, "text": "8"}, {"month": 9, "text": "9"}, {"month": 10, "text": "10"}, {"month": 11, "text": "11"}, {"month": 12, "text": "12"}]},
+      {"label": "AWS Summits (CFP-dependent)", "items": [{"month": 4, "text": "target"}, {"month": 7, "text": "target"}]},
+      {"label": "re:Invent Community Track (CFP-dependent)", "items": [{"month": 12, "text": "target"}]}
+    ]
+  }
+}

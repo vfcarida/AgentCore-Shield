@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "awslabs.amazon-bedrock-agentcore-mcp-server": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["awslabs.amazon-bedrock-agentcore-mcp-server==0.2.2"],
+      "env": {
+        "AGENTCORE_ENABLE_TOOLS": "runtime,gateway,memory,identity,policy",
+        "FASTMCP_LOG_LEVEL": "ERROR"
+      }
+    },
+    "mcp-proxy-for-aws": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-proxy-for-aws-cli==2.0.0",
+        "https://aws-mcp.us-east-1.api.aws/mcp",
+        "--region",
+        "us-east-1",
+        "--read-only"
+      ]
+    }
+  }
+}

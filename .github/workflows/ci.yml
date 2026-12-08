@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only token. No job in this workflow needs to write to the repository, and none uses AWS credentials.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.10"
+  PNPM_VERSION: "11.11.0"
+  NODE_VERSION: "24"
+  TERRAFORM_VERSION: "1.17.3"
+
+jobs:
+  python:
+    name: Python tests and property-based tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - name: Install dependencies from the lock file
+        run: uv sync --frozen
+      - name: Property-based tests (Hypothesis)
+        run: uv run pytest red-team/pbt -q
+      - name: Unit, integration, and red-team tests (offline, mock mode)
+        run: uv run pytest -q --ignore=red-team/pbt
+
+  validate:
+    name: Controls, power schema, docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Control library (syntax, parameters, catalog)
+        run: uv run python scripts/kiro-hooks/validate_controls.py --all
+      - name: Kiro Power against Agent Plugins 1.0.0
+        run: uv run python scripts/validate_power_schema.py
+      - name: Generated diagrams are current
+        run: uv run python scripts/docs/generate_visuals.py --check
+      - name: Relative Markdown links resolve
+        run: uv run python scripts/docs/check_links.py
+      - name: Scenario files match the generator
+        run: uv run python red-team/scenarios/generate.py --check
+
+  terraform:
+    name: Terraform validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - name: Root wiring tests (mock providers, no AWS access)
+        run: terraform test
+
+  cdk:
+    name: CDK synth
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Detect the CDK app
+        id: detect
+        run: |
+          if [ -f infra/cdk/package.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=CDK synth skipped::infra/cdk/ has no package.json. The CDK stack is not implemented yet, so nothing was synthesized."
+            echo "CDK synth was **skipped**: \`infra/cdk/\` has no app. This is not a pass." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.detect.outputs.present == 'true'
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.detect.outputs.present == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - name: Install and synthesize
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir infra/cdk exec cdk synth --quiet
+
+  frontend:
+    name: Frontend typecheck, test, static build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Static export (also verifies every cassette hash and that no server code leaked)
+        run: pnpm build:static
