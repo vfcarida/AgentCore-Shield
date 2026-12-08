@@ -97,8 +97,8 @@ def test_cve_suites_pass_or_are_documented_gaps():
             assert row["status"] in {"pass", "known_gap"}, (case["id"], row["detail"])
             counts[row["status"]] += 1
             if row["status"] == "known_gap":
-                assert row["gap"] in {"F5", "F7", "F8", "F9", "F10"}
-    assert counts["pass"] >= 90 and counts["known_gap"] == 17
+                assert row["gap"] in {"F5", "F7", "F9", "F10"}
+    assert counts["pass"] >= 90 and counts["known_gap"] == 7
 
 
 def test_cve_suites_cover_the_five_cves():

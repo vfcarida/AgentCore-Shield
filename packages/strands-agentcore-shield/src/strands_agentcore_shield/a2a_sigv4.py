@@ -7,6 +7,7 @@ credentials are never attached to a request for an unexpected host (CVE-2026-103
 from __future__ import annotations
 
 import ipaddress
+import re
 from collections.abc import Callable, Generator, Iterable, Mapping
 from typing import Any
 from urllib.parse import quote, urlsplit
@@ -37,25 +38,89 @@ def build_runtime_url(runtime_arn: str, region: str) -> str:
     return f"https://{runtime_host(region)}/runtimes/{quote(runtime_arn, safe='')}/invocations/"
 
 
-def _ip_literal(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+# Networks that are never a valid destination. ``ipaddress`` flags (is_private, is_link_local, ...)
+# already cover these; the explicit list documents the intent and is checked as well.
+BLOCKED_NETWORKS = tuple(
+    ipaddress.ip_network(n)
+    for n in (
+        "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
+        "192.168.0.0/16", "224.0.0.0/4", "240.0.0.0/4",
+        "::/128", "::1/128", "fc00::/7", "fe80::/10", "ff00::/8",
+    )
+)
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+_IPV4_LAST_LABEL = re.compile(r"0[xX][0-9a-fA-F]*|[0-9]+")
+_INVALID = object()
+
+
+def _ipv4_number(part: str) -> int | None:
+    """Parse one IPv4 part the way browsers and ``inet_aton`` do: 0x hex, leading-0 octal, else decimal."""
+    if part == "":
+        return None
+    if part[:2] in ("0x", "0X"):
+        digits, base = part[2:] or "0", 16
+    elif len(part) > 1 and part[0] == "0":
+        digits, base = part[1:], 8
+    else:
+        digits, base = part, 10
     try:
-        return ipaddress.ip_address(host.strip("[]").split("%", 1)[0])
+        return int(digits, base)
     except ValueError:
         return None
 
 
-def is_blocked_address(host: str) -> bool:
-    """Return True if ``host`` is an IP literal that must never be a destination.
+def _canonical_ipv4(host: str) -> ipaddress.IPv4Address | None | object:
+    """Return the IPv4 address ``host`` stands for, None if it is a name, or ``_INVALID``.
 
-    Blocks loopback, private (RFC 1918 and RFC 4193), link-local (including
-    ``169.254.169.254``), multicast, reserved, and unspecified addresses, and IPv4-mapped
-    IPv6 forms of them.
+    A host whose last label is a number is an IPv4 address in every URL parser, in any of the
+    forms ``2852039166``, ``0xa9fea9fe``, ``0251.0376.0251.0376``, ``127.1``, ``0``, with or
+    without one trailing dot. A host that ends in a number but does not parse is ``_INVALID``;
+    callers treat it as blocked, because a resolver may still map it to an address.
     """
-    ip = _ip_literal(host)
-    if ip is None:
-        return False
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-        ip = ip.ipv4_mapped
+    labels = host.split(".")
+    if labels and labels[-1] == "" and len(labels) > 1:
+        labels = labels[:-1]  # one trailing dot
+    if not _IPV4_LAST_LABEL.fullmatch(labels[-1]):
+        return None
+    if len(labels) > 4:
+        return _INVALID
+    numbers = [_ipv4_number(p) for p in labels]
+    if any(n is None for n in numbers):
+        return _INVALID
+    *head, last = numbers
+    if any(n > 255 for n in head) or last >= 256 ** (5 - len(labels)):
+        return _INVALID
+    value = last
+    for i, n in enumerate(head):
+        value += n << (8 * (3 - i))
+    return ipaddress.IPv4Address(value)
+
+
+def _ip_literal(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None | object:
+    host = host.strip()
+    if host.startswith("["):
+        host = host.strip("[]")
+    if ":" in host:
+        try:
+            return ipaddress.IPv6Address(host.split("%", 1)[0])
+        except ValueError:
+            return _INVALID
+    return _canonical_ipv4(host)
+
+
+def _address_blocked(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(ip, ipaddress.IPv6Address):
+        embedded: list[ipaddress.IPv4Address] = []
+        if ip.ipv4_mapped is not None:
+            embedded.append(ip.ipv4_mapped)
+        if ip.sixtofour is not None:
+            embedded.append(ip.sixtofour)
+        if ip.teredo is not None:
+            embedded.extend(ip.teredo)
+        if ip in _NAT64:
+            embedded.append(ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF))
+        if any(_address_blocked(v4) for v4 in embedded):
+            return True
     return (
         ip.is_loopback
         or ip.is_private
@@ -64,8 +129,36 @@ def is_blocked_address(host: str) -> bool:
         or ip.is_reserved
         or ip.is_unspecified
         or not ip.is_global
+        or any(ip in n for n in BLOCKED_NETWORKS if n.version == ip.version)
     )
 
+
+def is_blocked_address(host: str) -> bool:
+    """Return True if ``host`` is an IP address, in any notation, that must never be a destination.
+
+    Blocks loopback, private (RFC 1918 and RFC 4193), shared (100.64.0.0/10), link-local
+    (including ``169.254.169.254`` and ``fd00:ec2::254``), multicast, reserved, and unspecified
+    addresses, and IPv6 forms that embed a blocked IPv4 address (IPv4-mapped, 6to4, Teredo,
+    NAT64). IPv4 is read the way URL parsers read it, so ``2852039166``, ``0xa9fea9fe``,
+    ``0251.0376.0251.0376``, ``169.254.169.254.`` and ``127.1`` are all recognized.
+
+    Fail closed: a host that ends in a number but is not a valid address, a host that contains a
+    percent escape or non-ASCII characters, and a malformed IPv6 literal are blocked.
+    A DNS name returns False. This function does not resolve names, so a name that points at a
+    blocked address (``169.254.169.254.nip.io``) is not detected here (finding F10).
+    """
+    if not isinstance(host, str) or not host:
+        return True
+    # A percent escape in a name can hide digits from this check and be decoded later by a client.
+    # Only an IPv6 zone id (fe80::1%eth0) may contain a percent sign.
+    if not host.isascii() or ("%" in host and ":" not in host):
+        return True
+    ip = _ip_literal(host)
+    if ip is None:
+        return False
+    if ip is _INVALID:
+        return True
+    return _address_blocked(ip)  # type: ignore[arg-type]
 
 class SigV4A2AAuth(httpx.Auth):
     """Sign A2A requests with SigV4 after checking the destination.

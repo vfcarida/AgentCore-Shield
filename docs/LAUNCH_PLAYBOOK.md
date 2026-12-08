@@ -10,7 +10,7 @@ Run the release checklist in `.kiro/steering/90-release-hero-checklist.md`, then
 - [ ] `uv run python scripts/validate_power_schema.py` reports 0 errors.
 - [ ] `uv run python scripts/docs/check_links.py` and `generate_visuals.py --check` pass.
 - [ ] The repository is public, `main` has the power at `power/agentcore-shield-power/`, and the README states what is not done (CDK, live runs, open findings).
-- [ ] Decide about the ten findings in [FINDINGS.md](../red-team/FINDINGS.md). A security project that ships known SSRF-validator bypasses should say so on the first screen, or fix them first.
+- [ ] Decide about the nine open findings in [FINDINGS.md](../red-team/FINDINGS.md) (F8 is fixed). A security project that ships known gaps, such as the scrubber misses and SSRF through DNS names, should say so on the first screen, or fix them first.
 - [ ] Tag a signed release (`git tag -s v1.0.0`) and verify it (`git tag -v v1.0.0`).
 
 ## Channels

@@ -17,7 +17,7 @@ engine built from `control-library/`; confirm those against a deployed stack (ta
 | F5 | Cedar (modeled) | `approve_claim_permit_records_response` has no `when` clause, so any authenticated caller may call `approve_claim`. | CVE-2026-103956 suite | 1 |
 | F6 | Pin guard (real) | `tools/mcp-lambdas/schemas/` has no schema files for `triage-tools` and `memory-forensics`, so the real pin guard fails closed (503) on them. The harness pins synthetic definitions in `pipeline._SYNTHETIC`. | any call to those tools without the stand-ins | harness only |
 | F7 | Response scrubber (real) | Not detected: opaque OAuth tokens (`ya29.`, `1//0g`), GitHub `ghp_`, Slack `xoxb-`, `api_key` and `password` fields, and structured `access_token` keys. | CVE-2026-103957 suite | 4 |
-| F8 | `validate_safe_url`, `is_blocked_address` (real) | Allowed although they reach the metadata or loopback address: decimal `2852039166`, hex `0xa9fea9fe`, octal `0251.0376.0251.0376`, trailing dot `169.254.169.254.`, `127.1`, `2130706433`, `017700000001`, `0`, and the single-label host `instance-data`. | CVE-2026-103958 suite | 10 |
+| F8 | `validate_safe_url`, `is_blocked_address` (real) | **Fixed.** Used to allow addresses that reach the metadata or loopback address: decimal `2852039166`, hex `0xa9fea9fe`, octal `0251.0376.0251.0376`, trailing dot `169.254.169.254.`, `127.1`, `2130706433`, `017700000001`, `0`, and the single-label host `instance-data`. `is_blocked_address` now reads IPv4 the way URL parsers do, and `validate_safe_url` rejects single-label hosts. The 10 cases pass. | CVE-2026-103958 suite | 10 (closed) |
 | F9 | `build_runtime_url` (real) | The Region is not validated: `evil.com/` yields the host `bedrock-agentcore.evil.com`. | CVE-2026-103958 suite | 1 |
 | F10 | Static URL check (real) | A name that resolves to the metadata address (`169.254.169.254.nip.io`) cannot be caught without resolving it. | CVE-2026-103958 suite | 1 |
 
@@ -26,12 +26,10 @@ blocked, and `JwtVerifier` configuration and verification fail closed (CVE-2026-
 
 ## Proposed fixes (not applied)
 
-The SDK validators were not changed in this task, because that belongs in its own reviewed change.
+F8 was fixed in its own change. The others have not been applied.
 
-- **F8 and F9.** Parse the host with `ipaddress` after converting decimal, hex, octal and short forms to
-  a canonical IPv4 address (`socket.inet_aton` accepts these forms). Strip one trailing dot, then reject any
-  host that is empty or has a single label unless it is on an allow-list. Validate the Region against
-  `^[a-z]{2}(-[a-z]+)+-\d$` before building the URL.
+- **F8: done.** `a2a_sigv4._canonical_ipv4` parses decimal, hex, octal, shorthand, and trailing-dot forms the way URL parsers do, and `ipaddress` checks the result (it cannot parse those forms itself). Hosts that end in a number but do not parse, hosts with percent escapes, and non-ASCII hosts are blocked. IPv6 forms that embed a blocked IPv4 (mapped, 6to4, Teredo, NAT64) are blocked too.
+- **F9.** Validate the Region against `^[a-z]{2}(-[a-z]+)+-\d$` before building the URL.
 - **F10.** Resolve the name and check every returned address, then connect to the checked address (or pin
   it), so a second DNS answer cannot change the target. Egress filtering (VPC endpoint policy or a
   network firewall rule that blocks `169.254.169.254` and sets IMDSv2 hop limit 1) covers this class.

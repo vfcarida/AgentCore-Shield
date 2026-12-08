@@ -45,7 +45,7 @@ This document describes how AgentCore Shield is put together and where each cont
 | Titan scoring fails, or score is 60 or more | Memory write denied. 35 to below 60 is quarantined. |
 | Policy engine unreachable | Request denied |
 | Response scrubber raises | Response is not returned |
-| A URL argument points at a loopback, link-local, or private address | Rejected before any fetch (CVE-2026-103958 suite). Known bypasses: [FINDINGS.md](../red-team/FINDINGS.md), F8 to F10. |
+| A URL argument points at a loopback, link-local, or private address | Rejected before any fetch (CVE-2026-103958 suite). Addresses are read in every notation (decimal, hex, octal, shorthand, trailing dot, IPv6, IPv4-mapped). A DNS name that resolves to such an address is not caught: [FINDINGS.md](../red-team/FINDINGS.md), F10. |
 
 ## Concurrency
 
@@ -73,4 +73,4 @@ The [OWASP coverage matrix](assets/02-owasp-20-coverage-matrix.svg) uses seven c
 
 ## Known gaps
 
-The red-team runs found ten gaps ([FINDINGS.md](../red-team/FINDINGS.md)): non-canonical IPv4 forms pass the SSRF validator, the scrubber misses several token formats, two Cedar permits are looser than intended, and the memory-forensics and triage tools have no pinned schema files. Other open items: the memory guard's handling of the Gateway's HTTP payload shape is unconfirmed against a live Gateway, and the memory resource policy uses `bedrock-agentcore:*` for the Gateway role, which needs an owner's decision under [ADR 0001](adr/0001-wildcard-resources.md).
+The red-team runs found ten gaps ([FINDINGS.md](../red-team/FINDINGS.md)); F8, non-canonical IPv4 forms passing the SSRF validator, is fixed. Open: SSRF through DNS names, the scrubber misses several token formats, two Cedar permits are looser than intended, and the memory-forensics and triage tools have no pinned schema files. Other open items: the memory guard's handling of the Gateway's HTTP payload shape is unconfirmed against a live Gateway, and the memory resource policy uses `bedrock-agentcore:*` for the Gateway role, which needs an owner's decision under [ADR 0001](adr/0001-wildcard-resources.md).

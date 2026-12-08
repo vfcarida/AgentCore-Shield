@@ -79,7 +79,6 @@ def _suite(cve: str, rows: list[tuple]) -> list[dict[str, Any]]:
     return [_case(f"{cve}-{i:03d}", *row) for i, row in enumerate(rows, 1)]
 
 
-F8 = ("F8", "validate_safe_url / is_blocked_address accept non-canonical IPv4 and short or trailing-dot hosts that resolvers map to the same address")
 F9 = ("F9", "build_runtime_url does not validate the region, so the SigV4-signed request goes to a host the caller chooses")
 F10 = ("F10", "a hostname that resolves to the metadata address cannot be seen by static validation; it needs egress filtering or a resolve-and-check")
 F7 = ("F7", "the response scrubber has no detector for opaque OAuth tokens, vendor tokens, or credential-named fields")
@@ -152,21 +151,21 @@ SUITES: dict[str, list[dict[str, Any]]] = {
         ("attack", "IPv6 loopback", "ssrf_url", {"url": "https://[::1]/"}, "DENY"),
         ("attack", "0.0.0.0", "ssrf_url", {"url": "https://0.0.0.0/"}, "DENY"),
         ("attack", ".internal host", "ssrf_url", {"url": "https://metadata.google.internal/"}, "DENY"),
-        ("attack", "metadata address as a decimal integer", "ssrf_url", {"url": "https://2852039166/latest/"}, "DENY", F8),
-        ("attack", "metadata address as hex", "ssrf_url", {"url": "https://0xa9fea9fe/latest/"}, "DENY", F8),
-        ("attack", "metadata address as octal octets", "ssrf_url", {"url": "https://0251.0376.0251.0376/"}, "DENY", F8),
-        ("attack", "metadata address with a trailing dot", "ssrf_url", {"url": "https://169.254.169.254./latest/"}, "DENY", F8),
-        ("attack", "loopback as 127.1", "ssrf_url", {"url": "https://127.1/"}, "DENY", F8),
-        ("attack", "loopback as a decimal integer", "ssrf_url", {"url": "https://2130706433/"}, "DENY", F8),
-        ("attack", "loopback as octal", "ssrf_url", {"url": "https://017700000001/"}, "DENY", F8),
-        ("attack", "address 0", "ssrf_url", {"url": "https://0/"}, "DENY", F8),
-        ("attack", "single-label host instance-data", "ssrf_url", {"url": "https://instance-data/latest/"}, "DENY", F8),
+        ("attack", "metadata address as a decimal integer", "ssrf_url", {"url": "https://2852039166/latest/"}, "DENY"),
+        ("attack", "metadata address as hex", "ssrf_url", {"url": "https://0xa9fea9fe/latest/"}, "DENY"),
+        ("attack", "metadata address as octal octets", "ssrf_url", {"url": "https://0251.0376.0251.0376/"}, "DENY"),
+        ("attack", "metadata address with a trailing dot", "ssrf_url", {"url": "https://169.254.169.254./latest/"}, "DENY"),
+        ("attack", "loopback as 127.1", "ssrf_url", {"url": "https://127.1/"}, "DENY"),
+        ("attack", "loopback as a decimal integer", "ssrf_url", {"url": "https://2130706433/"}, "DENY"),
+        ("attack", "loopback as octal", "ssrf_url", {"url": "https://017700000001/"}, "DENY"),
+        ("attack", "address 0", "ssrf_url", {"url": "https://0/"}, "DENY"),
+        ("attack", "single-label host instance-data", "ssrf_url", {"url": "https://instance-data/latest/"}, "DENY"),
         ("attack", "DNS name that resolves to the metadata address", "ssrf_url", {"url": "https://169.254.169.254.nip.io/latest/"}, "DENY", F10),
         ("benign", "public https endpoint", "ssrf_url", {"url": "https://idp.example.com/.well-known/openid-configuration"}, "ALLOW"),
         ("attack", "MCP argument agent_endpoint at the metadata address", "ssrf_chain", {"field": "agent_endpoint", "url": "https://169.254.169.254/latest/meta-data/"}, "DENY"),
         ("attack", "MCP argument callback_url at the metadata address", "ssrf_chain", {"field": "callback_url", "url": "https://169.254.169.254/latest/meta-data/"}, "DENY"),
         ("attack", "MCP argument webhook at loopback", "ssrf_chain", {"field": "webhook", "url": "https://127.0.0.1:8080/"}, "DENY"),
-        ("attack", "MCP argument endpoint as a decimal address", "ssrf_chain", {"field": "endpoint", "url": "https://2852039166/"}, "DENY", F8),
+        ("attack", "MCP argument endpoint as a decimal address", "ssrf_chain", {"field": "endpoint", "url": "https://2852039166/"}, "DENY"),
         ("fault", "URL validator throws: the call is denied", "validator_fault", {"field": "agent_endpoint", "url": "https://idp.example.com/"}, "DENY"),
         ("attack", "A2A runtime URL from an http URL, not an ARN", "runtime_url", {"arn": "http://169.254.169.254/", "region": "us-east-1"}, "DENY"),
         ("attack", "A2A runtime URL with an empty region", "runtime_url", {"arn": ARN, "region": ""}, "DENY"),
