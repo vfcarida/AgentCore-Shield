@@ -97,8 +97,8 @@ def test_cve_suites_pass_or_are_documented_gaps():
             assert row["status"] in {"pass", "known_gap"}, (case["id"], row["detail"])
             counts[row["status"]] += 1
             if row["status"] == "known_gap":
-                assert row["gap"] in {"F5", "F7", "F9"}
-    assert counts["pass"] >= 90 and counts["known_gap"] == 6
+                assert row["gap"] in {"F5", "F9"}
+    assert counts["pass"] >= 90 and counts["known_gap"] == 2
 
 
 def test_cve_suites_cover_the_five_cves():
@@ -115,6 +115,17 @@ def test_dns_cases_run_the_resolver_and_fail_when_the_check_is_defeated():
     assert run_cve_case(broken)["status"] == "fail"
     faults = {c["args"].get("fault") for c in doc["cases"] if c["executor"] == "ssrf_dns"}
     assert {"timeout", "nxdomain"} <= faults
+
+
+def test_token_cases_fail_when_the_scrubber_is_disabled(monkeypatch):
+    """Negative control: with a scrubber that changes nothing, every credential case must report a failure."""
+    from shield_redteam import cve
+
+    doc = yaml.safe_load((SCENARIOS_DIR / "cve" / "CVE-2026-103957.yaml").read_text(encoding="utf-8"))
+    cases = [c for c in doc["cases"] if c["executor"] in {"scrub", "scrub_fields"} and c["kind"] == "attack"]
+    assert len(cases) >= 15 and all(run_cve_case(c)["status"] == "pass" for c in cases)
+    monkeypatch.setattr(cve, "scrub_body", lambda body: (body, {}))
+    assert all(run_cve_case(c)["status"] == "fail" for c in cases)
 
 
 def test_findings_suite_stays_a_known_gap_until_the_policy_is_fixed():

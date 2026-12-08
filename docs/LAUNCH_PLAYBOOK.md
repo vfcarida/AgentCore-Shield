@@ -10,7 +10,7 @@ Run the release checklist in `.kiro/steering/90-release-hero-checklist.md`, then
 - [ ] `uv run python scripts/validate_power_schema.py` reports 0 errors.
 - [ ] `uv run python scripts/docs/check_links.py` and `generate_visuals.py --check` pass.
 - [ ] The repository is public, `main` has the power at `power/agentcore-shield-power/`, and the README states what is not done (CDK, live runs, open findings).
-- [ ] Decide about the open findings in [FINDINGS.md](../red-team/FINDINGS.md) (F8 is fixed, F10 is half done). A security project that ships known gaps, such as the scrubber misses and an unwired DNS check, should say so on the first screen, or fix them first.
+- [ ] Decide about the open findings in [FINDINGS.md](../red-team/FINDINGS.md) (F7 and F8 are fixed, F10 is half done). A security project that ships known gaps, such as the Cedar permit gaps and an unwired DNS check, should say so on the first screen, or fix them first.
 - [ ] Tag a signed release (`git tag -s v1.0.0`) and verify it (`git tag -v v1.0.0`).
 
 ## Channels

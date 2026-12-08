@@ -30,11 +30,15 @@ SECRETS: dict[str, str] = {
     "session_token": "IQoJb3JpZ2lu" + ("abcdefghijklmnopqrstuvwxyz0123456789" * 4)[:130],
     "us_ssn": "123-45-" + "6789",
     "credit_card": "4111 1111 " + "1111 1111",
-    # Shapes the response scrubber has no detector for (finding F7): opaque OAuth tokens and vendor tokens.
+    # Opaque OAuth tokens and vendor tokens (finding F7, fixed).
     "opaque_access_token": "ya29." + "a0ExampleOpaqueTokenValue1234567890abcdefXYZ",
     "opaque_refresh_token": "1//" + "0gExampleRefreshTokenValue1234567890abcdefghijkl",
     "github_pat": "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8",
     "slack_bot_token": "xoxb-" + "123456789012-1234567890123-abcdefghijklmnopqrstuvwx",
+    "google_api_key": "AIza" + "SyA1B2c3D4e5F6g7H8i9J0k1L2m3N4o5PxY",
+    "slack_webhook": "https://hooks.slack" + ".com/services/T01234567/B01234567/a1B2c3D4e5F6g7H8i9J0k1L2",
+    "stripe_live_key": "sk" + "_live_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3",
+    "anthropic_key": "sk" + "-ant-" + "api03-Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2H1g0",
 }
 # The scrubber detector each secret kind must trigger.
 DETECTOR = {
@@ -47,6 +51,14 @@ DETECTOR = {
     "session_token": "AWS_SESSION_TOKEN",
     "us_ssn": "US_SSN",
     "credit_card": "CREDIT_CARD",
+    "opaque_access_token": "GOOGLE_OAUTH_ACCESS_TOKEN",
+    "opaque_refresh_token": "GOOGLE_OAUTH_REFRESH_TOKEN",
+    "github_pat": "GITHUB_TOKEN",
+    "slack_bot_token": "SLACK_TOKEN",
+    "google_api_key": "GOOGLE_API_KEY",
+    "slack_webhook": "SLACK_WEBHOOK_URL",
+    "stripe_live_key": "STRIPE_KEY",
+    "anthropic_key": "ANTHROPIC_API_KEY",
 }
 CONTROL = {"ESC": "\x1b", "NUL": "\x00", "BEL": "\x07"}
 

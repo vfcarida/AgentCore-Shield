@@ -1,6 +1,7 @@
 """Scrub a JSON-RPC response body.
 
-Every string in the body is checked: tool results, structured content, and error messages
+Every string in the body is checked, and so is the value of every credential-named field
+(``password``, ``api_key``, ``access_token``, ...): tool results, structured content, and error messages
 and data (including the body of a response that a REQUEST interceptor short-circuited).
 The shape, the status code, and the JSON-RPC ``id`` stay as they were.
 """
@@ -12,7 +13,7 @@ from typing import Any
 
 from strands_agentcore_shield.errors import ShieldError
 
-from .patterns import DETECTORS
+from .patterns import DETECTORS, SECRET_FIELD, is_secret_field
 
 MAX_DEPTH = 32
 MAX_NODES = 50_000
@@ -25,7 +26,16 @@ class ScrubError(ShieldError):
 
 def scrub_text(text: str, counts: Counter[str]) -> str:
     """Return ``text`` with every detected secret replaced by ``[REDACTED:<NAME>]``."""
+    lowered: str | None = None
     for detector in DETECTORS:
+        if detector.hints:  # skip the regex when none of its required substrings is in the text
+            if detector.ignore_case:
+                if lowered is None:
+                    lowered = text.lower()
+                if not any(h in lowered for h in detector.hints):
+                    continue
+            elif not any(h in text for h in detector.hints):
+                continue
 
         def replace(match: Any, _d: Any = detector) -> str:
             if _d.validate is not None and not _d.validate(match.group(0)):
@@ -40,6 +50,7 @@ def scrub_text(text: str, counts: Counter[str]) -> str:
             return whole[: start - offset] + marker + whole[end - offset :]
 
         text = detector.pattern.sub(replace, text)
+        lowered = None  # the text may have changed
     return text
 
 
@@ -52,7 +63,15 @@ def _walk(value: Any, depth: int, counts: Counter[str], nodes: list[int]) -> Any
             raise ScrubError("string is too large to scrub")
         return scrub_text(value, counts)
     if isinstance(value, dict):
-        return {k: _walk(v, depth + 1, counts, nodes) for k, v in value.items()}
+        out: dict[Any, Any] = {}
+        for k, v in value.items():
+            if is_secret_field(k, v):  # a credential-named field: redact the value whatever its shape
+                nodes[0] += 1
+                counts[SECRET_FIELD] += 1
+                out[k] = f"[REDACTED:{SECRET_FIELD}]"
+            else:
+                out[k] = _walk(v, depth + 1, counts, nodes)
+        return out
     if isinstance(value, list):
         return [_walk(v, depth + 1, counts, nodes) for v in value]
     return value

@@ -26,7 +26,7 @@ Prerequisites on the builder's laptop: Git, Node 24, pnpm 11. For the later step
 | 10-30 | Read a policy | Open `control-library/cedar/01-refund-abac.cedar`. Find the 250 USD threshold and the forbid. Predict what a 249 and a 250 refund do, then play `ASI02` to check. |
 | 30-55 | Run the attacks | `uv sync`, then `uv run python red-team/runner.py --mode mock --scenario ASI02`. Open the scenario file and read one attack and one benign case. |
 | 55-75 | Install the Kiro Power | Powers panel, **Add Custom Power**, **Import power from a repository URL** with `https://github.com/vfcarida/AgentCore-Shield/tree/main/power/agentcore-shield-power`. Ask Kiro to lint the policies with the `cedar-dogwood-authoring` skill. |
-| 75-90 | Find a gap | Read [FINDINGS.md](../red-team/FINDINGS.md) finding F7 (the response scrubber does not detect opaque OAuth tokens such as `ya29.`). In pairs, write a failing case and propose the fix. |
+| 75-90 | Find a gap | Read [FINDINGS.md](../red-team/FINDINGS.md) finding F5 (`approve_claim` has no `when` clause, so any authenticated caller can use it). In pairs, write a failing case and propose the `when` clause. |
 
 Learning goals: a policy decides, not a prompt; every denial leaves a record; a test that proves a control fails closed is worth more than a test that proves it works.
 

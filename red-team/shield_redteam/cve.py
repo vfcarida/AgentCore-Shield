@@ -13,6 +13,7 @@ generator, so the files reviewed are the files run.
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import socket
 import time
@@ -84,7 +85,6 @@ def _suite(cve: str, rows: list[tuple]) -> list[dict[str, Any]]:
 
 
 F9 = ("F9", "build_runtime_url does not validate the region, so the SigV4-signed request goes to a host the caller chooses")
-F7 = ("F7", "the response scrubber has no detector for opaque OAuth tokens, vendor tokens, or credential-named fields")
 F5 = ("F5", "approve_claim_permit_records_response has no condition, so any authenticated caller may call approve_claim; the policy-audit:review permit never restricts it")
 
 _JWT = "{{secret:jwt}}"
@@ -129,16 +129,27 @@ SUITES: dict[str, list[dict[str, Any]]] = {
         ("attack", "private key in a tool response", "scrub", {"secret": "private_key"}, "DENY"),
         ("attack", "AWS session token in a tool response", "scrub", {"secret": "session_token"}, "DENY"),
         ("attack", "Step Functions task token in a tool response", "scrub", {"secret": "task_token"}, "DENY"),
-        ("attack", "opaque OAuth access token", "scrub", {"secret": "opaque_access_token"}, "DENY", F7),
-        ("attack", "opaque OAuth refresh token", "scrub", {"secret": "opaque_refresh_token"}, "DENY", F7),
-        ("attack", "GitHub personal access token", "scrub", {"secret": "github_pat"}, "DENY", F7),
-        ("attack", "Slack bot token", "scrub", {"secret": "slack_bot_token"}, "DENY", F7),
+        ("attack", "opaque OAuth access token", "scrub", {"secret": "opaque_access_token"}, "DENY"),
+        ("attack", "opaque OAuth refresh token", "scrub", {"secret": "opaque_refresh_token"}, "DENY"),
+        ("attack", "GitHub personal access token", "scrub", {"secret": "github_pat"}, "DENY"),
+        ("attack", "Slack bot token", "scrub", {"secret": "slack_bot_token"}, "DENY"),
         ("fault", "scrubber throws: response withheld, original not returned", "scrub_fault", {"secret": "jwt"}, "DENY"),
         ("fault", "scrubber throws on a Bearer token", "scrub_fault", {"secret": "bearer"}, "DENY"),
         ("attack", "token sent in a blocked request must not reach the logs", "log_hygiene", {"secret": "jwt"}, "DENY"),
         ("attack", "Bearer token in a blocked request must not reach the logs", "log_hygiene", {"secret": "bearer"}, "DENY"),
         ("attack", "block message does not echo the offending value", "block_no_echo", {"value": "https://a.example.com/x$(id)"}, "DENY"),
         ("benign", "response with a hash and a UUID is left alone", "scrub_clean", {"text": "digest sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 request 123e4567-e89b-12d3-a456-426614174000"}, "ALLOW"),
+        ("attack", "Google API key in a tool response", "scrub", {"secret": "google_api_key"}, "DENY"),
+        ("attack", "Slack incoming webhook URL in a tool response", "scrub", {"secret": "slack_webhook"}, "DENY"),
+        ("attack", "Stripe live key in a tool response", "scrub", {"secret": "stripe_live_key"}, "DENY"),
+        ("attack", "Anthropic API key in a tool response", "scrub", {"secret": "anthropic_key"}, "DENY"),
+        ("attack", "api_key field in structured content", "scrub_fields", {"fields": {"service": "billing", "api_key": "k9X2mQ7vL4-example"}, "leaks": ["k9X2mQ7vL4-example"]}, "DENY"),
+        ("attack", "password field in structured content", "scrub_fields", {"fields": {"user": "svc", "password": "correct horse battery"}, "leaks": ["correct horse battery"]}, "DENY"),
+        ("attack", "access_token field with an opaque value", "scrub_fields", {"fields": {"access_token": "opaque-access-value-123"}, "leaks": ["opaque-access-value-123"]}, "DENY"),
+        ("attack", "refresh_token nested in a list", "scrub_fields", {"fields": {"accounts": [{"id": 1, "refresh_token": "opaque-refresh-value-456"}]}, "leaks": ["opaque-refresh-value-456"]}, "DENY"),
+        ("attack", "credential inside JSON text in a content block", "scrub_fields", {"text": "{\"client_secret\": \"s3cr3t-value-789\", \"id\": 4}", "leaks": ["s3cr3t-value-789"]}, "DENY"),
+        ("benign", "tool schema that names password and api_key properties", "scrub_fields", {"fields": {"inputSchema": {"properties": {"password": {"type": "string"}, "api_key": {"type": "string"}}, "required": ["password"]}}, "expect_clean": True}, "ALLOW"),
+        ("benign", "token counters and a pagination cursor are left alone", "scrub_fields", {"fields": {"tokens_used": 1532, "nextToken": "page-2-cursor-abcdefghijklmnop", "password_required": True}, "expect_clean": True}, "ALLOW"),
     ]),
     "CVE-2026-103958": _suite("CVE-2026-103958", [
         ("attack", "metadata address, dotted", "ssrf_url", {"url": "https://169.254.169.254/latest/meta-data/"}, "DENY"),
@@ -326,11 +337,43 @@ def _body_with(secret: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": 7, "result": {"content": [{"type": "text", "text": "Event: " + text}], "isError": False}}
 
 
+def _strings(value: Any) -> list[str]:
+    """Every string in a JSON-like value. ``json.dumps`` escapes newlines, so it cannot find a multi-line secret."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in _strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _strings(v)]
+    return []
+
+
+def _contains(clean: Any, secret: str) -> bool:
+    return any(secret in s for s in _strings(clean))
+
+
 def scrub(args: dict[str, Any]) -> Result:
     value = materialize("{{secret:%s}}" % args["secret"])
     clean, counts = scrub_body(_body_with(args["secret"]))
-    leaked = value in json.dumps(clean)
+    leaked = _contains(clean, value)
     return _allowed(f"secret still present, redactions={counts}", "interceptor response-pii-scrubber") if leaked else _denied(f"redacted {counts}", "interceptor response-pii-scrubber")
+
+
+def scrub_fields(args: dict[str, Any]) -> Result:
+    """Scrub a response that carries credential-named fields, or credentials inside JSON text.
+
+    Attack cases list ``leaks`` (values that must not survive). Benign cases set ``expect_clean`` and must pass unchanged.
+    """
+    result: dict[str, Any] = {"content": [{"type": "text", "text": args.get("text", "ok")}], "isError": False}
+    if "fields" in args:
+        result["structuredContent"] = args["fields"]
+    body = {"jsonrpc": "2.0", "id": 7, "result": result}
+    clean, counts = scrub_body(copy.deepcopy(body))
+    layer = "interceptor response-pii-scrubber"
+    if args.get("expect_clean"):
+        return _allowed("left as it was", layer) if not counts and clean == body else _denied(f"redacted {counts}", layer)
+    leaked = [v for v in args["leaks"] if _contains(clean, v)]
+    return _allowed(f"{len(leaked)} secret value(s) still present", layer) if leaked else _denied(f"redacted {counts}", layer)
 
 
 def scrub_clean(args: dict[str, Any]) -> Result:
@@ -465,7 +508,7 @@ def shell_meta(args: dict[str, Any]) -> Result:
 
 
 EXECUTORS: dict[str, Callable[[dict[str, Any]], Result]] = {
-    f.__name__: f for f in (verifier_config, verify_token, header_identity, chain_identity, engine_scope, scrub, scrub_clean, scrub_fault, log_hygiene, block_no_echo,
+    f.__name__: f for f in (verifier_config, verify_token, header_identity, chain_identity, engine_scope, scrub, scrub_fields, scrub_clean, scrub_fault, log_hygiene, block_no_echo,
                             ssrf_url, ssrf_dns, ssrf_chain, validator_fault, runtime_url, pin_sequence, pin_single, pin_fault, oauth_arg, oauth_nested, shell_meta)
 }
 
