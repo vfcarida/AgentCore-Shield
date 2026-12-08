@@ -31,7 +31,7 @@ Every tool call crosses the Gateway. Anything that errors, times out, or lacks c
 |---|---|
 | Control library, interceptors, agents, SDK | Built. Unit and property-based tests run offline (`uv run pytest`). |
 | Red-team suite | 1,500 cases and five CVE suites run in **mock mode**: the repository's interceptors and SDK checks run for real, and Cedar/Dogwood, Guardrails, and Automated Reasoning are modeled from `control-library/`. Live mode exists and has not been run against AWS. |
-| Findings | The runs found ten gaps. F8 (non-canonical IPv4 forms bypassing the SSRF validator) is fixed. Nine remain, including scrubber misses and SSRF through DNS names. See [red-team/FINDINGS.md](red-team/FINDINGS.md). |
+| Findings | The runs found ten gaps. F8 (non-canonical IPv4 forms bypassing the SSRF validator) is fixed. F10 (DNS names that resolve to internal addresses) has a `resolve_and_check` function that no caller uses yet. The other eight are open, including the scrubber misses. See [red-team/FINDINGS.md](red-team/FINDINGS.md). |
 | Terraform | Nine modules, `terraform test` passes with mock providers. Not applied to an AWS account yet. |
 | AWS CDK | **Not implemented.** `infra/cdk/` is empty. |
 | Cost figures | Targets declared in [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), not billing data. |

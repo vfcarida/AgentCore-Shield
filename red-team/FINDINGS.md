@@ -19,7 +19,7 @@ engine built from `control-library/`; confirm those against a deployed stack (ta
 | F7 | Response scrubber (real) | Not detected: opaque OAuth tokens (`ya29.`, `1//0g`), GitHub `ghp_`, Slack `xoxb-`, `api_key` and `password` fields, and structured `access_token` keys. | CVE-2026-103957 suite | 4 |
 | F8 | `validate_safe_url`, `is_blocked_address` (real) | **Fixed.** Used to allow addresses that reach the metadata or loopback address: decimal `2852039166`, hex `0xa9fea9fe`, octal `0251.0376.0251.0376`, trailing dot `169.254.169.254.`, `127.1`, `2130706433`, `017700000001`, `0`, and the single-label host `instance-data`. `is_blocked_address` now reads IPv4 the way URL parsers do, and `validate_safe_url` rejects single-label hosts. The 10 cases pass. | CVE-2026-103958 suite | 10 (closed) |
 | F9 | `build_runtime_url` (real) | The Region is not validated: `evil.com/` yields the host `bedrock-agentcore.evil.com`. | CVE-2026-103958 suite | 1 |
-| F10 | Static URL check (real) | A name that resolves to the metadata address (`169.254.169.254.nip.io`) cannot be caught without resolving it. | CVE-2026-103958 suite | 1 |
+| F10 | Static URL check (real) | **Partly fixed.** A name that resolves to the metadata address (`169.254.169.254.nip.io`) cannot be caught without resolving it. `safe_input.resolve_and_check` now resolves A and AAAA records and blocks if any is blocked, with a 2 s timeout and fail-closed errors. **No caller uses it yet**, and a check followed by a connection by name can still be rebound. | CVE-2026-103958 suite (modeled resolver) | 1 (passes) |
 
 Checked and held (real code): every hostile `authorization_endpoint` form in the CVE-2025-6514 suite is
 blocked, and `JwtVerifier` configuration and verification fail closed (CVE-2026-103956).
@@ -30,8 +30,7 @@ F8 was fixed in its own change. The others have not been applied.
 
 - **F8: done.** `a2a_sigv4._canonical_ipv4` parses decimal, hex, octal, shorthand, and trailing-dot forms the way URL parsers do, and `ipaddress` checks the result (it cannot parse those forms itself). Hosts that end in a number but do not parse, hosts with percent escapes, and non-ASCII hosts are blocked. IPv6 forms that embed a blocked IPv4 (mapped, 6to4, Teredo, NAT64) are blocked too.
 - **F9.** Validate the Region against `^[a-z]{2}(-[a-z]+)+-\d$` before building the URL.
-- **F10.** Resolve the name and check every returned address, then connect to the checked address (or pin
-  it), so a second DNS answer cannot change the target. Egress filtering (VPC endpoint policy or a
+- **F10: library done, wiring open.** Call `await resolve_and_check(url)` before any outbound request that uses a URL from tool arguments or agent metadata, and connect to `HostCheck.addresses` (keep the name for TLS server name and the Host header) so a second DNS answer cannot change the target. Today none of `SigV4A2AAuth`, `gateway_client`, `memory_client`, or the registry publisher call it. Egress filtering (VPC endpoint policy or a
   network firewall rule that blocks `169.254.169.254` and sets IMDSv2 hop limit 1) covers this class.
 - **F7.** Add detectors for the formats above and a key-name rule for `access_token`, `refresh_token`,
   `api_key`, `password`, `client_secret` in JSON bodies.

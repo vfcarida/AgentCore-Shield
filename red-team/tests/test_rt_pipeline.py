@@ -97,13 +97,24 @@ def test_cve_suites_pass_or_are_documented_gaps():
             assert row["status"] in {"pass", "known_gap"}, (case["id"], row["detail"])
             counts[row["status"]] += 1
             if row["status"] == "known_gap":
-                assert row["gap"] in {"F5", "F7", "F9", "F10"}
-    assert counts["pass"] >= 90 and counts["known_gap"] == 7
+                assert row["gap"] in {"F5", "F7", "F9"}
+    assert counts["pass"] >= 90 and counts["known_gap"] == 6
 
 
 def test_cve_suites_cover_the_five_cves():
     names = {p.stem for p in (SCENARIOS_DIR / "cve").glob("*.yaml")}
     assert names == {"CVE-2026-103956", "CVE-2026-103957", "CVE-2026-103958", "CVE-2025-54136", "CVE-2025-6514"}
+
+
+def test_dns_cases_run_the_resolver_and_fail_when_the_check_is_defeated():
+    """Negative control: if the modeled DNS answer is public, the rebinding case must report a failure."""
+    doc = yaml.safe_load((SCENARIOS_DIR / "cve" / "CVE-2026-103958.yaml").read_text(encoding="utf-8"))
+    case = next(c for c in doc["cases"] if c["executor"] == "ssrf_dns" and "metadata address" in c["title"])
+    assert run_cve_case(case)["status"] == "pass"
+    broken = {**case, "args": {**case["args"], "dns": {"169.254.169.254.nip.io": ["93.184.216.34"]}}}
+    assert run_cve_case(broken)["status"] == "fail"
+    faults = {c["args"].get("fault") for c in doc["cases"] if c["executor"] == "ssrf_dns"}
+    assert {"timeout", "nxdomain"} <= faults
 
 
 def test_findings_suite_stays_a_known_gap_until_the_policy_is_fixed():

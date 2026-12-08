@@ -9,12 +9,19 @@ them, and percent-encoded forms of the dangerous characters are rejected as well
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import ipaddress
 import logging
 import re
+import socket
+import time
+import weakref
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass
 from urllib.parse import unquote_to_bytes, urlsplit
 
-from .a2a_sigv4 import is_blocked_address
+from .a2a_sigv4 import _ip_literal, is_blocked_address
 from .errors import ShieldError
 
 MAX_URL_LENGTH = 2048
@@ -63,7 +70,8 @@ def is_blocked_ip(url: str) -> bool:
     embed one of those IPv4 addresses (IPv4-mapped, 6to4, Teredo, NAT64). The scheme does not matter.
 
     A host name returns False: this function does not resolve DNS, so a name that points at a
-    blocked address (``169.254.169.254.nip.io``) is not caught here (finding F10).
+    blocked address (``169.254.169.254.nip.io``) is not caught here. ``resolve_and_check`` does
+    that (finding F10).
     Fail closed: a host that ends in a number but is not a valid address, or that holds a percent
     escape or non-ASCII characters, returns True.
 
@@ -71,15 +79,7 @@ def is_blocked_ip(url: str) -> bool:
         ValueError: ``url`` has no scheme and host, contains whitespace, control characters, or a
             backslash, or its authority cannot be parsed.
     """
-    if not isinstance(url, str) or not url or any(c.isspace() or ord(c) < 0x20 or c == "\\" for c in url):
-        raise ValueError("url is malformed")
-    parts = urlsplit(url)
-    if not parts.scheme or not parts.netloc:
-        raise ValueError("url must be absolute")
-    host = parts.hostname
-    if not host:
-        raise ValueError("url has no host")
-    _ = parts.port  # raises ValueError for a malformed port
+    host = _host_of(url)
     blocked = is_blocked_address(host)
     if blocked:
         _log_blocked("blocked_address", host)
@@ -136,3 +136,190 @@ def validate_safe_url(value: str, *, require_https: bool = True) -> str:
     if "&" in before_query:
         raise UnsafeInputError("'&' is only allowed in the query string")
     return value
+
+
+# ---------------------------------------------------------------------------------------------
+# Resolve-and-check: DNS names that point at blocked addresses (finding F10)
+# ---------------------------------------------------------------------------------------------
+
+DNS_TIMEOUT_SECONDS = 2.0
+DNS_CACHE_TTL_SECONDS = 300.0
+DNS_FAILURE_TTL_SECONDS = 10.0
+DNS_CACHE_MAX_ENTRIES = 1024
+DNS_MAX_CONCURRENT_LOOKUPS = 8
+
+Resolver = Callable[[str], Awaitable[Sequence[str]]]
+
+
+@dataclass(frozen=True)
+class HostCheck:
+    """Outcome of ``resolve_and_check``.
+
+    ``addresses`` holds the checked IP addresses when ``allowed`` is True. Connect to one of them
+    (keeping the host name for TLS server name and the Host header), so a second DNS answer cannot
+    redirect the request after the check.
+    """
+
+    host: str
+    allowed: bool
+    reason: str
+    addresses: tuple[str, ...] = ()
+
+
+class DnsCache:
+    """A small TTL cache of ``HostCheck`` results, bounded in size. Not thread-safe; use it from one event loop.
+
+    Allowed and blocked results live for ``ttl`` seconds. Failures (timeout, NXDOMAIN, no records) live
+    for ``failure_ttl`` seconds, so a transient DNS fault does not block a host for minutes.
+    """
+
+    def __init__(self, ttl: float = DNS_CACHE_TTL_SECONDS, failure_ttl: float = DNS_FAILURE_TTL_SECONDS,
+                 max_entries: int = DNS_CACHE_MAX_ENTRIES, clock: Callable[[], float] = time.monotonic) -> None:
+        self.ttl, self.failure_ttl, self.max_entries, self._clock = ttl, failure_ttl, max_entries, clock
+        self._items: dict[str, tuple[float, HostCheck]] = {}
+
+    def get(self, host: str) -> HostCheck | None:
+        entry = self._items.get(host)
+        if entry is None:
+            return None
+        if self._clock() >= entry[0]:
+            del self._items[host]
+            return None
+        return entry[1]
+
+    def put(self, host: str, check: HostCheck, *, failure: bool = False) -> None:
+        if len(self._items) >= self.max_entries and host not in self._items:
+            self._items.pop(next(iter(self._items)))  # drop the oldest entry
+        self._items[host] = (self._clock() + (self.failure_ttl if failure else self.ttl), check)
+
+    def clear(self) -> None:
+        self._items.clear()
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+
+DEFAULT_DNS_CACHE = DnsCache()
+_BARE_HOST = re.compile(r"[A-Za-z0-9._:\[\]%-]+")
+_FAILURE_REASONS = frozenset({"dns_timeout", "dns_error", "dns_no_records"})
+_SEMAPHORES: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore] = weakref.WeakKeyDictionary()
+
+
+async def system_resolver(host: str) -> list[str]:
+    """Resolve ``host`` to all its A and AAAA addresses with the operating system's resolver.
+
+    ``getaddrinfo`` runs in the loop's thread pool and cannot be cancelled, so a lookup that times
+    out keeps its thread until the resolver gives up. At most ``DNS_MAX_CONCURRENT_LOOKUPS`` run at
+    once per event loop, which keeps hanging lookups from using up the pool.
+    """
+    loop = asyncio.get_running_loop()
+    semaphore = _SEMAPHORES.get(loop)
+    if semaphore is None:
+        semaphore = _SEMAPHORES[loop] = asyncio.Semaphore(DNS_MAX_CONCURRENT_LOOKUPS)
+    async with semaphore:
+        infos = await loop.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    return [str(info[4][0]) for info in infos]
+
+
+def _host_of(url: str) -> str:
+    """Return the host of ``url`` as URL parsers read it, or raise ``ValueError`` if the URL is malformed."""
+    if not isinstance(url, str) or not url or any(c.isspace() or ord(c) < 0x20 or c == "\\" for c in url):
+        raise ValueError("url is malformed")
+    parts = urlsplit(url)
+    if not parts.scheme or not parts.netloc:
+        raise ValueError("url must be absolute")
+    host = parts.hostname
+    if not host:
+        raise ValueError("url has no host")
+    _ = parts.port  # raises ValueError for a malformed port
+    return host
+
+
+def _check_addresses(host: str, addresses: Sequence[str]) -> HostCheck:
+    if not addresses:
+        return HostCheck(host, False, "dns_no_records")
+    for raw in addresses:
+        try:
+            ipaddress.ip_address(raw.split("%", 1)[0])
+        except ValueError:
+            return HostCheck(host, False, "dns_bad_record")
+        if is_blocked_address(raw):
+            return HostCheck(host, False, "resolves_to_blocked_address")
+    return HostCheck(host, True, "ok", tuple(addresses))
+
+
+async def resolve_and_check(
+    target: str,
+    *,
+    resolver: Resolver | None = None,
+    timeout: float = DNS_TIMEOUT_SECONDS,
+    cache: DnsCache | None = None,
+) -> HostCheck:
+    """Resolve the host of ``target`` and allow it only if every address it resolves to is public.
+
+    ``target`` is a URL or a bare host. IP literals are judged without DNS (``is_blocked_address``,
+    so ``2852039166`` and ``0xa9fea9fe`` are caught); local and single-label names are refused
+    without DNS; any other name is resolved to all its A and AAAA records. The host is blocked if
+    **any** record is loopback, private, link-local, shared, multicast, reserved, or an IPv6 form that
+    embeds such an IPv4 address.
+
+    Fail closed: a timeout (``timeout`` seconds, default 2), a DNS error (NXDOMAIN, SERVFAIL), an
+    empty answer, an unparsable record, or any other error from the resolver returns
+    ``allowed=False``. It never raises, except ``asyncio.CancelledError``, and except ``ValueError`` for
+    a malformed URL. Non-ASCII names are blocked: pass the punycode form.
+
+    Limits. The check and the later connection are two lookups. A name whose DNS answer changes in
+    between (rebinding) defeats a check that is followed by a connection by name. Connect to
+    ``HostCheck.addresses`` instead, or filter egress at the network layer. DNSSEC is not validated.
+
+    Args:
+        target: URL or host name.
+        resolver: Coroutine returning address strings for a name. Defaults to ``system_resolver``.
+        timeout: Seconds to wait for the resolver.
+        cache: Result cache. Defaults to a process-wide cache with a 5-minute TTL (10 seconds for failures).
+    """
+    host = _host_of(target) if "://" in target else target.strip()
+    host = host.lower()
+    if host.endswith(".") and len(host) > 1:
+        host = host[:-1]
+    if not host:
+        return _log_check(HostCheck(host, False, "no_host"))
+    if not _BARE_HOST.fullmatch(host):
+        return _log_check(HostCheck(host, False, "malformed_host"))
+    if is_blocked_address(host):
+        return _log_check(HostCheck(host, False, "blocked_address"))
+    literal = _ip_literal(host)
+    if literal is not None:
+        return HostCheck(host, True, "ip_literal", (str(literal),))  # a public IP literal needs no lookup
+    if host == "localhost" or host.endswith(_BLOCKED_HOST_SUFFIXES) or "." not in host:
+        return _log_check(HostCheck(host, False, "local_name"))
+    store = DEFAULT_DNS_CACHE if cache is None else cache
+    hit = store.get(host)
+    if hit is not None:
+        return hit
+    lookup = resolver or system_resolver
+    try:
+        addresses = await asyncio.wait_for(lookup(host), timeout)
+    except TimeoutError:
+        result = HostCheck(host, False, "dns_timeout")
+    except Exception:  # noqa: BLE001 - socket.gaierror, OSError, or a faulty resolver: all fail closed
+        result = HostCheck(host, False, "dns_error")
+    else:
+        result = _check_addresses(host, list(addresses))
+    store.put(host, result, failure=result.reason in _FAILURE_REASONS)
+    return _log_check(result)
+
+
+def _log_check(check: HostCheck) -> HostCheck:
+    if not check.allowed:
+        _log_blocked(check.reason, check.host)
+    return check
+
+
+async def is_blocked_hostname(url: str, *, resolver: Resolver | None = None, timeout: float = DNS_TIMEOUT_SECONDS, cache: DnsCache | None = None) -> bool:
+    """Return True if the host of ``url`` is, or resolves to, a blocked address, or cannot be resolved.
+
+    See ``resolve_and_check`` for the rules and the limits. Raises ``ValueError`` for a malformed URL.
+    """
+    check = await resolve_and_check(_host_of(url), resolver=resolver, timeout=timeout, cache=cache)
+    return not check.allowed
