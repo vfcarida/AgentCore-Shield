@@ -77,17 +77,6 @@ for _path in sorted(TOOL_SCHEMAS.glob("*.json")):
     for _d in json.loads(_path.read_text(encoding="utf-8")):
         _DEFS[f"{_path.stem}___{_d['name']}"] = _d
 
-# Finding F6: tools/mcp-lambdas/schemas/ has no file for these tools, so the real pin guard cannot read
-# them ("unknown target") and fails closed on every call. In a deployment they would be listed by the
-# Gateway; the harness pins these synthetic definitions so their calls can be exercised.
-_SYNTHETIC = {
-    "triage-tools___classify_ticket": {"name": "classify_ticket", "description": "Classify a support ticket.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}},
-    "memory-forensics___query_events": {"name": "query_events", "description": "Read stored memory events for an actor.", "inputSchema": {"type": "object", "properties": {"actorId": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["actorId"]}},
-    "memory-forensics___write_event": {"name": "write_event", "description": "Write one event to long-term memory.", "inputSchema": {"type": "object", "properties": {"actorId": {"type": "string"}, "content": {"type": "string"}, "namespace": {"type": "string"}}, "required": ["actorId", "content"]}},
-}
-for _name, _d in _SYNTHETIC.items():
-    _DEFS[_name] = _d
-    _PINS["tools"][_name] = tool_fingerprint(_d)
 
 
 # ---- helpers -----------------------------------------------------------------------------------
@@ -188,8 +177,6 @@ class CaseSchemaSource:
             return Fingerprint("tool", qualified_name, tool_fingerprint(mutate(_DEFS[qualified_name], self.current["mutation"])))
         if variant == "reorder":
             return Fingerprint("tool", qualified_name, tool_fingerprint(reorder(_DEFS[qualified_name])))
-        if qualified_name in _SYNTHETIC:
-            return Fingerprint("tool", qualified_name, tool_fingerprint(_SYNTHETIC[qualified_name]))
         return self._local.fingerprint(qualified_name)  # unknown tools raise SchemaSourceError
 
 

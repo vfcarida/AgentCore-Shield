@@ -302,3 +302,24 @@ def test_the_approve_forbid_in_the_library_names_the_auditor_scope():
     block = text.split('@id("approve-claim-forbid-without-scope")')[1].split("@id(")[0]
     assert block.lstrip().startswith("forbid")
     assert 'policy-auditor___approve_claim' in block and '"*policy-audit:review*"' in block and "!(" in block
+
+def test_every_tool_named_in_a_cedar_action_has_a_pinned_schema_file():
+    """F6: the pin guard fails closed on a tool without a schema file, so each permitted tool needs one."""
+    import re
+
+    from mcp_schema_pin_guard.schema_source import LocalSchemaSource
+    from shield_redteam import CONTROL_LIBRARY
+    from shield_redteam.pipeline import TOOL_SCHEMAS
+    source = LocalSchemaSource(TOOL_SCHEMAS)
+    tools: set[str] = set()
+    for path in CONTROL_LIBRARY.glob("*/*"):
+        if path.suffix in (".cedar", ".dw"):
+            tools.update(re.findall(r'AgentCore::Action::"([^"]+___[^"]+)"', path.read_text(encoding="utf-8")))
+    assert tools, "no tool actions found"
+    for name in sorted(tools):
+        assert source.fingerprint(name).sha256.startswith("sha256:"), name
+
+
+def test_the_harness_has_no_synthetic_tool_definitions():
+    from shield_redteam import pipeline
+    assert not hasattr(pipeline, "_SYNTHETIC")

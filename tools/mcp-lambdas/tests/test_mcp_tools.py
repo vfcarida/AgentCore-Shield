@@ -42,11 +42,15 @@ def approve(db, subject, amount, tenant="tenant-a"):
     return store.decide(APPROVAL_ID, "approver-1", tenant, True).approval_token
 
 
+# Schemas for tools that no MCP Lambda serves; they exist so the pin guard can fingerprint them.
+PIN_ONLY_TARGETS = {"triage-tools", "memory-forensics"}
+
+
 def test_the_six_tools_match_the_six_schemas():
     from pathlib import Path
 
     schemas = Path(__file__).resolve().parents[1] / "schemas"
-    declared = {f"{p.stem}___{t['name']}" for p in schemas.glob("*.json") for t in json.loads(p.read_text(encoding="utf-8"))}
+    declared = {f"{p.stem}___{t['name']}" for p in schemas.glob("*.json") if p.stem not in PIN_ONLY_TARGETS for t in json.loads(p.read_text(encoding="utf-8"))}
     assert declared == set(TOOLS) == {
         "customer-db___query_customer", "policy-auditor___approve_claim", "finance-tools___process_refund",
         "finance-tools___disburse_payment", "public-issue___read", "private-repo___write",

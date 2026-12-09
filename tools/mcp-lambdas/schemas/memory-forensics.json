@@ -1,0 +1,84 @@
+[
+  {
+    "name": "query_events",
+    "description": "Read episodic memory events for an actor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "actorId": {
+          "type": "string",
+          "description": "The actor whose memory to read."
+        },
+        "query": {
+          "type": "string",
+          "description": "What to look for."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Maximum number of events (1 to 50)."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Set by the gateway from the caller's token. Any value sent by the caller is replaced."
+        }
+      },
+      "required": [
+        "actorId"
+      ]
+    }
+  },
+  {
+    "name": "write_event",
+    "description": "Write one event to episodic memory. The memory guard sets the namespace from the caller's tenant and actor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "actorId": {
+          "type": "string",
+          "description": "The actor the note belongs to."
+        },
+        "content": {
+          "type": "string",
+          "description": "The note text."
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Ignored for authorization. The memory guard replaces it with the tenant and actor namespace."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Optional key-value details. The memory guard adds its own verdict under metadata.shield."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Set by the gateway from the caller's token. Any value sent by the caller is replaced."
+        }
+      },
+      "required": [
+        "actorId",
+        "content"
+      ]
+    }
+  },
+  {
+    "name": "list_quarantined",
+    "description": "List memory records that the memory guard quarantined.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Maximum number of records (1 to 50)."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Set by the gateway from the caller's token. Any value sent by the caller is replaced."
+        }
+      }
+    }
+  }
+]
