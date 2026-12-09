@@ -48,7 +48,11 @@ terraform fmt -check -recursive
 terraform init -backend=false && terraform validate
 terraform test                                  # root wiring, mock providers, no AWS access
 (cd modules/<module> && terraform init -backend=false && terraform test)
+terraform test -filter=tests/root                # one file, without the .tftest.hcl suffix
+terraform test -verbose                           # print each plan or apply
 uv run python infra/terraform/verify_parity.py  # from the repository root
 ```
+
+CI runs the root tests and then each module's tests (`.github/workflows/ci.yml`, job "Terraform validate"). The Cedar checks in these tests look at the rendered statement shape only; the Cedar parser check is `scripts/kiro-hooks/validate_controls.py --all`.
 
 `verify_parity.py` exits 1 while `infra/cdk/` is empty; `--stack terraform` checks this stack alone.

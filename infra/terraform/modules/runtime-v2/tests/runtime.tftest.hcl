@@ -167,3 +167,18 @@ run "rejects_other_lifetimes" {
 
   expect_failures = [var.max_lifetime_seconds]
 }
+run "vended_log_groups_are_encrypted_and_expire" {
+  command = apply
+  assert {
+    condition     = length(aws_cloudwatch_log_group.vended) > 0
+    error_message = "Every runtime and extra log source has a vended log group."
+  }
+  assert {
+    condition     = alltrue([for g in values(aws_cloudwatch_log_group.vended) : g.retention_in_days == var.log_retention_days && g.retention_in_days > 0])
+    error_message = "Log groups expire after log_retention_days; a zero would keep logs forever."
+  }
+  assert {
+    condition     = alltrue([for g in values(aws_cloudwatch_log_group.vended) : g.kms_key_id == var.kms_key_arn])
+    error_message = "Log groups are encrypted with the project KMS key."
+  }
+}

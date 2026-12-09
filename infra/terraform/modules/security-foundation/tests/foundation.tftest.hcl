@@ -70,3 +70,35 @@ run "rejects_http_callbacks" {
 
   expect_failures = [var.callback_urls]
 }
+run "keys_have_a_deletion_window_and_the_data_key_rotates_yearly" {
+  command = apply
+  assert {
+    condition     = aws_kms_key.data.rotation_period_in_days == 365 && aws_kms_key.data.deletion_window_in_days >= 7 && aws_kms_key.card_signing.deletion_window_in_days >= 7
+    error_message = "Both keys keep a deletion window, and the symmetric key rotates every 365 days."
+  }
+  assert {
+    condition     = !coalesce(aws_kms_key.card_signing.enable_key_rotation, false)
+    error_message = "The ES256 signing key is asymmetric. KMS does not rotate asymmetric keys, so rotation stays off and a new key id (kid) is the rotation path."
+  }
+  assert {
+    condition     = aws_kms_key.data.tags == var.tags && aws_kms_key.card_signing.tags == var.tags
+    error_message = "Both keys carry the tags passed to the module."
+  }
+}
+run "user_pool_password_policy_and_mfa" {
+  command = apply
+  assert {
+    condition = (
+      aws_cognito_user_pool.this.password_policy[0].minimum_length >= 14 &&
+      aws_cognito_user_pool.this.password_policy[0].require_lowercase &&
+      aws_cognito_user_pool.this.password_policy[0].require_uppercase &&
+      aws_cognito_user_pool.this.password_policy[0].require_numbers &&
+      aws_cognito_user_pool.this.password_policy[0].require_symbols
+    )
+    error_message = "Passwords need at least 14 characters from four classes."
+  }
+  assert {
+    condition     = aws_cognito_user_pool.this.software_token_mfa_configuration[0].enabled
+    error_message = "TOTP MFA is available to users."
+  }
+}

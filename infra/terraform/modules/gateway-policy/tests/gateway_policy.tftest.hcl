@@ -161,3 +161,37 @@ run "rejects_empty_allowed_clients" {
 
   expect_failures = [var.jwt_allowed_clients]
 }
+run "tool_schema_bucket_is_encrypted_private_and_versioned" {
+  command = apply
+  assert {
+    condition = (
+      tolist(aws_s3_bucket_server_side_encryption_configuration.tool_schemas.rule)[0].apply_server_side_encryption_by_default[0].sse_algorithm == "aws:kms" &&
+      tolist(aws_s3_bucket_server_side_encryption_configuration.tool_schemas.rule)[0].apply_server_side_encryption_by_default[0].kms_master_key_id == var.kms_key_arn
+    )
+    error_message = "The tool schema bucket is encrypted with the project KMS key."
+  }
+  assert {
+    condition = (
+      aws_s3_bucket_public_access_block.tool_schemas.block_public_acls &&
+      aws_s3_bucket_public_access_block.tool_schemas.block_public_policy &&
+      aws_s3_bucket_public_access_block.tool_schemas.ignore_public_acls &&
+      aws_s3_bucket_public_access_block.tool_schemas.restrict_public_buckets
+    )
+    error_message = "The tool schema bucket blocks all public access."
+  }
+  assert {
+    condition     = aws_s3_bucket_versioning.tool_schemas.versioning_configuration[0].status == "Enabled" && !aws_s3_bucket.tool_schemas.force_destroy
+    error_message = "The pinned schemas are versioned and the bucket cannot be force-destroyed."
+  }
+}
+run "cedar_statements_have_an_id_annotation_and_a_closed_permit_or_forbid_head" {
+  command = apply
+  assert {
+    condition     = alltrue([for p in values(aws_bedrockagentcore_policy.cedar) : can(regex("(?s)@id\\(\"[a-z0-9-]+\"\\)\\s*(permit|forbid)\\s*\\(", p.definition[0].cedar[0].statement))])
+    error_message = "Each rendered Cedar statement starts with an @id annotation and a permit or forbid head. This is a shape check; the parser check is scripts/kiro-hooks/validate_controls.py."
+  }
+  assert {
+    condition     = alltrue([for p in values(aws_bedrockagentcore_policy.cedar) : endswith(trimspace(p.definition[0].cedar[0].statement), ";")])
+    error_message = "Each rendered Cedar statement ends with a semicolon."
+  }
+}

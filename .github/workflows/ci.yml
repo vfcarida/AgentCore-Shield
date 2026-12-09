@@ -84,6 +84,17 @@ jobs:
       - run: terraform validate
       - name: Root wiring tests (mock providers, no AWS access)
         run: terraform test
+      - name: Module tests (mock providers, no AWS access)
+        run: |
+          # `terraform test` in the root only runs the root's tests/ directory. Each module has its own.
+          for dir in modules/*/; do
+            if [ -d "${dir}tests" ]; then
+              echo "::group::${dir}"
+              terraform -chdir="${dir}" init -backend=false -input=false
+              terraform -chdir="${dir}" test
+              echo "::endgroup::"
+            fi
+          done
 
   cdk:
     name: CDK synth

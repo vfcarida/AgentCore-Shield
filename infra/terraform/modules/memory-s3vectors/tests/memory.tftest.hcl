@@ -155,3 +155,14 @@ run "rejects_uppercase_tenant_key" {
 
   expect_failures = [var.namespace_keys]
 }
+run "vector_bucket_is_encrypted_with_the_project_key_and_not_force_destroyed" {
+  command = apply
+  assert {
+    condition     = tolist(aws_s3vectors_vector_bucket.this.encryption_configuration)[0].sse_type == "aws:kms" && tolist(aws_s3vectors_vector_bucket.this.encryption_configuration)[0].kms_key_arn == var.kms_key_arn
+    error_message = "The vector bucket uses SSE-KMS with the project key."
+  }
+  assert {
+    condition     = !aws_s3vectors_vector_bucket.this.force_destroy
+    error_message = "The vector bucket cannot be force-destroyed."
+  }
+}
