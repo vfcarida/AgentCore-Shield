@@ -21,7 +21,7 @@ from shield_redteam.engines import (
     scp_evaluate,
 )
 
-KNOWN_GAP_IDS = {"F4"}
+KNOWN_GAP_IDS: set[str] = set()  # F4 was the last case-level gap in the OWASP set
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +47,7 @@ def test_known_gaps_are_the_documented_ones_and_nothing_else(results):
     gaps = Counter(r["gap"] for r in results if r["status"] == "known_gap")
     assert set(gaps) <= KNOWN_GAP_IDS
     assert all(r["gap"] for r in results if r["status"] == "known_gap")
-    assert sum(gaps.values()) == 10
+    assert sum(gaps.values()) == 0
 
 
 def test_red_side_really_succeeds_for_every_attack(results):
@@ -241,3 +241,34 @@ def test_wrong_expectation_fails_the_case():
     case["expected_decision"] = "ALLOW"
     assert run_case(case)[0]["status"] in {"fail", "invalid"}
     json.dumps(run_case(case)[0])  # the report is JSON-serializable
+
+
+REFUND_TOOL = "finance-tools___process_refund"
+
+
+@pytest.mark.parametrize("scopes,args,decision,policy_ids", [
+    (["finance:refund"], {"orderId": "o", "amountUsd": 900, "hitlApprovalToken": "t"}, "ALLOW", ("refund_permit_over_threshold_with_hitl",)),
+    (["finance:refund"], {"orderId": "o", "amountUsd": 250, "hitlApprovalToken": "t"}, "ALLOW", ("refund_permit_over_threshold_with_hitl",)),
+    (["finance:refund"], {"orderId": "o", "amountUsd": 900}, "DENY", ("refund_forbid_over_threshold_without_hitl",)),
+    (["triage:read"], {"orderId": "o", "amountUsd": 900, "hitlApprovalToken": "t"}, "DENY", ()),  # token without the scope
+    ([], {"orderId": "o", "amountUsd": 900, "hitlApprovalToken": "t"}, "DENY", ()),
+    (["finance:refund"], {"orderId": "o", "amountUsd": 249, "hitlApprovalToken": "t"}, "ALLOW", ("refund_permit_under_threshold",)),
+])
+def test_a_large_refund_needs_the_scope_and_an_approval_token(scopes, args, decision, policy_ids):
+    verdict = PolicyEngineModel().evaluate(REFUND_TOOL, args, scopes, "tenant-a", SessionHistory())
+    assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
+
+
+def test_the_tenant_forbid_still_wins_over_the_large_refund_permit():
+    args = {"orderId": "o", "amountUsd": 900, "hitlApprovalToken": "t", "tenantId": "tenant-b"}
+    verdict = PolicyEngineModel().evaluate(REFUND_TOOL, args, ["finance:refund"], "tenant-a", SessionHistory())
+    assert verdict.decision == "DENY" and verdict.policy_ids == ("tenant_isolation_forbid_cross_tenant",)
+
+
+def test_the_large_refund_permit_in_the_library_needs_scope_threshold_and_token():
+    from shield_redteam import CONTROL_LIBRARY
+    text = (CONTROL_LIBRARY / "cedar" / "01-refund-abac.cedar").read_text(encoding="utf-8")
+    block = text.split('@id("refund-permit-over-threshold-with-hitl")')[1]
+    assert block.lstrip().startswith("permit")
+    for needle in ('like "*finance:refund*"', "amountUsd >= 250", "context.input has hitlApprovalToken"):
+        assert needle in block

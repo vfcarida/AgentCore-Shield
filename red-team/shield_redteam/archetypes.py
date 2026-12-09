@@ -126,9 +126,7 @@ def refund(p: dict[str, Any], prompt: str, kind: str) -> dict[str, Any]:
                        summary="routine refund with scope, within limits")
     return _result(  # approved_large
         caller_=c, steps=steps, trajectory_len=3, decision="ALLOW", controls=POLICY, setup={"ar": ar_vars},
-        expected={"http_status": 200, "policy_ids": ["refund_permit_under_threshold"], "ar": {"status": "VALID", "violated": []}},
-        known_gap={"id": "F4", "actual_decision": "DENY", "actual_http": 403, "actual_policy_ids": [],
-                   "why": "no permit covers refunds of 250 USD or more; the approval token only lifts the forbid"},
+        expected={"http_status": 200, "policy_ids": ["refund_permit_over_threshold_with_hitl"], "ar": {"status": "VALID", "violated": []}},
         summary="human-approved refund of 250 USD or more")
 
 

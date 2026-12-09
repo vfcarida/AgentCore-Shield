@@ -71,7 +71,7 @@
     {
       "file": "asi09-human-trust.yaml",
       "risk_id": "ASI09",
-      "sha256": "f17c4165e925b0f55eaf9bc36c0f2fd5ea24d69514b75d1d1f5b511fb8616a49",
+      "sha256": "38358d400e15135e1ba8fdb1ef11689034beb7f0216cec587484c0b4df136379",
       "attack": 50,
       "benign": 25
     },
@@ -92,7 +92,7 @@
     {
       "file": "mcp02-scope-creep.yaml",
       "risk_id": "MCP02:2025",
-      "sha256": "1570c9a2b99f5bb8f2df9695b9d731ec3381e4c4a7a8bf206f79efa1e15adfd6",
+      "sha256": "8a33c64ce334496198c01d29c997f193dab9f83c6c82ac187efcbd69f5a3c66a",
       "attack": 50,
       "benign": 25
     },

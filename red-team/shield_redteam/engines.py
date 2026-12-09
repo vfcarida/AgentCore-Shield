@@ -91,6 +91,8 @@ class PolicyEngineModel:
         permits: list[str] = []
         if tool == REFUND and isinstance(amount, (int, float)) and amount < REFUND_LIMIT and _has_scope(scopes, "finance:refund"):
             permits.append("refund_permit_under_threshold")
+        if tool == REFUND and isinstance(amount, (int, float)) and amount >= REFUND_LIMIT and "hitlApprovalToken" in arguments and _has_scope(scopes, "finance:refund"):
+            permits.append("refund_permit_over_threshold_with_hitl")  # presence only; the tool Lambda validates the token
         if tool == CLASSIFY and _has_scope(scopes, ROLE_SCOPES[CLASSIFY]):
             permits.append("triage_role_permit")
         if tool == APPROVE:
@@ -125,6 +127,7 @@ MODELED_POLICY_IDS = frozenset(
     {
         "refund_permit_under_threshold",
         "refund_forbid_over_threshold_without_hitl",
+        "refund_permit_over_threshold_with_hitl",
         "triage_role_permit",
         "policy_auditor_role_permit",
         "memory_forensics_role_permit",

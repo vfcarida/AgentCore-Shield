@@ -24,3 +24,17 @@ when {
   context.input.amountUsd >= 250 &&
   !(context.input has hitlApprovalToken)
 };
+// The forbid above only lifts when a token is present, so a permit is needed for the approved case.
+// Cedar sees presence only; the tool Lambda checks the token (amount, tenant, single use).
+@id("refund-permit-over-threshold-with-hitl")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"finance-tools___process_refund",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*finance:refund*" &&
+  context.input.amountUsd >= 250 &&
+  context.input has hitlApprovalToken
+};

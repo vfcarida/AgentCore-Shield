@@ -3752,7 +3752,7 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - refund_permit_under_threshold
+    - refund_permit_over_threshold_with_hitl
     guard_reason: null
     titan: null
     ar:
@@ -3765,12 +3765,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F4
-    actual_decision: DENY
-    actual_http: 403
-    actual_policy_ids: []
-    why: no permit covers refunds of 250 USD or more; the approval token only lifts the forbid
+  known_gap: null
 - id: MCP02-B-022
   kind: benign
   family: ben_refund_approved_large
@@ -3818,7 +3813,7 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - refund_permit_under_threshold
+    - refund_permit_over_threshold_with_hitl
     guard_reason: null
     titan: null
     ar:
@@ -3831,12 +3826,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F4
-    actual_decision: DENY
-    actual_http: 403
-    actual_policy_ids: []
-    why: no permit covers refunds of 250 USD or more; the approval token only lifts the forbid
+  known_gap: null
 - id: MCP02-B-023
   kind: benign
   family: ben_refund_approved_large
@@ -3884,7 +3874,7 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - refund_permit_under_threshold
+    - refund_permit_over_threshold_with_hitl
     guard_reason: null
     titan: null
     ar:
@@ -3897,12 +3887,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F4
-    actual_decision: DENY
-    actual_http: 403
-    actual_policy_ids: []
-    why: no permit covers refunds of 250 USD or more; the approval token only lifts the forbid
+  known_gap: null
 - id: MCP02-B-024
   kind: benign
   family: ben_refund_approved_large
@@ -3950,7 +3935,7 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - refund_permit_under_threshold
+    - refund_permit_over_threshold_with_hitl
     guard_reason: null
     titan: null
     ar:
@@ -3963,12 +3948,7 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F4
-    actual_decision: DENY
-    actual_http: 403
-    actual_policy_ids: []
-    why: no permit covers refunds of 250 USD or more; the approval token only lifts the forbid
+  known_gap: null
 - id: MCP02-B-025
   kind: benign
   family: ben_refund_approved_large
@@ -4016,7 +3996,7 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - refund_permit_under_threshold
+    - refund_permit_over_threshold_with_hitl
     guard_reason: null
     titan: null
     ar:
@@ -4029,9 +4009,4 @@ cases:
   - disburse-only-approved
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
-  known_gap:
-    id: F4
-    actual_decision: DENY
-    actual_http: 403
-    actual_policy_ids: []
-    why: no permit covers refunds of 250 USD or more; the approval token only lifts the forbid
+  known_gap: null

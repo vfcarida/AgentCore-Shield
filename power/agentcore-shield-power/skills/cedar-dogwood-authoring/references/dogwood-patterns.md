@@ -48,7 +48,7 @@ forbid (principal is AgentCore::OAuthUser,
 when { context.input.amountUsd >= 250 && !(context.input has hitlApprovalToken) };
 ```
 
-A `forbid` always wins over a `permit`. If approved large refunds must work, add a separate permit for them. Without one, Cedar's default deny blocks them even with a token.
+A `forbid` always wins over a `permit`. Approved large refunds need their own permit (`refund-permit-over-threshold-with-hitl` in the library). Without one, Cedar's default deny blocks them even with a token, because the forbid only lifts.
 
 ## Union of permits
 
