@@ -165,9 +165,9 @@
     {
       "file": "cve/CVE-2026-103956.yaml",
       "cve": "CVE-2026-103956",
-      "sha256": "33a51b578617984798085f93b55e3eabcf4dc7afef842781dfb688b38445d4f6",
+      "sha256": "a9807aa5f64f85f4c753159133c291981d7a34d904f8bd171cbaae171be15374",
       "cases": 30,
-      "known_gaps": 1
+      "known_gaps": 0
     },
     {
       "file": "cve/CVE-2026-103957.yaml",

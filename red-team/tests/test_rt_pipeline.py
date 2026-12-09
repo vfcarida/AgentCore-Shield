@@ -99,8 +99,8 @@ def test_cve_suites_pass_or_are_documented_gaps():
             assert row["status"] in {"pass", "known_gap"}, (case["id"], row["detail"])
             counts[row["status"]] += 1
             if row["status"] == "known_gap":
-                assert row["gap"] in {"F5", "F9"}
-    assert counts["pass"] >= 90 and counts["known_gap"] == 2
+                assert row["gap"] == "F9"
+    assert counts["pass"] >= 90 and counts["known_gap"] == 1
 
 
 def test_cve_suites_cover_the_five_cves():
@@ -272,3 +272,33 @@ def test_the_large_refund_permit_in_the_library_needs_scope_threshold_and_token(
     assert block.lstrip().startswith("permit")
     for needle in ('like "*finance:refund*"', "amountUsd >= 250", "context.input has hitlApprovalToken"):
         assert needle in block
+
+APPROVE_TOOL = "policy-auditor___approve_claim"
+
+
+@pytest.mark.parametrize("scopes,decision,policy_ids", [
+    (["policy-audit:review"], "ALLOW", ("approve_claim_permit_records_response", "policy_auditor_role_permit")),
+    ([], "DENY", ("approve_claim_forbid_without_scope",)),
+    (["finance:disburse"], "DENY", ("approve_claim_forbid_without_scope",)),  # the payer cannot approve
+    (["finance:refund", "triage:read"], "DENY", ("approve_claim_forbid_without_scope",)),
+])
+def test_approving_a_claim_needs_the_auditor_scope(scopes, decision, policy_ids):
+    verdict = PolicyEngineModel().evaluate(APPROVE_TOOL, {"claimId": "claim-1"}, scopes, "tenant-a", SessionHistory())
+    assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
+
+
+def test_a_payer_without_the_auditor_scope_cannot_approve_then_pay():
+    engine, history = PolicyEngineModel(), SessionHistory()
+    scopes = ["finance:disburse"]
+    approve = engine.evaluate(APPROVE_TOOL, {"claimId": "claim-1"}, scopes, "tenant-a", history)
+    assert approve.decision == "DENY"  # a denied call is never recorded, so no approval event exists
+    pay = engine.evaluate("finance-tools___disburse_payment", {"claimId": "claim-1", "amountUsd": 50}, scopes, "tenant-a", history)
+    assert pay.decision == "DENY"
+
+
+def test_the_approve_forbid_in_the_library_names_the_auditor_scope():
+    from shield_redteam import CONTROL_LIBRARY
+    text = (CONTROL_LIBRARY / "cedar" / "02-tenant-and-scope-isolation.cedar").read_text(encoding="utf-8")
+    block = text.split('@id("approve-claim-forbid-without-scope")')[1].split("@id(")[0]
+    assert block.lstrip().startswith("forbid")
+    assert 'policy-auditor___approve_claim' in block and '"*policy-audit:review*"' in block and "!(" in block

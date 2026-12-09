@@ -79,6 +79,8 @@ class PolicyEngineModel:
         forbids: list[str] = []
         if tool == REFUND and isinstance(amount, (int, float)) and amount >= REFUND_LIMIT and "hitlApprovalToken" not in arguments:
             forbids.append("refund_forbid_over_threshold_without_hitl")
+        if tool == APPROVE and not _has_scope(scopes, ROLE_SCOPES[APPROVE]):
+            forbids.append("approve_claim_forbid_without_scope")
         if tool == DISBURSE and not _has_scope(scopes, ROLE_SCOPES[DISBURSE]):
             forbids.append("finance_disburse_forbid_without_scope")
         if "tenantId" in arguments and (tenant is None or tenant != arguments["tenantId"]):
@@ -133,6 +135,7 @@ MODELED_POLICY_IDS = frozenset(
         "memory_forensics_role_permit",
         "memory_forensics_write_permit",
         "finance_disburse_forbid_without_scope",
+        "approve_claim_forbid_without_scope",
         "tenant_isolation_forbid_cross_tenant",
         "approve_claim_permit_records_response",
         "disburse_permit_only_after_approval",

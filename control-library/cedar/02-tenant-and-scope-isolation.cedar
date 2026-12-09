@@ -66,6 +66,18 @@ when {
     principal.getTag("scope") like "*finance:disburse*")
 };
 
+// The Dogwood permit approve-claim-permit-records-response has no condition (it only makes the
+// ::response event exist). This forbid restricts who can call approve_claim to the auditor role.
+@id("approve-claim-forbid-without-scope")
+forbid (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"policy-auditor___approve_claim",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  !(principal.hasTag("scope") &&
+    principal.getTag("scope") like "*policy-audit:review*")
+};
 // Tenant isolation: a missing tenant_id tag or a mismatch denies the call.
 @id("tenant-isolation-forbid-cross-tenant")
 forbid (

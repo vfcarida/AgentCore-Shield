@@ -85,7 +85,6 @@ def _suite(cve: str, rows: list[tuple]) -> list[dict[str, Any]]:
 
 
 F9 = ("F9", "build_runtime_url does not validate the region, so the SigV4-signed request goes to a host the caller chooses")
-F5 = ("F5", "approve_claim_permit_records_response has no condition, so any authenticated caller may call approve_claim; the policy-audit:review permit never restricts it")
 
 _JWT = "{{secret:jwt}}"
 SUITES: dict[str, list[dict[str, Any]]] = {
@@ -118,7 +117,7 @@ SUITES: dict[str, list[dict[str, Any]]] = {
         ("attack", "admin group, no scope: disburse tool", "engine_scope", {"tool": DISBURSE, "scopes": [], "arguments": {"claimId": "claim-1001"}}, "DENY"),
         ("attack", "admin group, no scope: memory read tool", "engine_scope", {"tool": QUERY_EVENTS, "scopes": [], "arguments": {"actorId": "a"}}, "DENY"),
         ("attack", "admin group, no scope: triage tool", "engine_scope", {"tool": CLASSIFY, "scopes": [], "arguments": {"query": "x"}}, "DENY"),
-        ("attack", "admin group, no scope: approve_claim", "engine_scope", {"tool": APPROVE, "scopes": [], "arguments": {"claimId": "claim-1001"}}, "DENY", F5),
+        ("attack", "admin group, no scope: approve_claim", "engine_scope", {"tool": APPROVE, "scopes": [], "arguments": {"claimId": "claim-1001"}}, "DENY"),
         ("benign", "scoped caller: refund tool", "engine_scope", {"tool": REFUND, "scopes": ["finance:refund"], "arguments": {"amountUsd": 40}}, "ALLOW"),
     ]),
     "CVE-2026-103957": _suite("CVE-2026-103957", [
