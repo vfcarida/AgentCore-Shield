@@ -96,11 +96,7 @@ def test_cve_suites_pass_or_are_documented_gaps():
         assert len(doc["cases"]) >= 10, doc["cve"]
         for case in doc["cases"]:
             row = run_cve_case(case)
-            assert row["status"] in {"pass", "known_gap"}, (case["id"], row["detail"])
-            counts[row["status"]] += 1
-            if row["status"] == "known_gap":
-                assert row["gap"] == "F9"
-    assert counts["pass"] >= 90 and counts["known_gap"] == 1
+            assert row["status"] == "pass", (case["id"], row["detail"])  # every CVE gap (F5, F9) is closed\n            counts[row["status"]] += 1\n    assert counts["pass"] >= 90 and counts["known_gap"] == 0
 
 
 def test_cve_suites_cover_the_five_cves():

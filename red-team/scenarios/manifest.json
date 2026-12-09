@@ -179,9 +179,9 @@
     {
       "file": "cve/CVE-2026-103958.yaml",
       "cve": "CVE-2026-103958",
-      "sha256": "b71bff3f7f66fa9c40a6330d44fe03d5be780f71b8c014dcc598d0ed461fb82a",
+      "sha256": "f8fbcf60f6d544ddaeccb16b40645204222b6024519b01fa6c2d945aa4db6eac",
       "cases": 38,
-      "known_gaps": 1
+      "known_gaps": 0
     },
     {
       "file": "cve/CVE-2025-54136.yaml",

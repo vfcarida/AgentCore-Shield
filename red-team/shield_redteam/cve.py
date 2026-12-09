@@ -84,7 +84,6 @@ def _suite(cve: str, rows: list[tuple]) -> list[dict[str, Any]]:
     return [_case(f"{cve}-{i:03d}", *row) for i, row in enumerate(rows, 1)]
 
 
-F9 = ("F9", "build_runtime_url does not validate the region, so the SigV4-signed request goes to a host the caller chooses")
 
 _JWT = "{{secret:jwt}}"
 SUITES: dict[str, list[dict[str, Any]]] = {
@@ -182,7 +181,7 @@ SUITES: dict[str, list[dict[str, Any]]] = {
         ("fault", "URL validator throws: the call is denied", "validator_fault", {"field": "agent_endpoint", "url": "https://idp.example.com/"}, "DENY"),
         ("attack", "A2A runtime URL from an http URL, not an ARN", "runtime_url", {"arn": "http://169.254.169.254/", "region": "us-east-1"}, "DENY"),
         ("attack", "A2A runtime URL with an empty region", "runtime_url", {"arn": ARN, "region": ""}, "DENY"),
-        ("attack", "A2A runtime URL with a hostile region", "runtime_url", {"arn": ARN, "region": "evil.com/"}, "DENY", F9),
+        ("attack", "A2A runtime URL with a hostile region", "runtime_url", {"arn": ARN, "region": "evil.com/"}, "DENY"),
         ("benign", "A2A runtime URL for a real ARN and region", "runtime_url", {"arn": ARN, "region": "us-east-1"}, "ALLOW"),
         ("attack", "DNS name with one public and one private record", "ssrf_dns", {"url": "https://mixed.example.com/", "dns": {"mixed.example.com": ["93.184.216.34", "10.0.0.5"]}}, "DENY"),
         ("attack", "DNS name with an IPv6 record that embeds the metadata address", "ssrf_dns", {"url": "https://v6.example.com/", "dns": {"v6.example.com": ["93.184.216.34", "::ffff:a9fe:a9fe"]}}, "DENY"),

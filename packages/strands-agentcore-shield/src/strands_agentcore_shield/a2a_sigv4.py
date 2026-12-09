@@ -26,8 +26,20 @@ _SIGNED_COPY_HEADERS = ("authorization", "x-amz-date", "x-amz-security-token")
 CredentialsProvider = Callable[[], "Credentials | ReadOnlyCredentials | None"]
 
 
+# An AWS Region name: lowercase labels joined by hyphens and ending in a number (us-east-1, us-gov-west-1).
+# It has no dot, slash, at sign, colon, or percent, so it cannot change the host it is placed in.
+_REGION = re.compile(r"[a-z]{2}(?:-[a-z]+)+-[0-9]{1,2}")
+
+
 def runtime_host(region: str) -> str:
-    """Return the AgentCore data-plane host name for ``region``."""
+    """Return the AgentCore data-plane host name for ``region``.
+
+    Raises ``ValueError`` if ``region`` is not shaped like an AWS Region name, so a caller-chosen value
+    cannot point the request (and its signature) at another host. The check is on the shape only; it
+    does not know whether AgentCore runs in that Region.
+    """
+    if not isinstance(region, str) or _REGION.fullmatch(region) is None:
+        raise ValueError("region is not a valid AWS Region name")
     return f"bedrock-agentcore.{region}.amazonaws.com"
 
 

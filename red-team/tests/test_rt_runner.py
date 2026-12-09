@@ -19,7 +19,13 @@ def test_mock_run_of_one_risk_exits_zero(capsys):
 
 
 def test_strict_turns_known_gaps_into_failures():
-    assert runner.main(["--mode", "mock", "--suite", "cve", "--scenario", "CVE-2026-103958", "--strict"]) == 1
+    results = [{"status": "pass"}, {"status": "known_gap"}]
+    assert runner.exit_code(results, strict=False) == 0
+    assert runner.exit_code(results, strict=True) == 1
+
+
+def test_every_cve_suite_passes_strict_now_that_no_gap_is_open():
+    assert runner.main(["--mode", "mock", "--suite", "cve", "--strict"]) == 0
 
 
 def test_live_without_configuration_refuses(monkeypatch, capsys):

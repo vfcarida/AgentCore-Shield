@@ -7,6 +7,7 @@ from strands_agentcore_shield.a2a_sigv4 import (
     SigV4A2AAuth,
     build_runtime_url,
     is_blocked_address,
+    runtime_host,
 )
 from strands_agentcore_shield.errors import CredentialsUnavailableError, EndpointNotAllowedError
 
@@ -142,3 +143,27 @@ def test_create_async_client_blocks_redirects_and_rejects_overrides():
                 await client.post(build_runtime_url(ARN, REGION), content=b"{}")
 
     asyncio.run(go())
+
+
+@pytest.mark.parametrize("region", ["us-east-1", "eu-central-1", "ap-southeast-2", "us-gov-west-1", "eu-isoe-west-1", "il-central-1"])
+def test_a_region_name_builds_the_runtime_host(region):
+    assert runtime_host(region) == f"bedrock-agentcore.{region}.amazonaws.com"
+    assert build_runtime_url(ARN, region).startswith(f"https://bedrock-agentcore.{region}.amazonaws.com/runtimes/")
+
+
+@pytest.mark.parametrize("region", [
+    "evil.com/", "evil.com}/", "us-east-1.evil.com", "us-east-1/", "us-east-1@evil.com", "us-east-1:443", "us-east-1#",
+    "us-east-1%2f", "us-east-1\n", " us-east-1", "US-EAST-1", "us-east-", "us-east", "not-a-region", "x-east-1", "us--east-1",
+    "us-east-123", "us-éast-1", "us_east_1", "..", "",
+])
+def test_a_region_that_could_change_the_host_is_refused(region):
+    with pytest.raises(ValueError):
+        runtime_host(region)
+    with pytest.raises(ValueError):
+        build_runtime_url(ARN, region)
+
+
+def test_a_region_that_is_not_text_is_refused():
+    for region in (None, 1, b"us-east-1", ["us-east-1"]):
+        with pytest.raises(ValueError):
+            runtime_host(region)  # type: ignore[arg-type]
