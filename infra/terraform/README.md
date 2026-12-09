@@ -55,4 +55,6 @@ uv run python infra/terraform/verify_parity.py  # from the repository root
 
 CI runs the root tests and then each module's tests (`.github/workflows/ci.yml`, job "Terraform validate"). The Cedar checks in these tests look at the rendered statement shape only; the Cedar parser check is `scripts/kiro-hooks/validate_controls.py --all`.
 
+Daily drift detection (real resources against the state) is described in [docs/DRIFT_DETECTION.md](../../docs/DRIFT_DETECTION.md). It stays skipped until you configure a state backend and an AWS role.
+
 `verify_parity.py` exits 1 while `infra/cdk/` is empty; `--stack terraform` checks this stack alone.
