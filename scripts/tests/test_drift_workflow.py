@@ -79,6 +79,19 @@ def test_a_public_repository_never_prints_plan_output_or_attributes():
     assert "drift-plan.txt" in private_branch
 
 
+def test_the_metric_matches_what_the_terraform_alarms_and_dashboard_read():
+    """The workflow, the alarms and the dashboard must agree on the namespace and the metric name."""
+    _, wf = load()
+    publish = next(s for s in wf["jobs"]["detect-drift"]["steps"] if "metric" in s.get("name", "").lower())
+    alerts = (REPO / "infra" / "terraform" / "modules" / "security-foundation" / "alerts.tf").read_text(encoding="utf-8")
+    assert 'drift_namespace = "AgentCoreShield/Drift"' in alerts and 'drift_metric    = "DriftDetected"' in alerts
+    assert 'AgentCoreShield/Drift' in publish["run"] and "DriftDetected" in publish["run"]
+    assert "vars.DRIFT_PUBLISH_METRIC == 'true'" in publish["if"]
+    assert "exit_code == '0'" in publish["if"] and "exit_code == '2'" in publish["if"]  # a failed check publishes nothing
+    steps = [s.get("name") or s.get("id") for s in wf["jobs"]["detect-drift"]["steps"]]
+    assert steps.index(publish["name"]) < steps.index("Fail the run when there is drift or the check failed")
+
+
 def test_the_alert_is_optional_and_carries_a_link_and_a_count_only():
     _, wf = load()
     notify = next(s for s in wf["jobs"]["detect-drift"]["steps"] if "SNS" in s.get("name", ""))

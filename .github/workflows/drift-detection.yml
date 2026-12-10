@@ -133,6 +133,16 @@ jobs:
               echo "Terraform output withheld because the repository is public. Run the plan locally." >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
+      - name: Publish the drift metric
+        # One data point per run: 1 when the run found drift, 0 when it found none. A run that could not
+        # finish publishes nothing, and the "check missing" alarm covers that silence.
+        if: ${{ vars.DRIFT_PUBLISH_METRIC == 'true' && (steps.plan.outputs.exit_code == '0' || steps.plan.outputs.exit_code == '2') }}
+        env:
+          EXIT_CODE: ${{ steps.plan.outputs.exit_code }}
+        run: |
+          value=0
+          [ "$EXIT_CODE" = "2" ] && value=1
+          aws cloudwatch put-metric-data --namespace "AgentCoreShield/Drift" --metric-name DriftDetected --unit Count --value "$value"
       - name: Notify the SNS topic
         if: steps.plan.outputs.exit_code != '0' && vars.DRIFT_ALERT_TOPIC_ARN != ''
         env:

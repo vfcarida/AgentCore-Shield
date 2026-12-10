@@ -23,6 +23,12 @@ mock_provider "aws" {
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::111122223333:role/shield-role" }
   }
+  mock_resource "aws_sns_topic" {
+    defaults = { arn = "arn:aws:sns:us-east-1:111122223333:shield-alerts" }
+  }
+  mock_resource "aws_cloudwatch_metric_alarm" {
+    defaults = { arn = "arn:aws:cloudwatch:us-east-1:111122223333:alarm:shield-x" }
+  }
   mock_resource "aws_cognito_user_pool" {
     defaults = {
       arn      = "arn:aws:cognito-idp:us-east-1:111122223333:userpool/us-east-1_Example"

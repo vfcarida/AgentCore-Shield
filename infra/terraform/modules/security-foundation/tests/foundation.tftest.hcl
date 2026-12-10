@@ -16,6 +16,12 @@ mock_provider "aws" {
   mock_resource "aws_cognito_user_pool" {
     defaults = { endpoint = "cognito-idp.us-east-1.amazonaws.com/us-east-1_Example" }
   }
+  mock_resource "aws_sns_topic" {
+    defaults = { arn = "arn:aws:sns:us-east-1:111122223333:shield-alerts" }
+  }
+  mock_resource "aws_cloudwatch_metric_alarm" {
+    defaults = { arn = "arn:aws:cloudwatch:us-east-1:111122223333:alarm:shield-x" }
+  }
   mock_resource "aws_ce_anomaly_monitor" {
     defaults = { arn = "arn:aws:ce::111122223333:anomalymonitor/11111111-2222-3333-4444-555555555555" }
   }
@@ -112,5 +118,58 @@ run "user_pool_password_policy_and_mfa" {
   assert {
     condition     = aws_cognito_user_pool.this.software_token_mfa_configuration[0].enabled
     error_message = "TOTP MFA is available to users."
+  }
+}
+run "alerts_topic_is_encrypted_and_subscribed" {
+  command = apply
+  assert {
+    condition     = aws_sns_topic.alerts.kms_master_key_id == aws_kms_key.data.arn
+    error_message = "The alerts topic is encrypted with the project data key."
+  }
+  assert {
+    condition     = toset(keys(aws_sns_topic_subscription.alerts_email)) == toset(var.alert_emails) && alltrue([for s in values(aws_sns_topic_subscription.alerts_email) : s.protocol == "email"])
+    error_message = "Each alert email gets one email subscription."
+  }
+  assert {
+    condition     = output.alerts_topic_arn == aws_sns_topic.alerts.arn
+    error_message = "The topic ARN is an output for the interceptors and the drift workflow."
+  }
+}
+run "drift_alarms_report_drift_and_silence" {
+  command = apply
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.drift_detected.namespace == "AgentCoreShield/Drift" &&
+      aws_cloudwatch_metric_alarm.drift_detected.metric_name == "DriftDetected" &&
+      aws_cloudwatch_metric_alarm.drift_detected.statistic == "Maximum" &&
+      aws_cloudwatch_metric_alarm.drift_detected.threshold == 1 &&
+      aws_cloudwatch_metric_alarm.drift_detected.comparison_operator == "GreaterThanOrEqualToThreshold" &&
+      aws_cloudwatch_metric_alarm.drift_detected.treat_missing_data == "notBreaching"
+    )
+    error_message = "One run that finds drift raises the drift alarm; a missing point on its own does not."
+  }
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.drift_check_missing.statistic == "SampleCount" &&
+      aws_cloudwatch_metric_alarm.drift_check_missing.comparison_operator == "LessThanThreshold" &&
+      aws_cloudwatch_metric_alarm.drift_check_missing.evaluation_periods == 2 &&
+      aws_cloudwatch_metric_alarm.drift_check_missing.treat_missing_data == "breaching"
+    )
+    error_message = "Two days without a report raise the missing-check alarm: a skipped run is not a pass."
+  }
+  assert {
+    condition     = contains(aws_cloudwatch_metric_alarm.drift_detected.alarm_actions, aws_sns_topic.alerts.arn) && contains(aws_cloudwatch_metric_alarm.drift_check_missing.alarm_actions, aws_sns_topic.alerts.arn)
+    error_message = "Both alarms notify the alerts topic."
+  }
+}
+run "drift_dashboard_plots_the_metric_the_workflow_publishes" {
+  command = apply
+  assert {
+    condition     = length(jsondecode(aws_cloudwatch_dashboard.drift.dashboard_body).widgets) == 3
+    error_message = "The dashboard has the drift series, the report count and the alarm widget."
+  }
+  assert {
+    condition     = alltrue([for w in slice(jsondecode(aws_cloudwatch_dashboard.drift.dashboard_body).widgets, 0, 2) : w.properties.metrics[0][0] == "AgentCoreShield/Drift" && w.properties.metrics[0][1] == "DriftDetected"])
+    error_message = "Both metric widgets use the namespace and metric name that the drift workflow publishes."
   }
 }

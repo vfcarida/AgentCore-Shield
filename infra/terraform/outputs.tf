@@ -59,3 +59,8 @@ output "obo_credential_provider" {
   description = "OBO credential provider name, or null."
   value       = try(module.identity_obo[0].oauth2_credential_provider_name, null)
 }
+
+output "alerts_topic_arn" {
+  description = "SNS topic for operational alerts. Set it as ALERT_TOPIC_ARN on the interceptors and as DRIFT_ALERT_TOPIC_ARN for the drift workflow."
+  value       = module.security_foundation.alerts_topic_arn
+}

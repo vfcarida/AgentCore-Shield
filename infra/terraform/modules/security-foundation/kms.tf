@@ -64,6 +64,22 @@ data "aws_iam_policy_document" "data_key" {
       values   = ["arn:${local.partition}:logs:${local.region}:${local.account}:log-group:*"]
     }
   }
+  # The alerts topic (alerts.tf) is encrypted with this key. SNS needs it to store messages, and CloudWatch
+  # alarms need it to publish to an encrypted topic.
+  statement {
+    sid       = "AlertsTopicEncryption"
+    actions   = ["kms:GenerateDataKey*", "kms:Decrypt"]
+    resources = ["*"]
+    principals {
+      type        = "Service"
+      identifiers = ["sns.amazonaws.com", "cloudwatch.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account]
+    }
+  }
 }
 
 resource "aws_kms_key" "data" {

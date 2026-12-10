@@ -9,7 +9,8 @@ The workflow `.github/workflows/drift-detection.yml` runs every day at 08:00 UTC
 1. The `check-config` job reads the repository variables. If one is missing, it prints a warning and the drift job does not start.
 2. The `detect-drift` job signs in to AWS with GitHub OIDC (no stored AWS keys), writes a `backend_override.tf` that points Terraform at your S3 state, writes `drift.auto.tfvars` from the `DRIFT_TFVARS` secret, and runs the refresh-only plan.
 3. Exit code 0 means no drift. Exit code 2 means drift. Any other code means the check itself failed.
-4. On drift or failure, the run publishes to the SNS topic (if you set one) and then fails, so GitHub also notifies the people who watch workflow failures.
+4. If `DRIFT_PUBLISH_METRIC` is `true`, the run publishes one CloudWatch data point: `AgentCoreShield/Drift` `DriftDetected` = 1 for drift, 0 for none. A run that could not finish publishes nothing.
+5. On drift or failure, the run publishes to the SNS topic (if you set one) and then fails, so GitHub also notifies the people who watch workflow failures.
 
 The job summary lists the addresses of the changed resources and nothing else. A public repository shows workflow logs to everyone, so the run never prints plan attributes, account IDs or Terraform error output there. It uploads no plan file for the same reason. Run the plan on your machine for the details.
 
@@ -20,8 +21,8 @@ You need these before the first run:
 - An S3 bucket for the Terraform state, with versioning and encryption. Terraform 1.11 or later locks the state with a lock file in the same bucket (`use_lockfile`), so no DynamoDB table is needed.
 - An IAM role that GitHub can assume through OIDC (the GitHub OIDC identity provider must exist in the account). Restrict the trust policy to this repository and the `main` branch:
   `token.actions.githubusercontent.com:sub` equals `repo:<owner>/<repo>:ref:refs/heads/main` and `...:aud` equals `sts.amazonaws.com`.
-- The role's permissions, as narrow as you can make them: read and write the state object and its lock file, use the state bucket's KMS key if there is one, read-only Describe, Get and List calls for every service the stack uses, and `sns:Publish` on the alert topic. Do not attach an admin policy. A `*` resource needs an ADR (see `docs/adr/0001-wildcard-resources.md`).
-- Optionally, an SNS topic with subscribers. Terraform does not create it in this repository.
+- The role's permissions, as narrow as you can make them: read and write the state object and its lock file, use the state bucket's KMS key if there is one, read-only Describe, Get and List calls for every service the stack uses, `sns:Publish` on the alerts topic, and `cloudwatch:PutMetricData` with the condition `StringEquals cloudwatch:namespace = AgentCoreShield/Drift`. Do not attach an admin policy. A `*` resource needs an ADR (see `docs/adr/0001-wildcard-resources.md`).
+- The alerts topic, the two alarms and the dashboard. `infra/terraform/modules/security-foundation/alerts.tf` creates them when you apply the stack: the topic `<prefix>-alerts` (encrypted with the data key, email subscriptions from `alert_emails`), the alarms `<prefix>-drift-detected` and `<prefix>-drift-check-missing`, and the dashboard `<prefix>-drift-detection`. The topic ARN is the Terraform output `alerts_topic_arn`.
 
 Then set these in the repository settings:
 
@@ -31,7 +32,8 @@ Then set these in the repository settings:
 | Variable | `DRIFT_AWS_REGION` | The Region of the stack and the state bucket |
 | Variable | `DRIFT_STATE_BUCKET` | The state bucket name |
 | Variable | `DRIFT_STATE_KEY` | The state object key, for example `agentcore-shield/terraform.tfstate` |
-| Variable (optional) | `DRIFT_ALERT_TOPIC_ARN` | The SNS topic ARN |
+| Variable (optional) | `DRIFT_ALERT_TOPIC_ARN` | The Terraform output `alerts_topic_arn` |
+| Variable (optional) | `DRIFT_PUBLISH_METRIC` | `true` to publish the drift metric that the alarms and the dashboard read |
 | Secret | `DRIFT_TFVARS` | The full contents of the `terraform.tfvars` that you apply with |
 
 **Apply with the same backend.** The check compares the deployed resources with the state at `DRIFT_STATE_KEY`. If you apply from a laptop with local state, that state is a different one and the check will report the whole stack as changed. Use the same bucket and key when you apply, for example with a local `backend_override.tf` like the one in the workflow (a Terraform override file). Do not commit it.
@@ -57,8 +59,16 @@ After resolving, run the workflow by hand (Actions, "Drift detection", Run workf
 
 Do this only in a development account. Change something small on a resource of the stack, for example add a tag to the tool schema bucket in the AWS console, then run the workflow by hand. The run should fail with the bucket listed in the summary, and the SNS topic should get a message. `aws s3api put-bucket-tagging` replaces the whole tag set, so use the console or add the new tag to the existing ones. This has not been run, because there is no deployed stack.
 
+## Alarms and dashboard
+
+- `<prefix>-drift-detected` goes into alarm when one day's maximum of `DriftDetected` is 1 or more. It notifies the alerts topic.
+- `<prefix>-drift-check-missing` goes into alarm when the metric has no data point for two days. A check that is skipped, that fails before it reports, or whose workflow is disabled stays silent otherwise, and silence is not a pass. It needs `DRIFT_PUBLISH_METRIC=true` to ever receive data; without it this alarm will stay in alarm, which is the correct reading of "nobody is checking".
+- The dashboard `<prefix>-drift-detection` shows runs that found drift, the number of runs that reported, and the state of both alarms.
+
+The first time you apply the stack, the missing-check alarm starts in alarm until the first run reports. That is expected.
+
 ## Not done
 
-- A CloudWatch metric and dashboard for drift. The workflow does not publish a metric, so a dashboard would be empty. This needs a decision on the role's `cloudwatch:PutMetricData` permission and on which module owns the dashboard.
-- The SNS topic and its subscriptions as Terraform.
+- None of this has been applied or run. No deployed stack, GitHub run or AWS account was involved, so the alarms, the topic and the key policy have only been checked with mock providers.
 - Creating the state bucket and the OIDC role.
+- The AWS CDK stack does not exist, so the same resources are not in CDK yet (the IaC parity rule asks for both).

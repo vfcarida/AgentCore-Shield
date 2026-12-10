@@ -42,3 +42,8 @@ output "anomaly_monitor_arn" {
   description = "Cost anomaly monitor ARN."
   value       = local.anomaly_monitor_arn
 }
+
+output "alerts_topic_arn" {
+  description = "SNS topic for operational alerts (interceptor ALERT_TOPIC_ARN, drift detection, CloudWatch alarms)."
+  value       = aws_sns_topic.alerts.arn
+}
