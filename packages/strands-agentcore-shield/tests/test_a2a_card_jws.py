@@ -17,6 +17,7 @@ from strands_agentcore_shield.a2a_card_jws import (
 )
 from strands_agentcore_shield.errors import AgentCardVerificationError, CanonicalizationError, EndpointNotAllowedError
 from strands_agentcore_shield.jcs import canonicalize
+from strands_agentcore_shield.safe_input import DnsCache
 
 CARD = {
     "name": "policy-auditor",
@@ -253,3 +254,112 @@ def test_a_trusted_host_is_still_checked_for_a_safe_url(signer, verifier):
                 await fetch_verified_card(client, "http://bedrock-agentcore.us-east-1.amazonaws.com/card", verifier, trusted_hosts={"bedrock-agentcore.us-east-1.amazonaws.com"})
 
     asyncio.run(run())
+
+def _recording_client(handler=None):
+    seen: list[httpx.Request] = []
+
+    def default(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={})
+
+    def wrapped(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return handler(request) if handler else httpx.Response(200, json={})
+
+    return seen, httpx.AsyncClient(transport=httpx.MockTransport(wrapped if handler else default))
+
+
+def test_an_untrusted_card_host_is_requested_through_the_checked_address(signer, verifier):
+    """The rebinding fix: the request goes to the IP that was checked, with the original Host and TLS server name."""
+    signed = JWSAgentCardSigner(signer).sign(CARD)
+    seen, client = _recording_client(lambda r: httpx.Response(200, json=signed))
+
+    async def run():
+        async with client:
+            return await fetch_verified_card(client, "https://agent.example:8443/.well-known/agent-card.json", verifier, resolver=table_resolver({"agent.example": ["93.184.216.34"]}), cache=DnsCache())
+
+    assert asyncio.run(run()) == signed
+    request = seen[0]
+    assert request.url.host == "93.184.216.34" and request.url.port == 8443 and request.url.path == "/.well-known/agent-card.json"
+    assert request.headers["host"] == "agent.example:8443"
+    assert request.extensions["sni_hostname"] == "agent.example"
+
+
+def test_an_ipv6_address_is_bracketed_in_the_pinned_url(signer, verifier):
+    signed = JWSAgentCardSigner(signer).sign(CARD)
+    seen, client = _recording_client(lambda r: httpx.Response(200, json=signed))
+
+    async def run():
+        async with client:
+            await fetch_verified_card(client, "https://agent.example/card", verifier, resolver=table_resolver({"agent.example": ["2606:2800:220:1::1"]}), cache=DnsCache())
+
+    asyncio.run(run())
+    assert seen[0].url.host == "2606:2800:220:1::1" and seen[0].headers["host"] == "agent.example"
+
+
+def test_a_dns_answer_that_changes_after_the_check_does_not_change_the_target(signer, verifier):
+    """First answer public, second answer the metadata address. One lookup is made and the request uses the first."""
+    signed = JWSAgentCardSigner(signer).sign(CARD)
+    answers = [["93.184.216.34"], ["169.254.169.254"]]
+    lookups: list[str] = []
+
+    async def rebinding(host: str) -> list[str]:
+        lookups.append(host)
+        return answers.pop(0)
+
+    seen, client = _recording_client(lambda r: httpx.Response(200, json=signed))
+
+    async def run():
+        async with client:
+            await fetch_verified_card(client, "https://rebind.example/card", verifier, resolver=rebinding, cache=DnsCache())
+
+    asyncio.run(run())
+    assert lookups == ["rebind.example"] and len(seen) == 1
+    assert seen[0].url.host == "93.184.216.34"  # never the second answer
+
+
+def test_the_next_address_is_tried_only_after_a_connection_failure(signer, verifier):
+    signed = JWSAgentCardSigner(signer).sign(CARD)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "93.184.216.34":
+            raise httpx.ConnectError("refused", request=request)
+        return httpx.Response(200, json=signed)
+
+    seen, client = _recording_client(handler)
+
+    async def run():
+        async with client:
+            return await fetch_verified_card(client, "https://agent.example/card", verifier, resolver=table_resolver({"agent.example": ["93.184.216.34", "93.184.216.35"]}), cache=DnsCache())
+
+    assert asyncio.run(run()) == signed
+    assert [r.url.host for r in seen] == ["93.184.216.34", "93.184.216.35"]
+
+
+def test_an_http_error_from_the_pinned_address_is_not_retried_on_another(signer, verifier):
+    seen, client = _recording_client(lambda r: httpx.Response(500))
+
+    async def run():
+        async with client:
+            await fetch_verified_card(client, "https://agent.example/card", verifier, resolver=table_resolver({"agent.example": ["93.184.216.34", "93.184.216.35"]}), cache=DnsCache())
+
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(run())
+    assert len(seen) == 1
+
+
+def test_a_public_ip_literal_and_a_trusted_host_are_requested_as_given(signer, verifier):
+    signed = JWSAgentCardSigner(signer).sign(CARD)
+    seen, client = _recording_client(lambda r: httpx.Response(200, json=signed))
+
+    async def must_not_run(host: str) -> list[str]:
+        raise AssertionError("no lookup is expected")
+
+    async def run():
+        async with client:
+            await fetch_verified_card(client, "https://93.184.216.34/card", verifier, resolver=must_not_run)
+            await fetch_verified_card(client, "https://bedrock-agentcore.us-east-1.amazonaws.com/card", verifier, resolver=must_not_run, trusted_hosts={"bedrock-agentcore.us-east-1.amazonaws.com"})
+
+    asyncio.run(run())
+    assert [r.url.host for r in seen] == ["93.184.216.34", "bedrock-agentcore.us-east-1.amazonaws.com"]
+    assert all("sni_hostname" not in r.extensions for r in seen)

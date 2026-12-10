@@ -21,7 +21,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 
 from .errors import AgentCardVerificationError, CanonicalizationError, EndpointNotAllowedError
 from .jcs import canonicalize
-from .safe_input import Resolver, UnsafeInputError, resolve_and_check, validate_safe_url
+from .safe_input import DnsCache, Resolver, UnsafeInputError, resolve_and_check, validate_safe_url
 
 SIGNATURES_FIELD = "signatures"
 ALG = "ES256"
@@ -244,6 +244,7 @@ async def fetch_verified_card(
     *,
     trusted_hosts: Collection[str] = (),
     resolver: Resolver | None = None,
+    cache: DnsCache | None = None,
 ) -> dict[str, Any]:
     """Fetch an Agent Card and verify it. Returns the card only if verification succeeds.
 
@@ -254,25 +255,57 @@ async def fetch_verified_card(
     and refused if any of its addresses is internal (``resolve_and_check``; DNS errors and timeouts
     refuse too). ``trusted_hosts`` are hosts you configured, such as the AgentCore Runtime host; they
     skip the lookup, because a Runtime reached through PrivateLink legitimately resolves to a private
-    address. Limit: the request connects by name after the check, so a DNS answer that changes in
-    between (rebinding) is not caught here; filter egress at the network layer as well.
+    address. For any other host the request connects to a checked address, not to the name: the URL
+    carries the IP, the ``Host`` header and the TLS server name stay the original host, so a second DNS
+    answer cannot redirect the request after the check (DNS rebinding). The certificate is still
+    verified against the host name. A client with its own transport or proxy settings that ignores
+    ``sni_hostname`` would verify against the IP; use a plain client for untrusted hosts. Filtering
+    egress at the network layer is still a good second layer.
 
     Raises:
         EndpointNotAllowedError: If the URL or its host is not allowed.
         AgentCardVerificationError: If the card does not verify.
     """
+    addresses: tuple[str, ...] = ()
     try:
         validate_safe_url(url)
         host = (urlsplit(url).hostname or "").lower()
         if host not in {h.lower() for h in trusted_hosts}:
-            check = await resolve_and_check(url, resolver=resolver)
+            check = await resolve_and_check(url, resolver=resolver, cache=cache)
             if not check.allowed:
                 raise EndpointNotAllowedError(f"agent card host is not allowed ({check.reason})")
+            addresses = check.addresses
     except (UnsafeInputError, ValueError):
         raise EndpointNotAllowedError("agent card URL is not a safe https URL") from None
-    response = await client.get(url, follow_redirects=False)
+    if not addresses:
+        response = await client.get(url, follow_redirects=False)
+    else:
+        response = await _get_pinned(client, url, addresses)
     response.raise_for_status()
     return verifier.verify_bytes(response.content)
+
+
+async def _get_pinned(client: httpx.AsyncClient, url: str, addresses: tuple[str, ...]) -> httpx.Response:
+    """GET ``url`` through a checked address. Tries the addresses in order; only a connection failure moves on."""
+    parts = urlsplit(url)
+    name = parts.hostname or ""
+    port = f":{parts.port}" if parts.port else ""
+    last: Exception | None = None
+    for address in addresses:
+        literal = f"[{address}]" if ":" in address else address
+        if literal.strip("[]") == name:  # the URL already names this IP
+            return await client.get(url, follow_redirects=False)
+        pinned = parts._replace(netloc=f"{literal}{port}").geturl()
+        try:
+            return await client.get(
+                pinned,
+                headers={"Host": f"{name}{port}"},
+                extensions={"sni_hostname": name},
+                follow_redirects=False,
+            )
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            last = exc
+    raise last if last is not None else EndpointNotAllowedError("agent card host has no usable address")
 
 
 def strip_signatures(card: MutableMapping[str, Any]) -> dict[str, Any]:

@@ -468,7 +468,7 @@ def card_fetch(args: dict[str, Any]) -> Result:
     async def run() -> None:
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
             verifier = JWSAgentCardVerifier({"k1": LocalES256Signer.generate("k1").public_key})
-            await fetch_verified_card(client, args["url"], verifier, resolver=resolver)
+            await fetch_verified_card(client, args["url"], verifier, resolver=resolver, cache=DnsCache())
 
     layer = "sdk a2a_card_jws.fetch_verified_card (modeled resolver)"
     try:
