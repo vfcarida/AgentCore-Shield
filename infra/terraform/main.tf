@@ -67,6 +67,21 @@ module "identity_obo" {
   obo_grant_type                = var.obo.grant_type
 }
 
+module "lambdas" {
+  count  = var.create_lambdas ? 1 : 0
+  source = "./modules/lambdas"
+
+  name_prefix         = var.name_prefix
+  tags                = local.tags
+  package_dir         = coalesce(var.lambda_package_dir, "${path.root}/../../dist/lambdas")
+  kms_key_arn         = module.security_foundation.data_kms_key_arn
+  alert_topic_arn     = module.security_foundation.alerts_topic_arn
+  gateway_name        = "${var.name_prefix}-mcp"
+  architecture        = var.lambda_architecture
+  adot_layer_arn      = var.adot_layer_arn
+  adot_sampling_ratio = var.adot_sampling_ratio
+}
+
 module "gateway_policy" {
   source = "./modules/gateway-policy"
 
@@ -76,8 +91,8 @@ module "gateway_policy" {
   kms_key_arn                     = module.security_foundation.data_kms_key_arn
   jwt_discovery_url               = module.security_foundation.discovery_url
   jwt_allowed_clients             = [module.security_foundation.web_client_id]
-  request_interceptor_lambda_arn  = var.request_interceptor_lambda_arn
-  response_interceptor_lambda_arn = var.response_interceptor_lambda_arn
+  request_interceptor_lambda_arn  = var.create_lambdas ? module.lambdas[0].request_interceptor_arn : var.request_interceptor_lambda_arn
+  response_interceptor_lambda_arn = var.create_lambdas ? module.lambdas[0].response_interceptor_arn : var.response_interceptor_lambda_arn
   hitl_state_machine_arn          = var.hitl_state_machine_arn
   memory_arn                      = module.memory_s3vectors.memory_arn
 

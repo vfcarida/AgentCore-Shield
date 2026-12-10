@@ -12,6 +12,12 @@ logout_urls           = ["https://playground.example.com/"]
 alert_emails          = ["finops@example.com"]
 monthly_budget_usd    = 50
 
+# Interceptor Lambdas. Either let this stack create them (build the packages first with
+# `uv run python scripts/build_lambdas.py`, then set create_lambdas = true and leave the two ARNs out), or give the
+# ARNs of functions you deployed yourself. docs/ADOT_LAMBDA.md explains the optional tracing layer.
+# create_lambdas      = true
+# lambda_architecture = "arm64"
+# adot_layer_arn      = "arn:aws:lambda:us-east-1:<account>:layer:<name>:<version>"  # from the AWS documentation
 # gateway-policy: Lambdas built from interceptors/ and tools/mcp-lambdas/ (spec 04)
 request_interceptor_lambda_arn  = "arn:aws:lambda:us-east-1:000000000000:function:shield-request-pipeline"
 response_interceptor_lambda_arn = "arn:aws:lambda:us-east-1:000000000000:function:shield-response-pii-scrubber"

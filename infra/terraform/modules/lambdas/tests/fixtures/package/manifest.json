@@ -1,0 +1,21 @@
+{
+  "architecture": "arm64",
+  "functions": {
+    "request-pipeline": {
+      "file": "request-pipeline.zip",
+      "handler": "request_pipeline.handler.lambda_handler",
+      "sha256": "x",
+      "unzipped_bytes": 1,
+      "zipped_bytes": 1
+    },
+    "response-pii-scrubber": {
+      "file": "response-pii-scrubber.zip",
+      "handler": "response_pii_scrubber.handler.lambda_handler",
+      "sha256": "x",
+      "unzipped_bytes": 1,
+      "zipped_bytes": 1
+    }
+  },
+  "pins_sha256": "x",
+  "python": "3.12"
+}

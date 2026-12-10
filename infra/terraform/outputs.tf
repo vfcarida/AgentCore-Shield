@@ -64,3 +64,8 @@ output "alerts_topic_arn" {
   description = "SNS topic for operational alerts. Set it as ALERT_TOPIC_ARN on the interceptors and as DRIFT_ALERT_TOPIC_ARN for the drift workflow."
   value       = module.security_foundation.alerts_topic_arn
 }
+
+output "interceptor_lambdas" {
+  description = "Names of the interceptor Lambdas and whether ADOT is attached, or null when they are not created here."
+  value       = var.create_lambdas ? { names = module.lambdas[0].function_names, tracing = module.lambdas[0].tracing } : null
+}

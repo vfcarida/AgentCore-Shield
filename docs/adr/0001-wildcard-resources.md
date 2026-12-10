@@ -21,6 +21,8 @@ The following wildcards are allowed. Anything not listed here stays forbidden.
 |---|---|---|
 | `modules/runtime-v2/iam.tf` | `ecr:GetAuthorizationToken` on `*` | The action has no resource-level permissions. Image pulls are scoped to the repository ARN. |
 | `modules/runtime-v2/iam.tf` | `xray:PutTraceSegments`, `PutTelemetryRecords`, `GetSamplingRules`, `GetSamplingTargets` on `*` | X-Ray has no resource-level permissions for these actions. This matches the AgentCore Runtime execution role reference. |
+| `modules/lambdas/main.tf`, `lib/lambdas.ts` | `xray:PutTraceSegments`, `xray:PutTelemetryRecords` on `*`, only when an ADOT layer is set | X-Ray has no resource-level permissions for these actions. |
+| `modules/lambdas/main.tf`, `lib/lambdas.ts` | `bedrock-agentcore:ListGateways` on `*` (request interceptor) | The action has no resource-level permission. The Lambda lists Gateways to find its own by name; the other reads are scoped to `gateway/*` of this account and Region. |
 | `modules/runtime-v2/iam.tf` | `cloudwatch:PutMetricData` on `*` | No resource-level permissions. It is limited by the condition `cloudwatch:namespace = bedrock-agentcore`. |
 | `modules/security-foundation/kms.tf` | Key policy `kms:*` for the account root on `*` | This is the standard KMS root statement. Without it the key can become unmanageable. Use of the key is still granted per role through IAM. In a key policy, `*` means "this key". |
 | `modules/security-foundation/kms.tf` | Service statements on `*` (S3 Vectors indexing, CloudWatch Logs) | In a key policy `Resource` is the key itself. Each statement is narrowed by `aws:SourceAccount`, `aws:SourceArn`, or encryption-context conditions. |

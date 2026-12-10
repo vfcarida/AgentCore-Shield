@@ -55,6 +55,19 @@ uv run python infra/terraform/verify_parity.py  # from the repository root
 
 CI runs the root tests and then each module's tests (`.github/workflows/ci.yml`, job "Terraform validate"). The Cedar checks in these tests look at the rendered statement shape only; the Cedar parser check is `scripts/kiro-hooks/validate_controls.py --all`.
 
+## Lambda functions
+
+`modules/lambdas` creates the two Gateway interceptors (`request-pipeline` and `response-pii-scrubber`) with their DynamoDB tables, the SSM parameter with the tool fingerprints, encrypted log groups and least-privilege roles. Build the packages first, then turn it on:
+
+```bash
+uv run python scripts/build_lambdas.py --arch arm64   # writes dist/lambdas/
+terraform apply -var create_lambdas=true
+```
+
+`adot_layer_arn` adds the ADOT tracing layer; read [docs/ADOT_LAMBDA.md](../../docs/ADOT_LAMBDA.md) and measure the cold start first.
+
+**Next functions.** The MCP tool Lambda (`tools/mcp-lambdas`, six DynamoDB tables), the human-approval callback Lambda and state machine (`tools/step-functions`) and the registry publisher (`tools/registry-publisher`) are still deployed outside this stack; you pass their ARNs in (`mcp_lambda_targets`, `hitl_state_machine_arn`, `registry_publisher_lambda_arn`). Each needs its own data layer, so they are separate changes.
+
 Daily drift detection (real resources against the state) is described in [docs/DRIFT_DETECTION.md](../../docs/DRIFT_DETECTION.md). It stays skipped until you configure a state backend and an AWS role.
 
 `verify_parity.py` checks both stacks; `--stack terraform` checks this stack alone and `--stack cdk` checks `infra/cdk/`.

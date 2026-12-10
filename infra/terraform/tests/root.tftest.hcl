@@ -23,6 +23,15 @@ mock_provider "aws" {
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::111122223333:role/shield-role" }
   }
+  mock_resource "aws_lambda_function" {
+    defaults = { arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-fn" }
+  }
+  mock_resource "aws_dynamodb_table" {
+    defaults = { arn = "arn:aws:dynamodb:us-east-1:111122223333:table/shield-x" }
+  }
+  mock_resource "aws_ssm_parameter" {
+    defaults = { arn = "arn:aws:ssm:us-east-1:111122223333:parameter/shield/pins/mcp-tools" }
+  }
   mock_resource "aws_sns_topic" {
     defaults = { arn = "arn:aws:sns:us-east-1:111122223333:shield-alerts" }
   }
@@ -177,4 +186,33 @@ run "org_scp_when_enabled" {
     condition     = length(module.org_scps) == 1
     error_message = "enable_org_scps creates the SCP module."
   }
+}
+
+run "creates_the_interceptor_lambdas_with_adot_and_gives_their_arns_to_the_gateways" {
+  command = apply
+  variables {
+    create_lambdas                  = true
+    lambda_package_dir              = "./modules/lambdas/tests/fixtures/package"
+    adot_layer_arn                  = "arn:aws:lambda:us-east-1:901920570463:layer:aws-otel-python-arm64-ver-1-25-0:1"
+    request_interceptor_lambda_arn  = null
+    response_interceptor_lambda_arn = null
+  }
+  assert {
+    condition     = length(module.lambdas) == 1 && output.interceptor_lambdas.tracing.adot && output.interceptor_lambdas.names.request == "shield-request-pipeline"
+    error_message = "The interceptor Lambdas are created here, with ADOT."
+  }
+  assert {
+    condition     = module.gateway_policy.mcp_gateway_arn != null
+    error_message = "The Gateway is built from the function ARNs of the lambdas module."
+  }
+}
+
+run "needs_the_arns_when_the_lambdas_are_not_created_here" {
+  command = plan
+  variables {
+    create_lambdas                  = false
+    request_interceptor_lambda_arn  = null
+    response_interceptor_lambda_arn = null
+  }
+  expect_failures = [var.request_interceptor_lambda_arn, var.response_interceptor_lambda_arn]
 }

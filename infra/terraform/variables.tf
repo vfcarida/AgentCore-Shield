@@ -70,13 +70,23 @@ variable "existing_anomaly_monitor_arn" {
 # --- gateway-policy ------------------------------------------------------------------------
 
 variable "request_interceptor_lambda_arn" {
-  description = "ARN of the deployed interceptors/request-pipeline Lambda."
+  description = "ARN of the deployed interceptors/request-pipeline Lambda. Leave null when create_lambdas is true: the stack creates the function."
   type        = string
+  default     = null
+  validation {
+    condition     = (var.create_lambdas && var.request_interceptor_lambda_arn == null) || can(regex("^arn:aws[a-z-]*:lambda:[a-z0-9-]+:[0-9]{12}:function:[A-Za-z0-9_-]+(:[A-Za-z0-9_$-]+)?$", coalesce(var.request_interceptor_lambda_arn, "none")))
+    error_message = "Set create_lambdas = true and leave this null, or give the ARN of a deployed Lambda function."
+  }
 }
 
 variable "response_interceptor_lambda_arn" {
-  description = "ARN of the deployed interceptors/response-pii-scrubber Lambda."
+  description = "ARN of the deployed interceptors/response-pii-scrubber Lambda. Leave null when create_lambdas is true: the stack creates the function."
   type        = string
+  default     = null
+  validation {
+    condition     = (var.create_lambdas && var.response_interceptor_lambda_arn == null) || can(regex("^arn:aws[a-z-]*:lambda:[a-z0-9-]+:[0-9]{12}:function:[A-Za-z0-9_-]+(:[A-Za-z0-9_$-]+)?$", coalesce(var.response_interceptor_lambda_arn, "none")))
+    error_message = "Set create_lambdas = true and leave this null, or give the ARN of a deployed Lambda function."
+  }
 }
 
 variable "mcp_lambda_targets" {
@@ -198,4 +208,35 @@ variable "scp_target_ids" {
   description = "Root, OU, or account IDs for the SCP."
   type        = list(string)
   default     = []
+}
+
+# --- Lambda functions (modules/lambdas) ---------------------------------------------------------
+variable "create_lambdas" {
+  description = "Create the two Gateway interceptor Lambdas (scripts/build_lambdas.py builds the packages). When false, set request_interceptor_lambda_arn and response_interceptor_lambda_arn."
+  type        = bool
+  default     = false
+}
+
+variable "lambda_package_dir" {
+  description = "Directory written by scripts/build_lambdas.py. Null means dist/lambdas at the repository root."
+  type        = string
+  default     = null
+}
+
+variable "lambda_architecture" {
+  description = "Architecture of the Lambda functions. It must match the build (--arch) and the ADOT layer."
+  type        = string
+  default     = "arm64"
+}
+
+variable "adot_layer_arn" {
+  description = "ARN of the ADOT Lambda layer for Python (this Region and architecture). Null leaves tracing off. Measure the cold start first (docs/ADOT_LAMBDA.md)."
+  type        = string
+  default     = null
+}
+
+variable "adot_sampling_ratio" {
+  description = "Share of requests to trace when ADOT is on (0 to 1)."
+  type        = number
+  default     = 1
 }
