@@ -301,7 +301,7 @@ def sigv4_client(proxy):
 def verified_agent(proxy, signer):
     client = sigv4_client(proxy)
     verifier = JWSAgentCardVerifier({"card-key-1": signer.public_key})
-    return VerifiedA2AAgent(PUBLIC_URL, verifier=verifier, http_client=client), client
+    return VerifiedA2AAgent(PUBLIC_URL, verifier=verifier, http_client=client, trusted_hosts={runtime_host(TEST_REGION)}), client
 
 
 def test_verified_agent_fetches_a_signed_card_over_sigv4_and_caches_it():

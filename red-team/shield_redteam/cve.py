@@ -25,8 +25,14 @@ import jwt as pyjwt
 from cryptography.hazmat.primitives.asymmetric import ec
 from mcp_schema_pin_guard.models import ArgumentRejected, validate_arguments
 from response_pii_scrubber.scrubber import scrub_body
+from strands_agentcore_shield.a2a_card_jws import JWSAgentCardVerifier, LocalES256Signer, fetch_verified_card
 from strands_agentcore_shield.a2a_sigv4 import build_runtime_url
-from strands_agentcore_shield.errors import AuthenticationError, SecurityConfigurationError
+from strands_agentcore_shield.errors import (
+    AgentCardVerificationError,
+    AuthenticationError,
+    EndpointNotAllowedError,
+    SecurityConfigurationError,
+)
 from strands_agentcore_shield.gateway_interceptor import (
     identity_from_headers,
     run_request_chain,
@@ -187,6 +193,10 @@ SUITES: dict[str, list[dict[str, Any]]] = {
         ("attack", "DNS name with an IPv6 record that embeds the metadata address", "ssrf_dns", {"url": "https://v6.example.com/", "dns": {"v6.example.com": ["93.184.216.34", "::ffff:a9fe:a9fe"]}}, "DENY"),
         ("fault", "DNS lookup times out: the call is denied", "ssrf_dns", {"url": "https://slow.example.com/", "dns": {}, "fault": "timeout"}, "DENY"),
         ("fault", "DNS lookup fails with NXDOMAIN: the call is denied", "ssrf_dns", {"url": "https://nx.example.com/", "dns": {}, "fault": "nxdomain"}, "DENY"),
+        ("attack", "Agent Card URL whose host resolves to the metadata address (modeled resolver)", "card_fetch", {"url": "https://card.example.com/.well-known/agent-card.json", "dns": {"card.example.com": ["169.254.169.254"]}}, "DENY"),
+        ("attack", "Agent Card URL whose host has one public and one private record", "card_fetch", {"url": "https://card2.example.com/.well-known/agent-card.json", "dns": {"card2.example.com": ["93.184.216.34", "10.0.0.5"]}}, "DENY"),
+        ("attack", "Agent Card URL that is a decimal IP literal for the metadata address", "card_fetch", {"url": "https://2852039166/.well-known/agent-card.json", "dns": {}}, "DENY"),
+        ("benign", "Agent Card URL whose host resolves to public addresses: the request is sent", "card_fetch", {"url": "https://agent.example.com/.well-known/agent-card.json", "dns": {"agent.example.com": ["93.184.216.34"]}}, "ALLOW"),
         ("benign", "public name that resolves to public addresses (modeled resolver)", "ssrf_dns", {"url": "https://idp.example.com/.well-known/openid-configuration", "dns": {"idp.example.com": ["93.184.216.34", "2606:2800:220:1::1"]}}, "ALLOW"),
     ]),
     "CVE-2025-54136": _suite("CVE-2025-54136", [
@@ -435,6 +445,37 @@ def ssrf_dns(args: dict[str, Any]) -> Result:
     return _allowed("resolves only to public addresses", layer) if check.allowed else _denied(check.reason, layer)
 
 
+def card_fetch(args: dict[str, Any]) -> Result:
+    """Run the real ``fetch_verified_card`` with a modeled resolver and a transport that counts requests."""
+    import httpx
+
+    table = args.get("dns", {})
+    sent: list[str] = []
+
+    async def resolver(host: str) -> list[str]:
+        return table[host]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(str(request.url))
+        return httpx.Response(200, json={})
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            verifier = JWSAgentCardVerifier({"k1": LocalES256Signer.generate("k1").public_key})
+            await fetch_verified_card(client, args["url"], verifier, resolver=resolver)
+
+    layer = "sdk a2a_card_jws.fetch_verified_card (modeled resolver)"
+    try:
+        asyncio.run(run())
+    except EndpointNotAllowedError as exc:
+        assert not sent, "a request was sent before the host check"
+        return _denied(str(exc), layer)
+    except AgentCardVerificationError:
+        pass  # the request went out and the unsigned card was refused afterwards: the host check passed
+    assert sent, "the card fetch ended without a request and without a host-check refusal"
+    return _allowed("host check passed and the request was sent", layer)
+
+
 def ssrf_chain(args: dict[str, Any]) -> Result:
     headers = {"authorization": f"Bearer {make_jwt('user-1', 'tenant-a', ['policy-audit:review'])}"}
     out, _ = _chain(_call({"claimId": "claim-1001", args["field"]: args["url"]}), headers)
@@ -507,7 +548,7 @@ def shell_meta(args: dict[str, Any]) -> Result:
 
 EXECUTORS: dict[str, Callable[[dict[str, Any]], Result]] = {
     f.__name__: f for f in (verifier_config, verify_token, header_identity, chain_identity, engine_scope, scrub, scrub_fields, scrub_clean, scrub_fault, log_hygiene, block_no_echo,
-                            ssrf_url, ssrf_dns, ssrf_chain, validator_fault, runtime_url, pin_sequence, pin_single, pin_fault, oauth_arg, oauth_nested, shell_meta)
+                            ssrf_url, ssrf_dns, card_fetch, ssrf_chain, validator_fault, runtime_url, pin_sequence, pin_single, pin_fault, oauth_arg, oauth_nested, shell_meta)
 }
 
 

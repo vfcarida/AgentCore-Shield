@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import base64
 import json
-from collections.abc import Mapping, MutableMapping
+from collections.abc import Collection, Mapping, MutableMapping
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 import httpx
 from cryptography.exceptions import InvalidSignature
@@ -18,8 +19,9 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature, encode_dss_signature
 
-from .errors import AgentCardVerificationError, CanonicalizationError
+from .errors import AgentCardVerificationError, CanonicalizationError, EndpointNotAllowedError
 from .jcs import canonicalize
+from .safe_input import Resolver, UnsafeInputError, resolve_and_check, validate_safe_url
 
 SIGNATURES_FIELD = "signatures"
 ALG = "ES256"
@@ -236,12 +238,38 @@ class JWSAgentCardVerifier:
 
 
 async def fetch_verified_card(
-    client: httpx.AsyncClient, url: str, verifier: JWSAgentCardVerifier
+    client: httpx.AsyncClient,
+    url: str,
+    verifier: JWSAgentCardVerifier,
+    *,
+    trusted_hosts: Collection[str] = (),
+    resolver: Resolver | None = None,
 ) -> dict[str, Any]:
     """Fetch an Agent Card and verify it. Returns the card only if verification succeeds.
 
     Use this before any A2A RPC, so a tampered card never reaches dispatch.
+
+    The URL can come from a registry record or another party, so it is checked before the request:
+    it must be a safe https URL, and unless its host is in ``trusted_hosts`` the host is resolved
+    and refused if any of its addresses is internal (``resolve_and_check``; DNS errors and timeouts
+    refuse too). ``trusted_hosts`` are hosts you configured, such as the AgentCore Runtime host; they
+    skip the lookup, because a Runtime reached through PrivateLink legitimately resolves to a private
+    address. Limit: the request connects by name after the check, so a DNS answer that changes in
+    between (rebinding) is not caught here; filter egress at the network layer as well.
+
+    Raises:
+        EndpointNotAllowedError: If the URL or its host is not allowed.
+        AgentCardVerificationError: If the card does not verify.
     """
+    try:
+        validate_safe_url(url)
+        host = (urlsplit(url).hostname or "").lower()
+        if host not in {h.lower() for h in trusted_hosts}:
+            check = await resolve_and_check(url, resolver=resolver)
+            if not check.allowed:
+                raise EndpointNotAllowedError(f"agent card host is not allowed ({check.reason})")
+    except (UnsafeInputError, ValueError):
+        raise EndpointNotAllowedError("agent card URL is not a safe https URL") from None
     response = await client.get(url, follow_redirects=False)
     response.raise_for_status()
     return verifier.verify_bytes(response.content)

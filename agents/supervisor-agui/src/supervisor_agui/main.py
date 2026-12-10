@@ -44,7 +44,7 @@ def build_deps(cfg: SupervisorConfig, ssm_client: Any) -> SupervisorDeps:
     card_verifier = JWSAgentCardVerifier(cfg.card_trusted_keys)
     urls = {key: build_runtime_url(arn, cfg.region) for key, arn in cfg.runtime_arns.items()}
     blue_agents = {
-        key: VerifiedA2AAgent(url, verifier=card_verifier, http_client=http, name=key) for key, url in urls.items()
+        key: VerifiedA2AAgent(url, verifier=card_verifier, http_client=http, name=key, trusted_hosts={runtime_host(cfg.region)}) for key, url in urls.items()
     }
     red_agents = {
         key: A2AAgent(url, name=key, client_config=ClientConfig(httpx_client=http)) for key, url in urls.items()

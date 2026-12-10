@@ -15,7 +15,7 @@ from strands_agentcore_shield.a2a_card_jws import (
     fetch_verified_card,
     raw_to_der,
 )
-from strands_agentcore_shield.errors import AgentCardVerificationError, CanonicalizationError
+from strands_agentcore_shield.errors import AgentCardVerificationError, CanonicalizationError, EndpointNotAllowedError
 from strands_agentcore_shield.jcs import canonicalize
 
 CARD = {
@@ -153,6 +153,17 @@ def test_kms_signer_converts_der_and_verifies(signer, verifier):
     assert len(raw_to_der.__code__.co_consts) >= 0  # helper is importable
 
 
+async def public_resolver(host: str) -> list[str]:
+    return ["93.184.216.34"]
+
+
+def table_resolver(table: dict[str, list[str]]):
+    async def resolve(host: str) -> list[str]:
+        return table[host]
+
+    return resolve
+
+
 def test_fetch_verified_card_blocks_tampered_card(signer, verifier):
     signed = JWSAgentCardSigner(signer).sign(CARD)
     tampered = copy.deepcopy(signed)
@@ -163,8 +174,82 @@ def test_fetch_verified_card_blocks_tampered_card(signer, verifier):
 
     async def run() -> None:
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            assert await fetch_verified_card(client, "https://a.example/good", verifier) == signed
+            assert await fetch_verified_card(client, "https://a.example/good", verifier, resolver=public_resolver) == signed
             with pytest.raises(AgentCardVerificationError):
-                await fetch_verified_card(client, "https://a.example/bad", verifier)
+                await fetch_verified_card(client, "https://a.example/bad", verifier, resolver=public_resolver)
+
+    asyncio.run(run())
+
+
+def _fetch(signer, verifier, url, *, resolver, trusted_hosts=()):
+    signed = JWSAgentCardSigner(signer).sign(CARD)
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, json=signed)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await fetch_verified_card(client, url, verifier, resolver=resolver, trusted_hosts=trusted_hosts)
+
+    return asyncio.run(run()), seen
+
+
+@pytest.mark.parametrize("answer", [["169.254.169.254"], ["10.0.0.5"], ["127.0.0.1"], ["93.184.216.34", "169.254.169.254"], ["::1"], ["::ffff:169.254.169.254"]])
+def test_a_card_host_that_resolves_to_an_internal_address_is_refused_before_any_request(signer, verifier, answer):
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, json={})
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            with pytest.raises(EndpointNotAllowedError):
+                await fetch_verified_card(client, "https://rebind.example/card", verifier, resolver=table_resolver({"rebind.example": answer}))
+
+    asyncio.run(run())
+    assert seen == []  # the request was never sent
+
+
+def test_a_dns_failure_refuses_the_card_host(signer, verifier):
+    async def broken(host: str) -> list[str]:
+        raise OSError("servfail")
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))) as client:
+            with pytest.raises(EndpointNotAllowedError):
+                await fetch_verified_card(client, "https://down.example/card", verifier, resolver=broken)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("url", ["http://a.example/card", "https://169.254.169.254/card", "https://2852039166/card", "https://user:pw@a.example/card", "not a url", "https://instance-data/card"])
+def test_an_unsafe_card_url_is_refused_without_a_lookup(signer, verifier, url):
+    async def must_not_run(host: str) -> list[str]:
+        raise AssertionError("no lookup is expected")
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))) as client:
+            with pytest.raises(EndpointNotAllowedError):
+                await fetch_verified_card(client, url, verifier, resolver=must_not_run)
+
+    asyncio.run(run())
+
+
+def test_a_trusted_host_skips_the_lookup_so_a_private_link_runtime_still_works(signer, verifier):
+    async def must_not_run(host: str) -> list[str]:
+        raise AssertionError("a trusted host is not resolved")
+
+    card, seen = _fetch(signer, verifier, "https://bedrock-agentcore.us-east-1.amazonaws.com/card", resolver=must_not_run, trusted_hosts={"Bedrock-AgentCore.us-east-1.amazonaws.com"})
+    assert card["name"] == "policy-auditor" and len(seen) == 1
+
+
+def test_a_trusted_host_is_still_checked_for_a_safe_url(signer, verifier):
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))) as client:
+            with pytest.raises(EndpointNotAllowedError):
+                await fetch_verified_card(client, "http://bedrock-agentcore.us-east-1.amazonaws.com/card", verifier, trusted_hosts={"bedrock-agentcore.us-east-1.amazonaws.com"})
 
     asyncio.run(run())
