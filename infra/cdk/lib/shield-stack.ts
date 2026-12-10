@@ -1,12 +1,13 @@
 // AgentCore Shield on CDK. One stack, one construct per Terraform module, so the deployed result matches
 // infra/terraform (steering 10-iac-parity-cdk-tf). Controls come only from control-library/.
 import { resolve } from "node:path";
-import { Stack, type StackProps, Tags } from "aws-cdk-lib";
+import { Lazy, Stack, type StackProps, Tags } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import type { ShieldConfig } from "./config.js";
 import { ControlLibrary } from "./control-renderer.js";
 import { GatewayPolicy } from "./gateway-policy.js";
 import { GuardrailsAr } from "./guardrails-ar.js";
+import { MemoryS3Vectors } from "./memory-s3vectors.js";
 import { OrgScps } from "./org-scps.js";
 import { SecurityFoundation } from "./security-foundation.js";
 
@@ -23,6 +24,7 @@ export class ShieldStack extends Stack {
   readonly securityFoundation: SecurityFoundation;
   readonly guardrailsAr: GuardrailsAr;
   readonly gatewayPolicy: GatewayPolicy;
+  readonly memoryS3Vectors: MemoryS3Vectors;
   readonly orgScps?: OrgScps;
 
   constructor(scope: Construct, id: string, props: ShieldStackProps) {
@@ -50,6 +52,22 @@ export class ShieldStack extends Stack {
       createAutomatedReasoningPolicy: config.createAutomatedReasoningPolicy,
     });
 
+    // The Memory resource policy names the HTTP Gateway, and the HTTP Gateway role names the Memory. Both are
+    // resolved at synth time, so there is no cycle: the policy is a separate resource.
+    const httpGatewayArn = Lazy.string({ produce: () => this.gatewayPolicy.httpGateway?.attrGatewayArn ?? "" });
+    const httpGatewayRoleArn = Lazy.string({ produce: () => this.gatewayPolicy.httpGatewayRole?.attrArn ?? "" });
+    this.memoryS3Vectors = new MemoryS3Vectors(this, "MemoryS3Vectors", {
+      namePrefix: config.namePrefix,
+      controls: this.controls,
+      kmsKeyArn: this.securityFoundation.dataKey.attrArn,
+      attachGatewayOnlyPolicy: config.createHttpGateway,
+      memoryGatewayArn: config.createHttpGateway ? httpGatewayArn : undefined,
+      memoryGatewayRoleArn: config.createHttpGateway ? httpGatewayRoleArn : undefined,
+      vectorBucketName: config.vectorBucketName,
+      vectorWriterRoleArns: config.vectorWriterRoleArns,
+      vectorReaderRoleArns: config.vectorReaderRoleArns,
+    });
+
     this.gatewayPolicy = new GatewayPolicy(this, "GatewayPolicy", {
       namePrefix: config.namePrefix,
       controls: this.controls,
@@ -61,6 +79,7 @@ export class ShieldStack extends Stack {
       mcpLambdaTargets: config.mcpLambdaTargets,
       hitlStateMachineArn: config.hitlStateMachineArn === "" ? undefined : config.hitlStateMachineArn,
       createHttpGateway: config.createHttpGateway,
+      memoryArn: this.memoryS3Vectors.memory.attrMemoryArn,
     });
 
     if (config.approvedMcpServicePrincipal !== "") {

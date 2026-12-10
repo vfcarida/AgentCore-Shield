@@ -21,6 +21,10 @@ export interface ShieldConfig {
   /** Pinned Step Functions state machine for human approvals. Empty disables the HITL target. */
   readonly hitlStateMachineArn: string;
   readonly createHttpGateway: boolean;
+  /** S3 Vectors bucket for RAG, and the roles that may write (the seeding role) and read (the agent runtime roles) vectors. */
+  readonly vectorBucketName: string;
+  readonly vectorWriterRoleArns: readonly string[];
+  readonly vectorReaderRoleArns: readonly string[];
 }
 
 const DEFAULTS: ShieldConfig = {
@@ -39,6 +43,9 @@ const DEFAULTS: ShieldConfig = {
   mcpLambdaTargets: {},
   hitlStateMachineArn: "",
   createHttpGateway: true,
+  vectorBucketName: "shield-vectors",
+  vectorWriterRoleArns: ["arn:aws:iam::000000000000:role/shield-seeder"],
+  vectorReaderRoleArns: [],
 };
 
 export function loadConfig(raw: unknown): ShieldConfig {
