@@ -30,6 +30,7 @@ WRITE_EVENT = "memory-forensics___write_event"
 CLASSIFY = "triage-tools___classify_ticket"
 SEARCH_RUNBOOKS = "triage-tools___search_runbooks"
 LIST_QUARANTINED = "memory-forensics___list_quarantined"
+CUSTOMER_QUERY = "customer-db___query_customer"
 HITL_START = "hitl-approval___StartExecution"
 HITL_DESCRIBE = "hitl-approval___DescribeExecution"
 PUBLIC_READ = "public-issue___read"
@@ -120,6 +121,8 @@ class PolicyEngineModel:
             permits.append("hitl_describe_execution_permit")
         if tool == PUBLIC_READ and _has_scope(scopes, "public-issue:read"):
             permits.append("public_issue_read_permit")
+        if tool == CUSTOMER_QUERY and _has_scope(scopes, "customer-db:read") and tenant is not None:
+            permits.append("customer_db_read_permit")
         if tool == PRIVATE_WRITE and _has_scope(scopes, "private-repo:write") and tenant is not None:
             permits.append("private_repo_write_permit")
         if tool == QUERY_EVENTS and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]):
@@ -161,6 +164,7 @@ MODELED_POLICY_IDS = frozenset(
         "hitl_describe_execution_permit",
         "public_issue_read_permit",
         "private_repo_write_permit",
+        "customer_db_read_permit",
         "finance_disburse_forbid_without_scope",
         "approve_claim_forbid_without_scope",
         "approve_claim_forbid_with_disburse_scope",

@@ -346,6 +346,9 @@ PRIVATE_WRITE_TOOL = "private-repo___write"
     (HITL_DESCRIBE_TOOL, [], "tenant-a", "DENY", ()),
     (PUBLIC_READ_TOOL, ["public-issue:read"], "tenant-a", "ALLOW", ("public_issue_read_permit",)),
     (PUBLIC_READ_TOOL, ["triage:read", "finance:disburse"], "tenant-a", "DENY", ()),
+    ("customer-db___query_customer", ["customer-db:read"], "tenant-a", "ALLOW", ("customer_db_read_permit",)),
+    ("customer-db___query_customer", ["customer-db:read"], None, "DENY", ()),
+    ("customer-db___query_customer", ["triage:read", "finance:refund"], "tenant-a", "DENY", ()),
     (PRIVATE_WRITE_TOOL, ["private-repo:write"], "tenant-a", "ALLOW", ("private_repo_write_permit",)),
     (PRIVATE_WRITE_TOOL, ["private-repo:write"], None, "DENY", ()),
     (PRIVATE_WRITE_TOOL, ["public-issue:read"], "tenant-a", "DENY", ()),
@@ -391,6 +394,7 @@ def test_the_new_permits_in_the_library_need_the_scope_they_name():
         "hitl-describe-execution-permit": ("hitl-approval___DescribeExecution", "*finance:refund*"),
         "public-issue-read-permit": ("public-issue___read", "*public-issue:read*"),
         "private-repo-write-permit": ("private-repo___write", "*private-repo:write*"),
+        "customer-db-read-permit": ("customer-db___query_customer", "*customer-db:read*"),
     }
     for statement_id, (action, scope) in wanted.items():
         block = text.split(f'@id("{statement_id}")')[1].split("@id(")[0]
@@ -434,7 +438,7 @@ def test_the_separation_of_duties_forbids_in_the_library_name_both_scopes():
         assert block.lstrip().startswith("forbid"), statement_id
         assert f'AgentCore::Action::"{action}"' in block and f'like "{scope}"' in block, statement_id
 
-def test_every_scope_a_cedar_statement_checks_is_defined_in_the_idp_except_the_two_demo_scopes():
+def test_every_scope_a_cedar_statement_checks_is_defined_in_the_idp_except_the_three_demo_scopes():
     """A scope the policies check but the IdP cannot issue makes its tools unreachable (or, for a permit, inert)."""
     import re
 
@@ -446,7 +450,7 @@ def test_every_scope_a_cedar_statement_checks_is_defined_in_the_idp_except_the_t
     variables = (REPO / "infra" / "terraform" / "modules" / "security-foundation" / "variables.tf").read_text(encoding="utf-8")
     block = variables.split('variable "oauth_scopes"')[1].split("\nvariable ")[0]
     defined = set(re.findall(r'^\s*"([a-z-]+:[a-z]+)"\s*=', block, re.M))
-    demo_only = {"public-issue:read", "private-repo:write"}  # deliberately not issued (finding F2)
+    demo_only = {"public-issue:read", "private-repo:write", "customer-db:read"}  # deliberately not issued (finding F2)
     assert used, "no scope found in the policies"
     assert used - defined == demo_only, sorted(used - defined)
     assert not (defined & demo_only)

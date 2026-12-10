@@ -138,7 +138,7 @@ run "wires_all_modules" {
   command = apply
 
   assert {
-    condition     = length(output.policy_names["definition.cedar"]) == 18 && length(output.policy_names["definition.policy"]) == 5
+    condition     = length(output.policy_names["definition.cedar"]) == 19 && length(output.policy_names["definition.policy"]) == 5
     error_message = "All 12 control-library statements are loaded (7 Cedar, 5 Guardrails/Dogwood)."
   }
   assert {

@@ -103,7 +103,7 @@ when {
 // looks for a recorded `public-issue___read` response, and a call is recorded only if a permit allowed it.
 // With no permit for the read, the forbid could never match. These two permits use scopes that the
 // IdP does not issue yet (public-issue:read, private-repo:write), so they change nothing until someone
-// grants those scopes on purpose. Both are demo targets with synthetic data.
+// grants those scopes on purpose. All three are demo targets with synthetic data.
 @id("public-issue-read-permit")
 permit (
   principal is AgentCore::OAuthUser,
@@ -113,6 +113,19 @@ permit (
 when {
   principal.hasTag("scope") &&
   principal.getTag("scope") like "*public-issue:read*"
+};
+// The third demo target of the exfiltration scenario: private customer data. The tool Lambda also checks the
+// tenant, so a customer of another tenant is a 404. Like the two permits around it, its scope is not issued yet.
+@id("customer-db-read-permit")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"customer-db___query_customer",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*customer-db:read*" &&
+  principal.hasTag("tenant_id")
 };
 @id("private-repo-write-permit")
 permit (

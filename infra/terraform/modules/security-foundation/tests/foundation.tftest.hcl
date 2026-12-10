@@ -93,8 +93,8 @@ run "the_resource_server_defines_every_role_scope_the_policies_check" {
     error_message = "The role scopes that the Cedar permits match on must exist in the resource server."
   }
   assert {
-    condition     = !contains(keys(var.oauth_scopes), "public-issue:read") && !contains(keys(var.oauth_scopes), "private-repo:write")
-    error_message = "The two demo scopes (finding F2) are not issued until someone grants them on purpose."
+    condition     = !contains(keys(var.oauth_scopes), "public-issue:read") && !contains(keys(var.oauth_scopes), "private-repo:write") && !contains(keys(var.oauth_scopes), "customer-db:read")
+    error_message = "The three demo scopes (finding F2) are not issued until someone grants them on purpose."
   }
 }
 run "user_pool_password_policy_and_mfa" {
