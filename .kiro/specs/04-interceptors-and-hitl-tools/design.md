@@ -107,7 +107,7 @@ agent -> finance-tools___process_refund {..., hitlApprovalToken}
 ## Limits and open points
 
 - `failurePolicy: BLOCK` does not exist as a Gateway setting; fail-closed is in code (see the table).
-- The action-executor agent (spec 02) calls `hitl-approval___request_approval` and `hitl-approval___check_approval`, which do not exist. With the connector, the tools are `hitl-approval___StartExecution` and `hitl-approval___DescribeExecution`, and the token is in the execution output. The agent must be updated.
+- The action-executor agent (spec 02) calls `hitl-approval___request_approval` and `hitl-approval___check_approval`, which do not exist. With the connector, the tools are `hitl-approval___StartExecution` and `hitl-approval___DescribeExecution`, and the token is in the execution output. The agent now calls the connector names (done).
 - `DescribeExecution` is not pinned by the connector. Scope the Gateway service role to executions of this state machine.
 - Cedar `permit` statements are still missing for several tools (spec 02 task 14), and the Cedar `amountUsd < 250` compares whole numbers.
 - The Lambda target response envelope, `_meta.kiroDistribution`, and the A2A 1.0 card shape need checking against live services.

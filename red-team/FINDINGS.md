@@ -40,5 +40,5 @@ F8 was fixed in its own change. The others have not been applied.
 ## Open items from earlier specs
 
 - The memory guard checks the HTTP payload shape the Gateway sends; confirm it against a live Gateway.
-- The action executor calls `hitl-approval___request_approval` and `hitl-approval___check_approval`, but the Gateway connector exposes only `StartExecution` and `DescribeExecution`, which take a Step Functions `input` string and return an execution description. The tool names, the arguments and the `approvalToken` field that the agent reads from the reply have to be reconciled with `tools/step-functions` before a large refund can run end to end. The new permits cover the connector names, not the old ones.
+- **Done:** the action executor now calls the connector actions `hitl-approval___StartExecution` and `hitl-approval___DescribeExecution`. The approval request id is the execution ARN, the token comes from the execution output, and `disburse_payment` passes the token from 250 USD, as the tool Lambda requires. Not run against a live Gateway or state machine.
 - `.kiroignore` (spec 01) is blocked by a workspace permission rule.

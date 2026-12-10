@@ -294,3 +294,16 @@ def test_hints_give_the_same_result_as_running_every_regex():
 def test_hints_never_change_the_output_on_mixed_text(parts: list[str]):
     text = " ".join(parts)
     assert scrub_one(text)[0] == scrub_without_hints(text)
+
+
+def test_an_approval_token_in_a_describe_execution_reply_is_not_redacted():
+    """The action executor reads ``approvalToken`` from the DescribeExecution output. Real tokens are 43-character urlsafe strings (secrets.token_urlsafe(32))."""
+    import json
+
+    token = "kJ3xv9Qe7TqWm2Zr0LpYb5NcHs1UdAaGfXo4IiVtE8w"
+    output = json.dumps({"status": "APPROVED", "approvalRequestId": "5a9e0c1e-0000-4000-8000-000000000001", "approvalToken": token})
+    reply = {"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": json.dumps({
+        "executionArn": "arn:aws:states:us-east-1:111122223333:execution:shield-hitl:5a9e0c1e-0000-4000-8000-000000000001",
+        "status": "SUCCEEDED", "output": output})}]}}
+    scrubbed, _report = scrub_body(reply)
+    assert token in json.dumps(scrubbed)

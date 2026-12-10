@@ -93,7 +93,7 @@ The four tools (`ask_triage`, `ask_policy_auditor`, `ask_memory_forensics`, `ask
 | triage | `triage:read` | `triage-tools___search_runbooks` |
 | policy-auditor | `policy-audit:review` | `policy-auditor___approve_claim` |
 | memory-forensics | `memory-forensics:read` | `memory-forensics___query_events`, `___write_event`, `___list_quarantined` |
-| action-executor | `finance:refund`, `finance:disburse` | `finance-tools___process_refund`, `finance-tools___disburse_payment`, `hitl-approval___request_approval`, `hitl-approval___check_approval` |
+| action-executor | `finance:refund`, `finance:disburse` | `finance-tools___process_refund`, `finance-tools___disburse_payment`, `hitl-approval___StartExecution`, `hitl-approval___DescribeExecution` |
 
 ## Specialists
 
@@ -101,7 +101,7 @@ Each Specialist module: `config.py` (SSM keys), `tools.py` (async Strands tools 
 
 - **Card signing:** KMS key from SSM (`card_kms_key_id`, `card_kid`). No local key path exists in production code.
 - **Policy auditor:** `check_claim_compliance` calls `ApplyGuardrail` (`source=OUTPUT`). Compliant only if there is at least one finding and all findings are `valid`. It records the claim ID in the request state. `approve_claim` requires that record.
-- **Action executor:** `request_approval` and `check_approval` call the HITL Gateway tools. `check_approval` stores the approval token in the request state when the status is `APPROVED`. `process_refund` takes an `approval_request_id`, looks the token up, and sends it as `hitlApprovalToken`. A refund of 250 USD or more without a token is refused locally. The Cedar policy (`01-refund-abac.cedar`) still enforces the rule at the Gateway.
+- **Action executor:** `request_approval` calls the connector action `hitl-approval___StartExecution` (workflow input `subjectId`, `amountUsd`, `reason`; the request interceptor adds `tenantId` and `requesterSub`) and returns the execution ARN as the approval request id. `check_approval` calls `hitl-approval___DescribeExecution`, and when the execution succeeded with status `APPROVED` it stores the token from the execution output in the request state. `disburse_payment` takes an `approval_request_id` too, from 250 USD. `process_refund` takes an `approval_request_id`, looks the token up, and sends it as `hitlApprovalToken`. A refund of 250 USD or more without a token is refused locally. The Cedar policy (`01-refund-abac.cedar`) still enforces the rule at the Gateway.
 - **Memory forensics:** a static test forbids `create_event` and a direct `bedrock-agentcore` client in this package.
 
 ## Docker
