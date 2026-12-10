@@ -5,6 +5,7 @@ import { Stack, type StackProps, Tags } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import type { ShieldConfig } from "./config.js";
 import { ControlLibrary } from "./control-renderer.js";
+import { GatewayPolicy } from "./gateway-policy.js";
 import { GuardrailsAr } from "./guardrails-ar.js";
 import { OrgScps } from "./org-scps.js";
 import { SecurityFoundation } from "./security-foundation.js";
@@ -21,6 +22,7 @@ export class ShieldStack extends Stack {
   readonly controls: ControlLibrary;
   readonly securityFoundation: SecurityFoundation;
   readonly guardrailsAr: GuardrailsAr;
+  readonly gatewayPolicy: GatewayPolicy;
   readonly orgScps?: OrgScps;
 
   constructor(scope: Construct, id: string, props: ShieldStackProps) {
@@ -46,6 +48,19 @@ export class ShieldStack extends Stack {
       controls: this.controls,
       kmsKeyArn: this.securityFoundation.dataKey.attrArn,
       createAutomatedReasoningPolicy: config.createAutomatedReasoningPolicy,
+    });
+
+    this.gatewayPolicy = new GatewayPolicy(this, "GatewayPolicy", {
+      namePrefix: config.namePrefix,
+      controls: this.controls,
+      kmsKeyArn: this.securityFoundation.dataKey.attrArn,
+      jwtDiscoveryUrl: this.securityFoundation.discoveryUrl,
+      jwtAllowedClients: [this.securityFoundation.webClient.ref],
+      requestInterceptorLambdaArn: config.requestInterceptorLambdaArn,
+      responseInterceptorLambdaArn: config.responseInterceptorLambdaArn,
+      mcpLambdaTargets: config.mcpLambdaTargets,
+      hitlStateMachineArn: config.hitlStateMachineArn === "" ? undefined : config.hitlStateMachineArn,
+      createHttpGateway: config.createHttpGateway,
     });
 
     if (config.approvedMcpServicePrincipal !== "") {

@@ -13,6 +13,14 @@ export interface ShieldConfig {
   readonly approvedMcpServicePrincipal: string;
   readonly orgTargetIds: readonly string[];
   readonly createAutomatedReasoningPolicy: boolean;
+  /** Interceptor Lambdas. Packaging them is not part of this stack (same as the Terraform stack). */
+  readonly requestInterceptorLambdaArn: string;
+  readonly responseInterceptorLambdaArn: string;
+  /** MCP Lambda tool targets: name to Lambda ARN and the tool schema file. Empty by default. */
+  readonly mcpLambdaTargets: Readonly<Record<string, { lambdaArn: string; toolSchemaFile: string; description?: string }>>;
+  /** Pinned Step Functions state machine for human approvals. Empty disables the HITL target. */
+  readonly hitlStateMachineArn: string;
+  readonly createHttpGateway: boolean;
 }
 
 const DEFAULTS: ShieldConfig = {
@@ -26,6 +34,11 @@ const DEFAULTS: ShieldConfig = {
   approvedMcpServicePrincipal: "",
   orgTargetIds: [],
   createAutomatedReasoningPolicy: true,
+  requestInterceptorLambdaArn: "arn:aws:lambda:us-east-1:000000000000:function:shield-request-pipeline",
+  responseInterceptorLambdaArn: "arn:aws:lambda:us-east-1:000000000000:function:shield-response-pii-scrubber",
+  mcpLambdaTargets: {},
+  hitlStateMachineArn: "",
+  createHttpGateway: true,
 };
 
 export function loadConfig(raw: unknown): ShieldConfig {

@@ -51,6 +51,10 @@ export class SecurityFoundation extends Construct {
   readonly webClient: cognito.CfnUserPoolClient;
   readonly alertsTopic: sns.CfnTopic;
   readonly oauthScopes: Readonly<Record<string, string>>;
+  /** JWT issuer of the user pool. */
+  readonly issuer: string;
+  /** OIDC discovery URL for the AgentCore JWT authorizers. */
+  readonly discoveryUrl: string;
 
   constructor(scope: Construct, id: string, props: SecurityFoundationProps) {
     super(scope, id);
@@ -154,6 +158,8 @@ export class SecurityFoundation extends Construct {
       adminCreateUserConfig: { allowAdminCreateUserOnly: true },
       accountRecoverySetting: { recoveryMechanisms: [{ name: "verified_email", priority: 1 }] },
     });
+    this.issuer = `https://cognito-idp.${region}.amazonaws.com/${this.userPool.ref}`;
+    this.discoveryUrl = `${this.issuer}/.well-known/openid-configuration`;
     new cognito.CfnUserPoolDomain(this, "UserPoolDomain", { domain: props.cognitoDomainPrefix, userPoolId: this.userPool.ref });
     const resourceServer = new cognito.CfnUserPoolResourceServer(this, "ResourceServer", {
       identifier: resourceServerId,

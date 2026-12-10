@@ -1,0 +1,310 @@
+// The policy engine, the Gateways, their roles, the tool targets and the control-library policies. Mirrors
+// infra/terraform/modules/gateway-policy.
+//
+// - Gateways are segregated by protocol: the MCP Gateway carries MCP Lambda tools and the Step Functions
+//   connector; the HTTP Gateway carries AgentCore Runtime targets. The service refuses HTTP targets on an MCP Gateway.
+// - Both Gateways use the same policy engine in ENFORCE mode. A Gateway that the policies do not name is
+//   denied by default (fail closed). Policies are created after the Gateway they name.
+// - Policy artifacts become one AgentCore policy per statement; the @id names the policy.
+import { readFileSync } from "node:fs";
+import { Aws, Stack, aws_bedrockagentcore as agentcore, aws_iam as iam, aws_kms as kms, aws_s3 as s3, aws_s3_deployment as s3deploy } from "aws-cdk-lib";
+import { Construct } from "constructs";
+import { type ControlLibrary, type Statement, assertUniqueNames } from "./control-renderer.js";
+
+const LAMBDA_ARN = /^arn:aws[a-z-]*:lambda:[a-z0-9-]+:[0-9]{12}:function:[A-Za-z0-9_-]+(:[A-Za-z0-9_$-]+)?$/;
+const STATE_MACHINE_ARN = /^arn:aws[a-z-]*:states:[a-z0-9-]+:[0-9]{12}:stateMachine:[A-Za-z0-9_-]+$/;
+const RUNTIME_ARN = /^arn:aws[a-z-]*:bedrock-agentcore:[a-z0-9-]+:[0-9]{12}:runtime\/[A-Za-z0-9_-]+$/;
+const TARGET_NAME = /^([0-9a-zA-Z][-]?){1,100}$/;
+
+export interface McpLambdaTarget {
+  readonly lambdaArn: string;
+  /** Path of the tool schema JSON uploaded to the schema bucket. */
+  readonly toolSchemaFile: string;
+  readonly description?: string;
+}
+
+export interface RuntimeTarget {
+  readonly runtimeArn: string;
+  readonly qualifier?: string;
+  readonly description?: string;
+}
+
+export interface GatewayPolicyProps {
+  readonly namePrefix: string;
+  readonly controls: ControlLibrary;
+  readonly policyArtifactIds?: readonly string[];
+  readonly kmsKeyArn: string;
+  readonly jwtDiscoveryUrl: string;
+  readonly jwtAllowedClients: readonly string[];
+  readonly mcpSupportedVersions?: readonly string[];
+  readonly sessionTimeoutSeconds?: number;
+  readonly requestInterceptorLambdaArn: string;
+  readonly responseInterceptorLambdaArn: string;
+  readonly mcpLambdaTargets?: Readonly<Record<string, McpLambdaTarget>>;
+  readonly hitlStateMachineArn?: string;
+  readonly createHttpGateway?: boolean;
+  readonly runtimeTargets?: Readonly<Record<string, RuntimeTarget>>;
+  readonly memoryArn?: string;
+}
+
+export const DEFAULT_POLICY_ARTIFACTS = ["refund-abac", "tenant-and-scope-isolation", "mcp-io-guardrails", "disburse-only-approved"] as const;
+
+export class GatewayPolicy extends Construct {
+  readonly policyEngine: agentcore.CfnPolicyEngine;
+  readonly mcpGateway: agentcore.CfnGateway;
+  readonly httpGateway?: agentcore.CfnGateway;
+  readonly mcpGatewayRole: iam.CfnRole;
+  readonly httpGatewayRole?: iam.CfnRole;
+  readonly toolSchemaBucket: s3.Bucket;
+  /** Policy name (the @id with underscores) to the policy resource. */
+  readonly policies: ReadonlyMap<string, agentcore.CfnPolicy>;
+  readonly statementNames: readonly string[];
+
+  constructor(scope: Construct, id: string, props: GatewayPolicyProps) {
+    super(scope, id);
+    const stack = Stack.of(this);
+    const { account, region, partition } = stack;
+    const prefix = props.namePrefix;
+    const sessionTimeout = props.sessionTimeoutSeconds ?? 28800;
+    const targets = props.mcpLambdaTargets ?? {};
+    const runtimeTargets = props.runtimeTargets ?? {};
+    const createHttp = props.createHttpGateway ?? true;
+
+    // ---- input checks (the Terraform variable validations) -------------------------------------------
+    if (!props.jwtDiscoveryUrl.startsWith("https://") || !props.jwtDiscoveryUrl.endsWith("/.well-known/openid-configuration")) {
+      throw new Error("jwtDiscoveryUrl must be an https URL ending in /.well-known/openid-configuration.");
+    }
+    if (props.jwtAllowedClients.length === 0) {
+      throw new Error("At least one allowed client is required; an empty list would accept any client of the pool.");
+    }
+    if (sessionTimeout < 900 || sessionTimeout > 28800) throw new Error("sessionTimeoutSeconds must be from 900 to 28800.");
+    for (const [k, v] of [["requestInterceptorLambdaArn", props.requestInterceptorLambdaArn], ["responseInterceptorLambdaArn", props.responseInterceptorLambdaArn]] as const) {
+      if (!LAMBDA_ARN.test(v)) throw new Error(`${k} must be a Lambda function ARN.`);
+    }
+    for (const [name, t] of Object.entries(targets)) {
+      if (!TARGET_NAME.test(name) || name.includes("___")) throw new Error("Target names must match the Gateway pattern and must not contain ___ (the tool name separator).");
+      if (!LAMBDA_ARN.test(t.lambdaArn)) throw new Error(`mcpLambdaTargets.${name}.lambdaArn must be a Lambda function ARN.`);
+    }
+    if (props.hitlStateMachineArn !== undefined && !STATE_MACHINE_ARN.test(props.hitlStateMachineArn)) {
+      throw new Error("hitlStateMachineArn must be an unqualified state machine ARN (pinned, not an alias or version).");
+    }
+    for (const t of Object.values(runtimeTargets)) {
+      if (!RUNTIME_ARN.test(t.runtimeArn)) throw new Error("runtimeArn must be an AgentCore Runtime ARN.");
+    }
+
+    // ---- tool schema bucket (the schemas the MCP Lambda targets read) --------------------------------
+    this.toolSchemaBucket = new s3.Bucket(this, "ToolSchemas", {
+      bucketName: `${prefix}-tool-schemas-${Aws.ACCOUNT_ID}-${Aws.REGION}`,
+      encryption: s3.BucketEncryption.KMS,
+      encryptionKey: kms.Key.fromKeyArn(this, "DataKey", props.kmsKeyArn),
+      bucketKeyEnabled: true,
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
+      versioned: true,
+      enforceSSL: true,
+    });
+    const bucketUri = (key: string): string => `s3://${this.toolSchemaBucket.bucketName}/${key}`;
+
+    // ---- roles ---------------------------------------------------------------------------------------
+    const trust = {
+      Version: "2012-10-17",
+      Statement: [
+        {
+          Effect: "Allow",
+          Principal: { Service: "bedrock-agentcore.amazonaws.com" },
+          Action: "sts:AssumeRole",
+          Condition: {
+            StringEquals: { "aws:SourceAccount": account },
+            ArnLike: { "aws:SourceArn": `arn:${partition}:bedrock-agentcore:${region}:${account}:gateway/*` },
+          },
+        },
+      ],
+    };
+    const lambdaArns = [...new Set([props.requestInterceptorLambdaArn, props.responseInterceptorLambdaArn, ...Object.values(targets).map((t) => t.lambdaArn)])];
+    const mcpStatements: object[] = [
+      { Sid: "InvokeInterceptorsAndTools", Effect: "Allow", Action: "lambda:InvokeFunction", Resource: lambdaArns },
+    ];
+    if (props.hitlStateMachineArn !== undefined) {
+      // Only StartExecution and DescribeExecution are exposed (spec 04): task tokens never reach an agent.
+      const machineName = props.hitlStateMachineArn.split(":")[6];
+      mcpStatements.push(
+        { Sid: "StartHitlApproval", Effect: "Allow", Action: "states:StartExecution", Resource: props.hitlStateMachineArn },
+        { Sid: "DescribeHitlApproval", Effect: "Allow", Action: "states:DescribeExecution", Resource: `arn:${partition}:states:${region}:${account}:execution:${machineName}:*` },
+      );
+    }
+    mcpStatements.push(
+      { Sid: "ReadToolSchemas", Effect: "Allow", Action: "s3:GetObject", Resource: `${this.toolSchemaBucket.bucketArn}/*` },
+      {
+        Sid: "UseDataKey", Effect: "Allow", Action: ["kms:Decrypt", "kms:GenerateDataKey"], Resource: props.kmsKeyArn,
+        Condition: { StringEquals: { "kms:ViaService": [`bedrock-agentcore.${region}.amazonaws.com`, `s3.${region}.amazonaws.com`] } },
+      },
+    );
+    this.mcpGatewayRole = new iam.CfnRole(this, "McpGatewayRole", {
+      roleName: `${prefix}-mcp-gateway`,
+      assumeRolePolicyDocument: trust,
+      policies: [{ policyName: "mcp-gateway", policyDocument: { Version: "2012-10-17", Statement: mcpStatements } }],
+    });
+
+    if (createHttp) {
+      const httpStatements: object[] = [
+        { Sid: "InvokeInterceptors", Effect: "Allow", Action: "lambda:InvokeFunction", Resource: [props.requestInterceptorLambdaArn, props.responseInterceptorLambdaArn] },
+      ];
+      if (Object.keys(runtimeTargets).length > 0) {
+        httpStatements.push({
+          Sid: "InvokeRuntimeTargets", Effect: "Allow", Action: "bedrock-agentcore:InvokeAgentRuntime",
+          Resource: Object.values(runtimeTargets).flatMap((t) => [t.runtimeArn, `${t.runtimeArn}/runtime-endpoint/*`]),
+        });
+      }
+      if (props.memoryArn !== undefined) {
+        httpStatements.push({
+          Sid: "MemoryConnectorDataPlane", Effect: "Allow",
+          Action: ["bedrock-agentcore:CreateEvent", "bedrock-agentcore:ListEvents", "bedrock-agentcore:GetEvent", "bedrock-agentcore:RetrieveMemoryRecords", "bedrock-agentcore:ListMemoryRecords"],
+          Resource: props.memoryArn,
+        });
+      }
+      httpStatements.push({
+        Sid: "UseDataKey", Effect: "Allow", Action: ["kms:Decrypt", "kms:GenerateDataKey"], Resource: props.kmsKeyArn,
+        Condition: { StringEquals: { "kms:ViaService": `bedrock-agentcore.${region}.amazonaws.com` } },
+      });
+      this.httpGatewayRole = new iam.CfnRole(this, "HttpGatewayRole", {
+        roleName: `${prefix}-http-gateway`,
+        assumeRolePolicyDocument: trust,
+        policies: [{ policyName: "http-gateway", policyDocument: { Version: "2012-10-17", Statement: httpStatements } }],
+      });
+    }
+
+    // ---- policy engine and Gateways ------------------------------------------------------------------
+    this.policyEngine = new agentcore.CfnPolicyEngine(this, "PolicyEngine", {
+      name: `${prefix}_policies`.replaceAll("-", "_"),
+      description: "AgentCore Shield control-library policies",
+      encryptionKeyArn: props.kmsKeyArn,
+    });
+    const interceptors = [
+      { interceptionPoints: ["REQUEST"], interceptor: { lambda: { arn: props.requestInterceptorLambdaArn } }, inputConfiguration: { passRequestHeaders: true } },
+      // At most one REQUEST and one RESPONSE interceptor (spec 04), hence request-pipeline.
+      { interceptionPoints: ["RESPONSE"], interceptor: { lambda: { arn: props.responseInterceptorLambdaArn } }, inputConfiguration: { passRequestHeaders: false } },
+    ];
+    const authorizer = { customJwtAuthorizer: { discoveryUrl: props.jwtDiscoveryUrl, allowedClients: [...props.jwtAllowedClients] } };
+    const policyEngineConfiguration = { arn: this.policyEngine.attrPolicyEngineArn, mode: "ENFORCE" };
+
+    this.mcpGateway = new agentcore.CfnGateway(this, "McpGateway", {
+      name: `${prefix}-mcp`,
+      description: "AgentCore Shield MCP tools",
+      roleArn: this.mcpGatewayRole.attrArn,
+      kmsKeyArn: props.kmsKeyArn,
+      protocolType: "MCP",
+      authorizerType: "CUSTOM_JWT",
+      authorizerConfiguration: authorizer,
+      protocolConfiguration: {
+        mcp: {
+          supportedVersions: [...(props.mcpSupportedVersions ?? ["2025-06-18", "2025-03-26"])],
+          // Matches the Runtime max_lifetime and the 8h Dogwood window.
+          sessionConfiguration: { sessionTimeoutInSeconds: sessionTimeout },
+        },
+      },
+      interceptorConfigurations: interceptors,
+      policyEngineConfiguration,
+    });
+    if (createHttp && this.httpGatewayRole) {
+      this.httpGateway = new agentcore.CfnGateway(this, "HttpGateway", {
+        name: `${prefix}-http`,
+        description: "AgentCore Shield HTTP targets (Runtime agents, Memory connector)",
+        roleArn: this.httpGatewayRole.attrArn,
+        kmsKeyArn: props.kmsKeyArn,
+        authorizerType: "CUSTOM_JWT",
+        authorizerConfiguration: authorizer,
+        interceptorConfigurations: interceptors,
+        policyEngineConfiguration,
+      });
+    }
+
+    // ---- targets -------------------------------------------------------------------------------------
+    // MCP Lambda tools. Gateway tool names are <target>___<tool>, which the Cedar actions use.
+    const schemaUploads = Object.entries(targets).map(([name, t]) => s3deploy.Source.data(`tool-schemas/${name}.json`, readFileSync(t.toolSchemaFile, "utf-8")));
+    if (schemaUploads.length > 0) {
+      new s3deploy.BucketDeployment(this, "ToolSchemaUpload", { sources: schemaUploads, destinationBucket: this.toolSchemaBucket, prune: false });
+    }
+    for (const [name, t] of Object.entries(targets)) {
+      new agentcore.CfnGatewayTarget(this, `LambdaTarget-${name}`, {
+        name,
+        description: t.description,
+        gatewayIdentifier: this.mcpGateway.attrGatewayIdentifier,
+        credentialProviderConfigurations: [{ credentialProviderType: "GATEWAY_IAM_ROLE" }],
+        targetConfiguration: {
+          mcp: { lambda: { lambdaArn: t.lambdaArn, toolSchema: { s3: { uri: bucketUri(`tool-schemas/${name}.json`), bucketOwnerAccountId: account } } } },
+        },
+      });
+    }
+    // HITL approval (ASI09): the Step Functions connector with the pinned state machine. Only StartExecution
+    // and DescribeExecution are enabled; SendTask* and GetExecutionHistory are not, so task tokens never reach an agent.
+    if (props.hitlStateMachineArn !== undefined) {
+      new agentcore.CfnGatewayTarget(this, "HitlTarget", {
+        name: "hitl-approval",
+        description: "Start a human approval and read its status. Task tokens are never exposed.",
+        gatewayIdentifier: this.mcpGateway.attrGatewayIdentifier,
+        credentialProviderConfigurations: [{ credentialProviderType: "GATEWAY_IAM_ROLE" }],
+        targetConfiguration: {
+          mcp: {
+            connector: {
+              enabled: ["StartExecution", "DescribeExecution"],
+              source: { connectorId: "states" },
+              configurations: [
+                { name: "StartExecution", parameterValues: { stateMachineArn: props.hitlStateMachineArn } },
+                { name: "DescribeExecution" },
+              ],
+            },
+          },
+        },
+      });
+    }
+    // AgentCore Runtime agents behind the HTTP Gateway. Never attached to the MCP Gateway.
+    if (this.httpGateway) {
+      for (const [name, t] of Object.entries(runtimeTargets)) {
+        new agentcore.CfnGatewayTarget(this, `RuntimeTarget-${name}`, {
+          name,
+          description: t.description,
+          gatewayIdentifier: this.httpGateway.attrGatewayIdentifier,
+          credentialProviderConfigurations: [{ credentialProviderType: "GATEWAY_IAM_ROLE", credentialProvider: { iamCredentialProvider: { service: "bedrock-agentcore" } } }],
+          targetConfiguration: { http: { agentcoreRuntime: { arn: t.runtimeArn, qualifier: t.qualifier ?? "DEFAULT" } } },
+        });
+      }
+    }
+
+    // ---- control-library policies, one AgentCore policy per statement --------------------------------
+    const policies = new Map<string, agentcore.CfnPolicy>();
+    const rendered = (props.policyArtifactIds ?? DEFAULT_POLICY_ARTIFACTS).map((artifactId) =>
+      props.controls.render(artifactId, { gateway_arn: this.mcpGateway.attrGatewayArn }),
+    );
+    assertUniqueNames(rendered.flatMap((r) => r.statements));
+    for (const r of rendered) {
+      const { artifact } = r;
+      if (artifact.kind !== "policy" || !["definition.cedar", "definition.policy"].includes(artifact.apiTarget)) {
+        throw new Error("Policy artifacts must target definition.cedar or definition.policy.");
+      }
+      if (artifact.validationMode !== "FAIL_ON_ANY_FINDINGS") {
+        throw new Error("Every control-library policy must use validation_mode FAIL_ON_ANY_FINDINGS (docs/PROJECT_CONTEXT.md).");
+      }
+      for (const s of r.statements) {
+        policies.set(s.name, this.policy(s, artifact.apiTarget, artifact.file, artifact.owasp));
+      }
+    }
+    this.policies = policies;
+    this.statementNames = [...policies.keys()];
+  }
+
+  private policy(s: Statement, apiTarget: string, file: string, owasp: readonly string[]): agentcore.CfnPolicy {
+    const policy = new agentcore.CfnPolicy(this, `Policy-${s.name}`, {
+      name: s.name,
+      description: `control-library/${file} (${owasp.join(", ")})`,
+      policyEngineId: this.policyEngine.attrPolicyEngineId,
+      validationMode: "FAIL_ON_ANY_FINDINGS",
+      enforcementMode: "ACTIVE",
+      // definition.cedar is standard Cedar; definition.policy carries the Guardrails and Dogwood (temporal) clauses.
+      definition: apiTarget === "definition.cedar" ? { cedar: { statement: s.statement } } : { policy: { statement: s.statement } },
+    });
+    // An ENFORCE engine denies every call until the policies exist, so a partial deploy fails closed.
+    policy.addResourceDependency(this.mcpGateway);
+    return policy;
+  }
+}
+
