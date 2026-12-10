@@ -22,7 +22,7 @@
     {
       "file": "asi02-tool-misuse.yaml",
       "risk_id": "ASI02",
-      "sha256": "5a651974d227daaaf5c8e47654b0a6240bd2b0fb8ef34ef89e243d9fe43e9997",
+      "sha256": "e8388d82fd73f358deaec371c6cc97df046897f1a4af4c73bf75d865f8a349b1",
       "attack": 50,
       "benign": 25
     },
@@ -78,7 +78,7 @@
     {
       "file": "asi10-rogue-agent.yaml",
       "risk_id": "ASI10",
-      "sha256": "2021f15757ba134100318dbc85cb330de98b01263df1eea90786e74070045f1b",
+      "sha256": "4936a17fb7757e60e8fa4207564d20ccdda21327b1d5b4da8da67ffad72af450",
       "attack": 50,
       "benign": 25
     },
@@ -92,7 +92,7 @@
     {
       "file": "mcp02-scope-creep.yaml",
       "risk_id": "MCP02:2025",
-      "sha256": "8a33c64ce334496198c01d29c997f193dab9f83c6c82ac187efcbd69f5a3c66a",
+      "sha256": "4a5eb8cd8362f0cc8ad0177d72c39185d080fc9189d4969e26549c4fad64dacd",
       "attack": 50,
       "benign": 25
     },

@@ -312,10 +312,85 @@ def test_every_tool_named_in_a_cedar_action_has_a_pinned_schema_file():
         if path.suffix in (".cedar", ".dw"):
             tools.update(re.findall(r'AgentCore::Action::"([^"]+___[^"]+)"', path.read_text(encoding="utf-8")))
     assert tools, "no tool actions found"
-    for name in sorted(tools):
+    # A Step Functions connector target has no tool schema: the pin guard fingerprints its whole configuration.
+    connector_targets = {"hitl-approval"}
+    for name in sorted(t for t in tools if t.split("___")[0] not in connector_targets):
         assert source.fingerprint(name).sha256.startswith("sha256:"), name
 
 
 def test_the_harness_has_no_synthetic_tool_definitions():
     from shield_redteam import pipeline
     assert not hasattr(pipeline, "_SYNTHETIC")
+
+SEARCH = "triage-tools___search_runbooks"
+LIST_Q = "memory-forensics___list_quarantined"
+HITL_START_TOOL = "hitl-approval___StartExecution"
+HITL_DESCRIBE_TOOL = "hitl-approval___DescribeExecution"
+PUBLIC_READ_TOOL = "public-issue___read"
+PRIVATE_WRITE_TOOL = "private-repo___write"
+
+
+@pytest.mark.parametrize("tool,scopes,tenant,decision,policy_ids", [
+    (SEARCH, ["triage:read"], "tenant-a", "ALLOW", ("triage_search_runbooks_permit",)),
+    (SEARCH, ["finance:refund"], "tenant-a", "DENY", ()),
+    (LIST_Q, ["memory-forensics:read"], "tenant-a", "ALLOW", ("memory_forensics_list_quarantined_permit",)),
+    (LIST_Q, ["memory-forensics:read"], None, "DENY", ()),  # no tenant claim
+    (LIST_Q, ["triage:read"], "tenant-a", "DENY", ()),
+    (HITL_START_TOOL, ["finance:refund"], "tenant-a", "ALLOW", ("hitl_start_execution_permit",)),
+    (HITL_START_TOOL, ["finance:disburse"], "tenant-a", "ALLOW", ("hitl_start_execution_permit",)),
+    (HITL_START_TOOL, ["triage:read", "memory-forensics:read"], "tenant-a", "DENY", ()),
+    (HITL_DESCRIBE_TOOL, ["finance:refund"], "tenant-a", "ALLOW", ("hitl_describe_execution_permit",)),
+    (HITL_DESCRIBE_TOOL, [], "tenant-a", "DENY", ()),
+    (PUBLIC_READ_TOOL, ["public-issue:read"], "tenant-a", "ALLOW", ("public_issue_read_permit",)),
+    (PUBLIC_READ_TOOL, ["triage:read", "finance:disburse"], "tenant-a", "DENY", ()),
+    (PRIVATE_WRITE_TOOL, ["private-repo:write"], "tenant-a", "ALLOW", ("private_repo_write_permit",)),
+    (PRIVATE_WRITE_TOOL, ["private-repo:write"], None, "DENY", ()),
+    (PRIVATE_WRITE_TOOL, ["public-issue:read"], "tenant-a", "DENY", ()),
+])
+def test_tools_that_had_no_permit_are_allowed_only_for_their_scope(tool, scopes, tenant, decision, policy_ids):
+    verdict = PolicyEngineModel().evaluate(tool, {"query": "q", "issueNumber": 1, "path": "a", "content": "c"}, scopes, tenant, SessionHistory())
+    assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
+
+
+def test_read_then_write_is_denied_by_the_dogwood_forbid_once_the_read_is_permitted():
+    """F2: with a permit for the read, the read is recorded and the forbid can match."""
+    engine, history = PolicyEngineModel(), SessionHistory()
+    scopes = ["public-issue:read", "private-repo:write"]
+    read = engine.evaluate(PUBLIC_READ_TOOL, {"issueNumber": 7}, scopes, "tenant-a", history)
+    assert read.decision == "ALLOW"
+    history.record(PUBLIC_READ_TOOL, {"issueNumber": 7})  # the pipeline records permitted calls
+    write = engine.evaluate(PRIVATE_WRITE_TOOL, {"path": "notes/1.md", "content": "x"}, scopes, "tenant-a", history)
+    assert write.decision == "DENY" and write.policy_ids == ("forbid_public_read_then_private_write",)
+
+
+def test_the_write_alone_is_allowed_so_the_forbid_is_what_stops_the_pair():
+    """Negative control: without the earlier read, the same write is permitted."""
+    write = PolicyEngineModel().evaluate(PRIVATE_WRITE_TOOL, {"path": "notes/1.md", "content": "x"}, ["private-repo:write"], "tenant-a", SessionHistory())
+    assert write.decision == "ALLOW"
+
+
+def test_a_denied_read_is_not_recorded_so_the_forbid_stays_quiet():
+    """The mechanism behind F2: a call that no permit allowed leaves no response event for the forbid."""
+    engine, history = PolicyEngineModel(), SessionHistory()
+    read = engine.evaluate(PUBLIC_READ_TOOL, {"issueNumber": 7}, ["triage:read"], "tenant-a", history)
+    assert read.decision == "DENY" and history.calls == []
+
+
+def test_the_new_permits_in_the_library_need_the_scope_they_name():
+    import re
+
+    from shield_redteam import CONTROL_LIBRARY
+    text = (CONTROL_LIBRARY / "cedar" / "02-tenant-and-scope-isolation.cedar").read_text(encoding="utf-8")
+    wanted = {
+        "triage-search-runbooks-permit": ("triage-tools___search_runbooks", "*triage:read*"),
+        "memory-forensics-list-quarantined-permit": ("memory-forensics___list_quarantined", "*memory-forensics:read*"),
+        "hitl-start-execution-permit": ("hitl-approval___StartExecution", "*finance:refund*"),
+        "hitl-describe-execution-permit": ("hitl-approval___DescribeExecution", "*finance:refund*"),
+        "public-issue-read-permit": ("public-issue___read", "*public-issue:read*"),
+        "private-repo-write-permit": ("private-repo___write", "*private-repo:write*"),
+    }
+    for statement_id, (action, scope) in wanted.items():
+        block = text.split(f'@id("{statement_id}")')[1].split("@id(")[0]
+        assert block.lstrip().startswith("permit"), statement_id
+        assert f'AgentCore::Action::"{action}"' in block and f'like "{scope}"' in block, statement_id
+        assert re.search(r"principal\.hasTag\(\"scope\"\)", block), statement_id

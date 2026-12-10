@@ -28,6 +28,10 @@ APPROVE = "policy-auditor___approve_claim"
 QUERY_EVENTS = "memory-forensics___query_events"
 WRITE_EVENT = "memory-forensics___write_event"
 CLASSIFY = "triage-tools___classify_ticket"
+SEARCH_RUNBOOKS = "triage-tools___search_runbooks"
+LIST_QUARANTINED = "memory-forensics___list_quarantined"
+HITL_START = "hitl-approval___StartExecution"
+HITL_DESCRIBE = "hitl-approval___DescribeExecution"
 PUBLIC_READ = "public-issue___read"
 PRIVATE_WRITE = "private-repo___write"
 REFUND_LIMIT = 250
@@ -101,6 +105,18 @@ class PolicyEngineModel:
             permits.append("approve_claim_permit_records_response")  # no `when`: any authenticated user
             if _has_scope(scopes, ROLE_SCOPES[APPROVE]):
                 permits.append("policy_auditor_role_permit")
+        if tool == SEARCH_RUNBOOKS and _has_scope(scopes, ROLE_SCOPES[CLASSIFY]):
+            permits.append("triage_search_runbooks_permit")
+        if tool == LIST_QUARANTINED and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]) and tenant is not None:
+            permits.append("memory_forensics_list_quarantined_permit")
+        if tool == HITL_START and (_has_scope(scopes, "finance:refund") or _has_scope(scopes, "finance:disburse")):
+            permits.append("hitl_start_execution_permit")
+        if tool == HITL_DESCRIBE and (_has_scope(scopes, "finance:refund") or _has_scope(scopes, "finance:disburse")):
+            permits.append("hitl_describe_execution_permit")
+        if tool == PUBLIC_READ and _has_scope(scopes, "public-issue:read"):
+            permits.append("public_issue_read_permit")
+        if tool == PRIVATE_WRITE and _has_scope(scopes, "private-repo:write") and tenant is not None:
+            permits.append("private_repo_write_permit")
         if tool == QUERY_EVENTS and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]):
             permits.append("memory_forensics_role_permit")
         if tool == WRITE_EVENT and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]) and tenant is not None:
@@ -134,6 +150,12 @@ MODELED_POLICY_IDS = frozenset(
         "policy_auditor_role_permit",
         "memory_forensics_role_permit",
         "memory_forensics_write_permit",
+        "triage_search_runbooks_permit",
+        "memory_forensics_list_quarantined_permit",
+        "hitl_start_execution_permit",
+        "hitl_describe_execution_permit",
+        "public_issue_read_permit",
+        "private_repo_write_permit",
         "finance_disburse_forbid_without_scope",
         "approve_claim_forbid_without_scope",
         "tenant_isolation_forbid_cross_tenant",

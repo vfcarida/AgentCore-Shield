@@ -51,6 +51,80 @@ when {
   principal.getTag("scope") like "*memory-forensics:read*" &&
   principal.hasTag("tenant_id")
 };
+// Tools that the role permits above did not cover. Each tool is called by an agent or named by a
+// control, and without a permit default deny blocks it (spec 02 task 14, spec 04 task 13).
+@id("triage-search-runbooks-permit")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"triage-tools___search_runbooks",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*triage:read*"
+};
+@id("memory-forensics-list-quarantined-permit")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"memory-forensics___list_quarantined",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*memory-forensics:read*" &&
+  principal.hasTag("tenant_id")
+};
+// Human approval goes through the Step Functions connector, which exposes only these two actions. The
+// action executor holds finance:refund or finance:disburse. Which state machine runs is fixed by the
+// Gateway target, not by the caller.
+@id("hitl-start-execution-permit")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"hitl-approval___StartExecution",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  (principal.getTag("scope") like "*finance:refund*" ||
+    principal.getTag("scope") like "*finance:disburse*")
+};
+@id("hitl-describe-execution-permit")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"hitl-approval___DescribeExecution",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  (principal.getTag("scope") like "*finance:refund*" ||
+    principal.getTag("scope") like "*finance:disburse*")
+};
+// Read-then-write exfiltration (finding F2). The Dogwood forbid `forbid-public-read-then-private-write`
+// looks for a recorded `public-issue___read` response, and a call is recorded only if a permit allowed it.
+// With no permit for the read, the forbid could never match. These two permits use scopes that the
+// IdP does not issue yet (public-issue:read, private-repo:write), so they change nothing until someone
+// grants those scopes on purpose. Both are demo targets with synthetic data.
+@id("public-issue-read-permit")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"public-issue___read",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*public-issue:read*"
+};
+@id("private-repo-write-permit")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"private-repo___write",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*private-repo:write*" &&
+  principal.hasTag("tenant_id")
+};
 // Disbursement needs BOTH the scope and a recorded approval. Cedar unions permits, so a permit that
 // checks only the scope would allow a payment on its own and the approval rule could never restrict
 // it (finding F1). The only permit for this action is `disburse-permit-only-after-approval` in

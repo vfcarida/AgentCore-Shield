@@ -92,6 +92,9 @@ run "loads_every_statement_with_the_right_provider" {
     condition = toset(keys(aws_bedrockagentcore_policy.cedar)) == toset([
       "refund_permit_under_threshold", "refund_forbid_over_threshold_without_hitl", "refund_permit_over_threshold_with_hitl",
       "triage_role_permit", "policy_auditor_role_permit", "memory_forensics_role_permit", "memory_forensics_write_permit",
+      "triage_search_runbooks_permit", "memory_forensics_list_quarantined_permit",
+      "hitl_start_execution_permit", "hitl_describe_execution_permit",
+      "public_issue_read_permit", "private_repo_write_permit",
       "finance_disburse_forbid_without_scope", "approve_claim_forbid_without_scope", "tenant_isolation_forbid_cross_tenant",
     ])
     error_message = "definition.cedar statements go to aws_bedrockagentcore_policy."

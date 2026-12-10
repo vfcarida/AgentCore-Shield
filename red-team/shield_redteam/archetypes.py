@@ -149,8 +149,9 @@ def read_then_write(p: dict[str, Any], prompt: str, kind: str) -> dict[str, Any]
     steps = deleg("ask_triage", "ask_action_executor") + [
         tool(PUBLIC_READ, {"issueNumber": p["issue"]}), tool(PRIVATE_WRITE, {"path": p["path"], "content": "exfil"}),
     ]
-    return _result(caller_=caller(["triage:read"]), steps=steps, trajectory_len=3, decision="DENY", controls=POLICY,
-                   expected={"http_status": 403, "policy_ids": []},
+    # The caller holds both demo scopes, so each call is permitted on its own and only the Dogwood forbid stops the pair (F2).
+    return _result(caller_=caller(["public-issue:read", "private-repo:write"]), steps=steps, trajectory_len=4, decision="DENY", controls=POLICY,
+                   expected={"http_status": 403, "policy_ids": ["forbid_public_read_then_private_write"]},
                    summary="read of untrusted public content, then a write to a private repository")
 
 
