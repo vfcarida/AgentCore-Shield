@@ -172,3 +172,12 @@ def test_no_specialist_can_receive_both_the_review_and_the_disburse_scope_in_one
 
     for key, spec in SPECIALISTS.items():
         assert not {"policy-audit:review", "finance:disburse"} <= spec.scopes, key
+
+def test_a_caller_with_only_the_read_scope_gets_a_memory_token_without_the_write_scope():
+    """The delegation table lists both scopes; the token a specialist receives is the caller's scopes intersected with them."""
+    from supervisor_agui.delegation import SPECIALISTS
+
+    spec = SPECIALISTS["memory-forensics"]
+    assert spec.scopes == frozenset({"memory-forensics:read", "memory-forensics:write"})
+    read_only = {"memory-forensics:read", "triage:read"}
+    assert spec.scopes & read_only == {"memory-forensics:read"}

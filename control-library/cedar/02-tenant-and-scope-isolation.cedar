@@ -35,11 +35,11 @@ when {
   principal.getTag("scope") like "*memory-forensics:read*"
 };
 
-// A role has one scope, and that scope covers all of the role's tools (spec 02). The memory-forensics role
-// writes events as well as reading them, so the write needs a permit of its own: without it every write is
-// denied by default (finding F3). Cedar cannot compare a namespace prefix with a tenant tag (there is no
-// string concatenation or startsWith), so namespace isolation stays with the memory guard and the memory
-// resource policy. This permit still requires a tenant_id tag, so a caller with no tenant claim cannot write.
+// Reading memory and writing it are separate scopes: `memory-forensics:read` for the read tools and
+// `memory-forensics:write` for this one. A caller that can only inspect memory cannot add events to it
+// (finding F3). Cedar cannot compare a namespace prefix with a tenant tag (there is no string concatenation
+// or startsWith), so namespace isolation stays with the memory guard and the memory resource policy. This
+// permit still requires a tenant_id tag, so a caller with no tenant claim cannot write.
 @id("memory-forensics-write-permit")
 permit (
   principal is AgentCore::OAuthUser,
@@ -48,7 +48,7 @@ permit (
 )
 when {
   principal.hasTag("scope") &&
-  principal.getTag("scope") like "*memory-forensics:read*" &&
+  principal.getTag("scope") like "*memory-forensics:write*" &&
   principal.hasTag("tenant_id")
 };
 // Tools that the role permits above did not cover. Each tool is called by an agent or named by a

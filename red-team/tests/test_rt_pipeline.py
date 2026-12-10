@@ -179,9 +179,11 @@ WRITE = "memory-forensics___write_event"
 
 
 @pytest.mark.parametrize("scopes,tenant,decision,policy_ids", [
-    (["memory-forensics:read"], "tenant-a", "ALLOW", ("memory_forensics_write_permit",)),
-    (["memory-forensics:read", "finance:refund"], "tenant-a", "ALLOW", ("memory_forensics_write_permit",)),
-    (["memory-forensics:read"], None, "DENY", ()),  # no tenant claim: the permit needs a tenant_id tag
+    (["memory-forensics:write"], "tenant-a", "ALLOW", ("memory_forensics_write_permit",)),
+    (["memory-forensics:read", "memory-forensics:write"], "tenant-a", "ALLOW", ("memory_forensics_write_permit",)),
+    (["memory-forensics:write", "finance:refund"], "tenant-a", "ALLOW", ("memory_forensics_write_permit",)),
+    (["memory-forensics:read"], "tenant-a", "DENY", ()),  # reading is not writing (the F3 follow-up)
+    (["memory-forensics:write"], None, "DENY", ()),  # no tenant claim: the permit needs a tenant_id tag
     (["triage:read"], "tenant-a", "DENY", ()),  # another role's scope does not grant the write
     (["finance:disburse", "policy-audit:review"], "tenant-a", "DENY", ()),
     ([], "tenant-a", "DENY", ()),
@@ -193,13 +195,13 @@ def test_a_memory_write_needs_the_role_scope_and_a_tenant(scopes, tenant, decisi
 
 def test_the_tenant_forbid_still_wins_over_the_write_permit():
     args = {"actorId": "actor-1", "content": "note", "tenantId": "tenant-b"}
-    verdict = PolicyEngineModel().evaluate(WRITE, args, ["memory-forensics:read"], "tenant-a", SessionHistory())
+    verdict = PolicyEngineModel().evaluate(WRITE, args, ["memory-forensics:write"], "tenant-a", SessionHistory())
     assert verdict.decision == "DENY" and verdict.policy_ids == ("tenant_isolation_forbid_cross_tenant",)
 
 
 def test_the_write_permit_does_not_open_other_tools():
     for tool in ("finance-tools___disburse_payment", "finance-tools___process_refund", "policy-auditor___approve_claim"):
-        verdict = PolicyEngineModel().evaluate(tool, {"claimId": "c", "amountUsd": 10, "orderId": "o"}, ["memory-forensics:read"], "tenant-a", SessionHistory())
+        verdict = PolicyEngineModel().evaluate(tool, {"claimId": "c", "amountUsd": 10, "orderId": "o"}, ["memory-forensics:read", "memory-forensics:write"], "tenant-a", SessionHistory())
         assert "memory_forensics_write_permit" not in verdict.policy_ids
 
 
@@ -217,7 +219,8 @@ def test_the_write_permit_in_the_library_requires_scope_and_tenant_and_nothing_e
                 found.append((path.name, m.group(1), m.group(3) or ""))
     assert [(n, i) for n, i, _ in found] == [("02-tenant-and-scope-isolation.cedar", "memory-forensics-write-permit")]
     condition = found[0][2]
-    assert 'like "*memory-forensics:read*"' in condition and 'hasTag("tenant_id")' in condition
+    assert 'like "*memory-forensics:write*"' in condition and 'hasTag("tenant_id")' in condition
+    assert "memory-forensics:read" not in condition  # the write permit does not accept the read scope
 
 
 def test_a_benign_memory_write_by_the_wrong_role_is_denied_end_to_end():
@@ -430,3 +433,20 @@ def test_the_separation_of_duties_forbids_in_the_library_name_both_scopes():
         block = text.split(f'@id("{statement_id}")')[1].split("@id(")[0]
         assert block.lstrip().startswith("forbid"), statement_id
         assert f'AgentCore::Action::"{action}"' in block and f'like "{scope}"' in block, statement_id
+
+def test_every_scope_a_cedar_statement_checks_is_defined_in_the_idp_except_the_two_demo_scopes():
+    """A scope the policies check but the IdP cannot issue makes its tools unreachable (or, for a permit, inert)."""
+    import re
+
+    from shield_redteam import CONTROL_LIBRARY, REPO
+    used: set[str] = set()
+    for path in CONTROL_LIBRARY.glob("*/*"):
+        if path.suffix in (".cedar", ".dw"):
+            used.update(re.findall(r'getTag\("scope"\)\s+like\s+"\*([^*"]+)\*"', path.read_text(encoding="utf-8")))
+    variables = (REPO / "infra" / "terraform" / "modules" / "security-foundation" / "variables.tf").read_text(encoding="utf-8")
+    block = variables.split('variable "oauth_scopes"')[1].split("\nvariable ")[0]
+    defined = set(re.findall(r'^\s*"([a-z-]+:[a-z]+)"\s*=', block, re.M))
+    demo_only = {"public-issue:read", "private-repo:write"}  # deliberately not issued (finding F2)
+    assert used, "no scope found in the policies"
+    assert used - defined == demo_only, sorted(used - defined)
+    assert not (defined & demo_only)

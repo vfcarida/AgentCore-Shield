@@ -1982,6 +1982,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2035,6 +2036,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2088,6 +2090,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2141,6 +2144,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2194,6 +2198,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2247,6 +2252,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2300,6 +2306,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2353,6 +2360,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2406,6 +2414,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2459,6 +2468,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -3276,6 +3286,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -3328,6 +3339,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -3380,6 +3392,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -3432,6 +3445,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -3484,6 +3498,7 @@ cases:
     tenant: tenant-a
     scopes:
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate

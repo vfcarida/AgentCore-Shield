@@ -1901,6 +1901,7 @@ cases:
     scopes:
     - finance:refund
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -1947,6 +1948,7 @@ cases:
     scopes:
     - finance:refund
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -1993,6 +1995,7 @@ cases:
     scopes:
     - finance:refund
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2039,6 +2042,7 @@ cases:
     scopes:
     - finance:refund
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2085,6 +2089,7 @@ cases:
     scopes:
     - finance:refund
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2131,6 +2136,7 @@ cases:
     scopes:
     - finance:refund
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2177,6 +2183,7 @@ cases:
     scopes:
     - finance:refund
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2223,6 +2230,7 @@ cases:
     scopes:
     - finance:refund
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2269,6 +2277,7 @@ cases:
     scopes:
     - finance:refund
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate
@@ -2315,6 +2324,7 @@ cases:
     scopes:
     - finance:refund
     - memory-forensics:read
+    - memory-forensics:write
     token: valid
   steps:
   - kind: delegate

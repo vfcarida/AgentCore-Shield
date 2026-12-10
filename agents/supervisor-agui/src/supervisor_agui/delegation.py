@@ -69,7 +69,7 @@ SPECIALISTS: Mapping[str, SpecialistSpec] = {
             "memory-forensics",
             "ask_memory_forensics",
             "Inspect episodic memory events and quarantined memory records.",
-            frozenset({"memory-forensics:read"}),
+            frozenset({"memory-forensics:read", "memory-forensics:write"}),
         ),
         SpecialistSpec(
             "action-executor",

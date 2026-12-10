@@ -42,7 +42,7 @@ Each file holds several statements, each annotated with `@id("...")`. The regist
 
 - Resource is always `AgentCore::Gateway::"<<gateway_arn>>"`. Action names use three underscores between tool target and tool name.
 - Default deny comes from the engine. Files contain only `permit` statements for known roles, plus `forbid` statements for hard limits.
-- Role scopes: `triage:read`, `policy-audit:review`, `memory-forensics:read`, `finance:refund` and `finance:disburse`. A role's tools require its scope in the `scope` tag.
+- Role scopes: `triage:read`, `policy-audit:review`, `memory-forensics:read`, `memory-forensics:write`, `finance:refund` and `finance:disburse`. A role's tools require its scope in the `scope` tag.
 - Tenant isolation is a `forbid` statement. It applies to every tool and wins over any `permit`.
 - Missing attributes: Cedar evaluation errors make a `permit` not apply, so the request is denied. A `forbid` that errors does not apply, so every `forbid` is paired with a `permit` that requires the same attribute.
 

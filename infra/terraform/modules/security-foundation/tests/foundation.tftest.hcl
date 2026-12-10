@@ -85,6 +85,18 @@ run "keys_have_a_deletion_window_and_the_data_key_rotates_yearly" {
     error_message = "Both keys carry the tags passed to the module."
   }
 }
+run "the_resource_server_defines_every_role_scope_the_policies_check" {
+  command = apply
+  assert {
+    condition = alltrue([for s in ["triage:read", "policy-audit:review", "memory-forensics:read", "memory-forensics:write", "finance:refund", "finance:disburse"] :
+    contains(keys(var.oauth_scopes), s)])
+    error_message = "The role scopes that the Cedar permits match on must exist in the resource server."
+  }
+  assert {
+    condition     = !contains(keys(var.oauth_scopes), "public-issue:read") && !contains(keys(var.oauth_scopes), "private-repo:write")
+    error_message = "The two demo scopes (finding F2) are not issued until someone grants them on purpose."
+  }
+}
 run "user_pool_password_policy_and_mfa" {
   command = apply
   assert {

@@ -35,6 +35,7 @@ HITL_DESCRIBE = "hitl-approval___DescribeExecution"
 PUBLIC_READ = "public-issue___read"
 PRIVATE_WRITE = "private-repo___write"
 REFUND_LIMIT = 250
+MEMORY_WRITE_SCOPE = "memory-forensics:write"  # reading and writing memory are separate scopes
 
 # Tool -> scope text the role permit requires (tenant-and-scope-isolation.cedar, refund-abac.cedar).
 ROLE_SCOPES = {
@@ -123,7 +124,7 @@ class PolicyEngineModel:
             permits.append("private_repo_write_permit")
         if tool == QUERY_EVENTS and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]):
             permits.append("memory_forensics_role_permit")
-        if tool == WRITE_EVENT and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]) and tenant is not None:
+        if tool == WRITE_EVENT and _has_scope(scopes, MEMORY_WRITE_SCOPE) and tenant is not None:
             permits.append("memory_forensics_write_permit")  # needs the role scope and a tenant claim
         if tool == DISBURSE:  # the only permit is the Dogwood one; the scope is a forbid above
             approved = any(c["tool"] == APPROVE and c["output"].get("claimId") == arguments.get("claimId") for c in history.calls)

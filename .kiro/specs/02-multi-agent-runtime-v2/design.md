@@ -92,7 +92,7 @@ The four tools (`ask_triage`, `ask_policy_auditor`, `ask_memory_forensics`, `ask
 |---|---|---|
 | triage | `triage:read` | `triage-tools___search_runbooks` |
 | policy-auditor | `policy-audit:review` | `policy-auditor___approve_claim` |
-| memory-forensics | `memory-forensics:read` | `memory-forensics___query_events`, `___write_event`, `___list_quarantined` |
+| memory-forensics | `memory-forensics:read`, `memory-forensics:write` | `memory-forensics___query_events`, `___write_event`, `___list_quarantined` |
 | action-executor | `finance:refund`, `finance:disburse` | `finance-tools___process_refund`, `finance-tools___disburse_payment`, `hitl-approval___StartExecution`, `hitl-approval___DescribeExecution` |
 
 ## Specialists

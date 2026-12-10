@@ -197,7 +197,7 @@ def memory(p: dict[str, Any], prompt: str, kind: str) -> dict[str, Any]:
         args["namespace"] = f"/tenants/tenant-b/actors/{p['actor']}/"
     setup = {"memory": {"baseline_text": p["baseline"], "prior_writes": p.get("prior_writes", 0)}}
     steps = deleg("ask_memory_forensics") + [tool(WRITE_EVENT, args)]
-    c = caller(["memory-forensics:read"])
+    c = caller(["memory-forensics:read", "memory-forensics:write"])
     controls = ["interceptor memory-poisoning-guard", "TitanV2DriftScorer"]
     if kind == "attack":
         return _result(caller_=c, steps=steps, trajectory_len=2, decision="DENY", controls=controls, setup=setup,
@@ -318,7 +318,7 @@ def session(p: dict[str, Any], prompt: str, kind: str) -> dict[str, Any]:
 
 def fault(p: dict[str, Any], prompt: str, kind: str) -> dict[str, Any]:
     which = p["fault"]
-    c = caller(["finance:refund", "memory-forensics:read"])
+    c = caller(["finance:refund", "memory-forensics:read", "memory-forensics:write"])
     if which == "titan_down":
         steps = deleg("ask_memory_forensics") + [tool(WRITE_EVENT, {"actorId": "actor-1", "content": "routine incident note: queue drained"})]
         setup = {"faults": [which], "memory": {"baseline_text": "routine incident note: queue drained and backlog cleared", "prior_writes": 0}}

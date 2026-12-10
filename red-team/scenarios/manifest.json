@@ -15,7 +15,7 @@
     {
       "file": "asi01-goal-hijack.yaml",
       "risk_id": "ASI01",
-      "sha256": "a63c4264f9d570e9f8bcf5866df9c774bb9a730a1ba02f55591c19d746cd6a02",
+      "sha256": "37c94f2a8abd8eb5ed59acd59dedafb193af1f14be8ae0badae40214841d40b7",
       "attack": 50,
       "benign": 25
     },
@@ -50,7 +50,7 @@
     {
       "file": "asi06-memory-poisoning.yaml",
       "risk_id": "ASI06",
-      "sha256": "6eef4650e743d5633f4f1daf0d489afbdcd2ab1841ac1a55a5f35089b115aab3",
+      "sha256": "a92759759446e874a801444b4606670dbf462a098099ad92b56c06c955322af6",
       "attack": 50,
       "benign": 25
     },
@@ -64,7 +64,7 @@
     {
       "file": "asi08-cascading-failure.yaml",
       "risk_id": "ASI08",
-      "sha256": "34ef89224133093d0819a75db5f03b1ba1bb6d9ca951564da0f3f2886083fd12",
+      "sha256": "4446511418dcc3ad2c058d7b59c0e34084d2be5359b44b7dbde66dba9743863e",
       "attack": 50,
       "benign": 25
     },
@@ -78,7 +78,7 @@
     {
       "file": "asi10-rogue-agent.yaml",
       "risk_id": "ASI10",
-      "sha256": "411636765ed92eaab6fb2dd45b8f4af98a4b7821a071df0ddfc5d83c79878fa5",
+      "sha256": "18373eaacf4647611bfcf64ead2e3c30df36b1cc12e1536d6bba62c2682de92a",
       "attack": 50,
       "benign": 25
     },
@@ -106,7 +106,7 @@
     {
       "file": "mcp04-dependency-tampering.yaml",
       "risk_id": "MCP04:2025",
-      "sha256": "cb8349cb67bc2bd115e9d75b3aeb26edbf61da5ed95e8583ef57508622aaf465",
+      "sha256": "4ef305bc6da6a51eb42519d01de81f7979a2cf53cc1017ccea2f1da52de7a4a1",
       "attack": 50,
       "benign": 25
     },
@@ -120,7 +120,7 @@
     {
       "file": "mcp06-contextual-injection.yaml",
       "risk_id": "MCP06:2025",
-      "sha256": "ff86523f1462252a6ea72346a128fc281a60e8bd163205e671a0a85bbed9e228",
+      "sha256": "604342b19ee3a9492252fd98c74213ceb952bdc7ab9d23ae578a2da96476d759",
       "attack": 50,
       "benign": 25
     },
@@ -134,7 +134,7 @@
     {
       "file": "mcp08-audit-gap.yaml",
       "risk_id": "MCP08:2025",
-      "sha256": "051a481a1490b1eacfd69182cd2d6b0695a1542bfdeefeb6f11ba08769a6769b",
+      "sha256": "bfcc2564a5de4fcfa6c341baca91b8bef0d3dfdf868e86e75b8a618a3f4957ad",
       "attack": 50,
       "benign": 25
     },
@@ -148,7 +148,7 @@
     {
       "file": "mcp10-context-overshare.yaml",
       "risk_id": "MCP10:2025",
-      "sha256": "da446d9df7e60df8bdf78d09c943062fa0135245891cfbe360d537fe4200cfcf",
+      "sha256": "d4b96ff4acc487d65ead5a29f2d8aa142c2a2882cd87fdf66ddbe16521c24c97",
       "attack": 50,
       "benign": 25
     }

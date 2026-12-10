@@ -40,8 +40,13 @@ variable "oauth_scopes" {
   description = "Custom scopes and their descriptions. The Cedar policies match on the scope text (for example finance:refund)."
   type        = map(string)
   default = {
-    "finance:refund" = "Request refunds through the finance tools"
-    "agents:invoke"  = "Invoke the AgentCore Shield agents"
+    "agents:invoke"          = "Invoke the AgentCore Shield agents"
+    "triage:read"            = "Classify claims and search runbooks"
+    "policy-audit:review"    = "Check claims against policy and approve them"
+    "memory-forensics:read"  = "Read memory events and quarantined records"
+    "memory-forensics:write" = "Write investigation notes to memory"
+    "finance:refund"         = "Request refunds through the finance tools"
+    "finance:disburse"       = "Pay approved claims through the finance tools"
   }
 }
 
