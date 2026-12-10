@@ -1,0 +1,27 @@
+{
+  "name": "agentcore-shield-cdk",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "AWS CDK stack for AgentCore Shield. Same controls and the same result as infra/terraform (steering 10-iac-parity-cdk-tf).",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "synth": "cdk synth --quiet"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.278.0",
+    "constructs": "10.8.1",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "aws-cdk": "2.1149.0",
+    "tsx": "4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "5.1.2"
+  }
+}

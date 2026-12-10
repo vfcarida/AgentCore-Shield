@@ -128,6 +128,11 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm --dir infra/cdk exec cdk synth --quiet
+      - name: Typecheck and test the CDK stack
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          pnpm --dir infra/cdk typecheck
+          pnpm --dir infra/cdk test
 
   frontend:
     name: Frontend typecheck, test, static build
