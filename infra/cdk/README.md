@@ -1,0 +1,54 @@
+# AgentCore Shield on AWS CDK
+
+The CDK stack deploys the same controls as `infra/terraform`, from the same `control-library/` files. The steering rule `10-iac-parity-cdk-tf` says both stacks must produce the same deployed result, and a change to one needs the matching change in the other.
+
+**Status.** The stack synthesizes and its tests pass. It has not been deployed to an AWS account, and none of the policies have been run through the AgentCore policy validator.
+
+## Layout
+
+One stack, `ShieldStack`, with one construct per Terraform module.
+
+| Construct (`lib/`) | Terraform module | What it creates |
+|---|---|---|
+| `control-renderer.ts` | `control-renderer` | Not a resource. Renders `control-library/` with the rules of `renderer.py`: only `<<name>>` is replaced, one pass, and any unknown, unsafe, malformed or unresolved input fails. |
+| `security-foundation.ts` | `security-foundation` | The data key and the ES256 signing key, the Cognito user pool, resource server and PKCE client, the budget and anomaly monitor, the alerts topic, the drift alarms and the dashboard. |
+| `guardrails-ar.ts` | `guardrails-ar` | The Bedrock Guardrail and its numbered version, and the Automated Reasoning policy and version. |
+| `memory-s3vectors.ts` | `memory-s3vectors` | The AgentCore Memory, its Gateway-only resource policy, the S3 Vectors bucket, index and bucket policy. |
+| `identity-obo.ts` | `identity-obo` | The OAuth2 credential provider for on-behalf-of exchange and the workload identities. |
+| `runtime-v2.ts` | `runtime-v2` | The Runtime agents, their execution roles, and vended log delivery. |
+| `gateway-policy.ts` | `gateway-policy` | The policy engine, both Gateways, their roles and targets, the tool schema bucket, and one AgentCore policy per control-library statement. |
+| `registry-obs.ts` | `registry-obs` | The Agent Registry, the persona roles and the publisher schedule. |
+| `org-scps.ts` | `org-scps` | The optional MCP governance service control policy. |
+
+## Use it
+
+```bash
+pnpm install
+cd infra/cdk
+pnpm test                 # vitest: renderer, constructs, and parity checks
+pnpm typecheck
+pnpm exec cdk synth       # writes cdk.out/, no AWS access needed
+pnpm exec cdk deploy -c shield='{"namePrefix":"shield","environment":"dev", ... }'
+```
+
+Settings come from the CDK context key `shield` (see `lib/config.ts` for every field and its default). The defaults are placeholders in the style of `infra/terraform/terraform.tfvars.example`: the Cognito callback URL, the interceptor Lambda ARNs and the vector writer role must be replaced before you deploy. Nothing in the settings is a secret. The OBO client secret is read from Secrets Manager by a dynamic reference and never enters the template.
+
+## What differs from Terraform, and why
+
+| Difference | Reason |
+|---|---|
+| Memory strategies are inline on the Memory. Terraform creates them one at a time with a 30 s delay. | The delay avoids concurrent-update errors that CloudFormation handles itself. |
+| Nothing sets the S3 Vectors index mode to ENHANCED. Terraform runs the AWS CLI during apply. | CloudFormation has no property for it. `scripts/seed_s3_vectors.py` checks the mode and fixes it. |
+| The token vault key is not set. | CloudFormation has no resource for it. Call `SetTokenVaultCMK` once. |
+| `CUSTOM` memory strategies are refused. | Neither stack takes their model settings. |
+| One stack, not nine. | Terraform has one root and one state. One stack keeps the cross references (Gateway ARN, Memory ARN, key) as plain references. |
+| The tag `managed_by` is `cdk`. | It names the tool that manages the resource. |
+
+## Parity checks
+
+- `infra/terraform/verify_parity.py --stack cdk` finds every catalog artifact and parameter in these sources.
+- `tests/gateway.test.ts` reads the policy names that the Terraform module test expects and requires the same names in the template.
+- `tests/golden/ar-rule-ids.json` is the Automated Reasoning rule id mapping. `scripts/tests/test_cdk_parity.py` checks it against the Terraform formula.
+- `tests/runtime-identity-registry.test.ts` reads `personas.json`, the file the Terraform module uses, and checks the persona roles against it.
+
+CI runs `cdk synth`, the typecheck and these tests (job "CDK synth" in `.github/workflows/ci.yml`).

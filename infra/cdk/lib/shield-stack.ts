@@ -7,8 +7,11 @@ import type { ShieldConfig } from "./config.js";
 import { ControlLibrary } from "./control-renderer.js";
 import { GatewayPolicy } from "./gateway-policy.js";
 import { GuardrailsAr } from "./guardrails-ar.js";
+import { IdentityObo } from "./identity-obo.js";
 import { MemoryS3Vectors } from "./memory-s3vectors.js";
 import { OrgScps } from "./org-scps.js";
+import { RegistryObs } from "./registry-obs.js";
+import { RuntimeV2 } from "./runtime-v2.js";
 import { SecurityFoundation } from "./security-foundation.js";
 
 export const CONTROL_LIBRARY_DIR = resolve(__dirname, "..", "..", "..", "control-library");
@@ -25,6 +28,9 @@ export class ShieldStack extends Stack {
   readonly guardrailsAr: GuardrailsAr;
   readonly gatewayPolicy: GatewayPolicy;
   readonly memoryS3Vectors: MemoryS3Vectors;
+  readonly identityObo?: IdentityObo;
+  readonly runtimeV2: RuntimeV2;
+  readonly registryObs: RegistryObs;
   readonly orgScps?: OrgScps;
 
   constructor(scope: Construct, id: string, props: ShieldStackProps) {
@@ -68,6 +74,50 @@ export class ShieldStack extends Stack {
       vectorReaderRoleArns: config.vectorReaderRoleArns,
     });
 
+    if (config.obo) {
+      this.identityObo = new IdentityObo(this, "IdentityObo", {
+        namePrefix: config.namePrefix,
+        clientCredentialsSecretArn: config.obo.clientCredentialsSecretArn,
+        downstreamDiscoveryUrl: config.obo.downstreamDiscoveryUrl,
+        credentialsMode: config.obo.credentialsMode,
+        externalClientId: config.obo.externalClientId,
+        oboGrantType: config.obo.grantType,
+      });
+    }
+    for (const [key, r] of Object.entries(config.runtimes)) {
+      if (r.useObo && !this.identityObo) throw new Error(`runtime ${key} sets useObo but no obo settings are configured.`);
+    }
+    const oboProviderArn = this.identityObo?.provider.attrCredentialProviderArn;
+    this.runtimeV2 = new RuntimeV2(this, "RuntimeV2", {
+      namePrefix: config.namePrefix,
+      kmsKeyArn: this.securityFoundation.dataKey.attrArn,
+      jwtDiscoveryUrl: this.securityFoundation.discoveryUrl,
+      jwtAllowedClients: [this.securityFoundation.webClient.ref],
+      privateVpc: config.privateVpc,
+      guardrailArn: this.guardrailsAr.guardrail.attrGuardrailArn,
+      vectorIndexArn: this.memoryS3Vectors.vectorIndex.attrIndexArn,
+      runtimes: Object.fromEntries(
+        Object.entries(config.runtimes).map(([key, r]) => [key, {
+          ...r,
+          oauth2CredentialProviderArns: r.useObo && oboProviderArn ? [oboProviderArn] : [],
+          oauth2SecretArns: r.useObo ? [...(this.identityObo?.secretArns ?? [])] : [],
+          kmsSignKeyArns: r.signCards ? [this.securityFoundation.cardSigningKey.attrArn] : [],
+        }]),
+      ),
+      extraLogSources: {
+        "gateway-mcp": { arn: Lazy.string({ produce: () => this.gatewayPolicy.mcpGateway.attrGatewayArn }) },
+        ...(config.createHttpGateway ? { "gateway-http": { arn: httpGatewayArn } } : {}),
+        memory: { arn: this.memoryS3Vectors.memory.attrMemoryArn },
+      },
+    });
+    const runtimeTargets = Object.fromEntries(
+      config.httpGatewayRuntimeTargets.map((key) => {
+        const runtime = this.runtimeV2.runtimes.get(key);
+        if (!runtime) throw new Error(`httpGatewayRuntimeTargets names ${key}, which is not a runtime.`);
+        return [key, { runtimeArn: runtime.attrAgentRuntimeArn, description: `AgentCore Runtime ${key}` }];
+      }),
+    );
+
     this.gatewayPolicy = new GatewayPolicy(this, "GatewayPolicy", {
       namePrefix: config.namePrefix,
       controls: this.controls,
@@ -80,6 +130,14 @@ export class ShieldStack extends Stack {
       hitlStateMachineArn: config.hitlStateMachineArn === "" ? undefined : config.hitlStateMachineArn,
       createHttpGateway: config.createHttpGateway,
       memoryArn: this.memoryS3Vectors.memory.attrMemoryArn,
+      runtimeTargets,
+    });
+
+    this.registryObs = new RegistryObs(this, "RegistryObs", {
+      namePrefix: config.namePrefix,
+      kmsKeyArn: this.securityFoundation.dataKey.attrArn,
+      personaPrincipals: config.registryPersonaPrincipals,
+      publisherLambdaArn: config.registryPublisherLambdaArn === "" ? undefined : config.registryPublisherLambdaArn,
     });
 
     if (config.approvedMcpServicePrincipal !== "") {

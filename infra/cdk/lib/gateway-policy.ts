@@ -7,7 +7,7 @@
 //   denied by default (fail closed). Policies are created after the Gateway they name.
 // - Policy artifacts become one AgentCore policy per statement; the @id names the policy.
 import { readFileSync } from "node:fs";
-import { Aws, Stack, aws_bedrockagentcore as agentcore, aws_iam as iam, aws_kms as kms, aws_s3 as s3, aws_s3_deployment as s3deploy } from "aws-cdk-lib";
+import { Aws, Stack, Token, aws_bedrockagentcore as agentcore, aws_iam as iam, aws_kms as kms, aws_s3 as s3, aws_s3_deployment as s3deploy } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { type ControlLibrary, type Statement, assertUniqueNames } from "./control-renderer.js";
 
@@ -89,7 +89,7 @@ export class GatewayPolicy extends Construct {
       throw new Error("hitlStateMachineArn must be an unqualified state machine ARN (pinned, not an alias or version).");
     }
     for (const t of Object.values(runtimeTargets)) {
-      if (!RUNTIME_ARN.test(t.runtimeArn)) throw new Error("runtimeArn must be an AgentCore Runtime ARN.");
+      if (!Token.isUnresolved(t.runtimeArn) && !RUNTIME_ARN.test(t.runtimeArn)) throw new Error("runtimeArn must be an AgentCore Runtime ARN.");
     }
 
     // ---- tool schema bucket (the schemas the MCP Lambda targets read) --------------------------------

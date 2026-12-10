@@ -1,6 +1,24 @@
-﻿// Deployment settings, read from CDK context (cdk.json "shield", or `-c shield=<json>`). The defaults are
+import type { RuntimeSpec } from "./runtime-v2.js";
+
+// Deployment settings, read from CDK context (cdk.json "shield", or `-c shield=<json>`). The defaults are
 // placeholders in the style of infra/terraform/terraform.tfvars.example: replace them before you deploy.
 // Nothing here is a secret.
+export interface RuntimeConfig extends RuntimeSpec {
+  /** Give the runtime the OBO token exchange permissions (needs `obo`). */
+  readonly useObo?: boolean;
+  /** Let the runtime sign its Agent Card with the card signing key. */
+  readonly signCards?: boolean;
+}
+
+export interface OboConfig {
+  /** Secrets Manager secret (JSON) with the downstream OAuth client credentials. */
+  readonly clientCredentialsSecretArn: string;
+  readonly downstreamDiscoveryUrl: string;
+  readonly credentialsMode?: "write_only" | "external";
+  readonly externalClientId?: string;
+  readonly grantType?: "TOKEN_EXCHANGE" | "JWT_AUTHORIZATION_GRANT";
+}
+
 export interface ShieldConfig {
   readonly namePrefix: string;
   readonly environment: string;
@@ -25,6 +43,17 @@ export interface ShieldConfig {
   readonly vectorBucketName: string;
   readonly vectorWriterRoleArns: readonly string[];
   readonly vectorReaderRoleArns: readonly string[];
+  /** AgentCore Runtime agents by key (supervisor, triage, ...). Empty by default. */
+  readonly runtimes: Readonly<Record<string, RuntimeConfig>>;
+  /** Keys of runtimes to attach to the HTTP Gateway as targets. */
+  readonly httpGatewayRuntimeTargets: readonly string[];
+  readonly privateVpc?: { readonly subnetIds: readonly string[]; readonly securityGroupIds: readonly string[] };
+  /** On-behalf-of token exchange. Undefined disables it. */
+  readonly obo?: OboConfig;
+  /** Principals per registry persona (Admin, Publisher, Curator, Consumer). */
+  readonly registryPersonaPrincipals: Readonly<Record<string, readonly string[]>>;
+  /** ARN of the deployed registry publisher Lambda. Empty skips the schedule. */
+  readonly registryPublisherLambdaArn: string;
 }
 
 const DEFAULTS: ShieldConfig = {
@@ -46,6 +75,12 @@ const DEFAULTS: ShieldConfig = {
   vectorBucketName: "shield-vectors",
   vectorWriterRoleArns: ["arn:aws:iam::000000000000:role/shield-seeder"],
   vectorReaderRoleArns: [],
+  runtimes: {},
+  httpGatewayRuntimeTargets: [],
+  registryPersonaPrincipals: {},
+  registryPublisherLambdaArn: "",
+  obo: undefined,
+  privateVpc: undefined,
 };
 
 export function loadConfig(raw: unknown): ShieldConfig {

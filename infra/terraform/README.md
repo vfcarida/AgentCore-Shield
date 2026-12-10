@@ -57,4 +57,4 @@ CI runs the root tests and then each module's tests (`.github/workflows/ci.yml`,
 
 Daily drift detection (real resources against the state) is described in [docs/DRIFT_DETECTION.md](../../docs/DRIFT_DETECTION.md). It stays skipped until you configure a state backend and an AWS role.
 
-`verify_parity.py` exits 1 while `infra/cdk/` is empty; `--stack terraform` checks this stack alone.
+`verify_parity.py` checks both stacks; `--stack terraform` checks this stack alone and `--stack cdk` checks `infra/cdk/`.

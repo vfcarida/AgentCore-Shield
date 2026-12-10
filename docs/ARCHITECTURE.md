@@ -57,7 +57,7 @@ The [OWASP coverage matrix](assets/02-owasp-20-coverage-matrix.svg) uses seven c
 
 ## Infrastructure as code
 
-`control-library/` is the single source of control content. Parameters appear as `<<param>>` tokens declared in `control-library/catalog.yaml`, and `infra/terraform/modules/control-renderer` substitutes them with the same rules as `control-library/renderer.py`. `hashicorp/aws >= 6.68.0` lacks `definition.policy`, so those policies use `hashicorp/awscc` (hashicorp/aws#48648). The CDK stack is not written: `infra/cdk/` is empty, and `infra/terraform/verify_parity.py` reports that.
+`control-library/` is the single source of control content. Parameters appear as `<<param>>` tokens declared in `control-library/catalog.yaml`, and `infra/terraform/modules/control-renderer` substitutes them with the same rules as `control-library/renderer.py`. `hashicorp/aws >= 6.68.0` lacks `definition.policy`, so those policies use `hashicorp/awscc` (hashicorp/aws#48648). The CDK stack in `infra/cdk/` renders the same files with the same rules (`lib/control-renderer.ts`), and `infra/terraform/verify_parity.py --stack cdk` checks that every artifact and parameter is used there. Neither stack has been deployed.
 
 ## What is real and what is modeled
 

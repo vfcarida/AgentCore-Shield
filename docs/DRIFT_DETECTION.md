@@ -71,4 +71,4 @@ The first time you apply the stack, the missing-check alarm starts in alarm unti
 
 - None of this has been applied or run. No deployed stack, GitHub run or AWS account was involved, so the alarms, the topic and the key policy have only been checked with mock providers.
 - Creating the state bucket and the OIDC role.
-- The AWS CDK stack does not exist, so the same resources are not in CDK yet (the IaC parity rule asks for both).
+- The drift workflow reads a Terraform state, so it covers the Terraform stack only. The CDK stack has the same topic, alarms and dashboard (`infra/cdk/lib/security-foundation.ts`); drift for a CDK deployment is a CloudFormation drift detection run, which this workflow does not do.

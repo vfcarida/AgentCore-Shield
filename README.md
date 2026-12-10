@@ -33,7 +33,7 @@ Every tool call crosses the Gateway. Anything that errors, times out, or lacks c
 | Red-team suite | 1,500 cases and five CVE suites run in **mock mode**: the repository's interceptors and SDK checks run for real, and Cedar/Dogwood, Guardrails, and Automated Reasoning are modeled from `control-library/`. Live mode exists and has not been run against AWS. |
 | Findings | The runs found ten gaps. F1 (a payment allowed on a scope alone, without an approval), F2 (the read-then-write forbid never fired), F3 (benign memory writes denied for lack of a permit), F4 (approved refunds of 250 USD or more denied), F5 (any caller could approve a claim), F6 (no pinned schemas for the triage and memory tools), F7 (credentials that the response scrubber missed), F8 (non-canonical IPv4 forms bypassing the SSRF validator) and F9 (an unvalidated Region in the Runtime URL) are fixed. F10 (DNS names that resolve to internal addresses) is checked before an Agent Card is fetched, but the request still connects by name, so egress filtering is still needed. No OWASP case gap is left open. See [red-team/FINDINGS.md](red-team/FINDINGS.md). |
 | Terraform | Nine modules, `terraform test` passes with mock providers. Not applied to an AWS account yet. |
-| AWS CDK | **Not implemented.** `infra/cdk/` is empty. |
+| AWS CDK | TypeScript stack with one construct per Terraform module. It synthesizes and its tests pass; it is not deployed. See [infra/cdk/README.md](infra/cdk/README.md). |
 | Cost figures | Targets declared in [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), not billing data. |
 
 ## Quickstart
@@ -49,7 +49,7 @@ Pick a scenario, press Play, and compare the Red (unprotected) and Blue (Shield)
 
 ### 2. Deploy to AWS
 
-CDK is not available yet. Terraform is:
+Terraform is the tested path. The CDK stack in `infra/cdk/` has the same controls but has not been deployed. Terraform:
 
 ```bash
 cd infra/terraform
@@ -145,7 +145,7 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 | `control-library/` | Cedar, Dogwood, Guardrails, Automated Reasoning, and SCP files with `<<param>>` tokens |
 | `packages/strands-agentcore-shield/` | SDK: JWT verification, OBO exchange, signed agent cards, session lock, Titan drift scorer |
 | `agents/`, `interceptors/`, `tools/` | Five agents, Gateway interceptors, MCP Lambdas, HITL state machine |
-| `infra/terraform/` | Terraform stack (CDK pending) |
+| `infra/terraform/`, `infra/cdk/` | Terraform stack and CDK stack (same controls, same result) |
 | `frontend/` | Playground (Next.js, CopilotKit v2, AG-UI, A2UI) with the offline VCR engine |
 | `red-team/`, `benchmarks/` | Scenarios, runner, recorder, benchmark scripts |
 | `power/agentcore-shield-power/` | Kiro Power (Agent Plugins 1.0.0) |

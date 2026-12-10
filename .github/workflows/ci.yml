@@ -55,6 +55,8 @@ jobs:
       - run: uv sync --frozen
       - name: Control library (syntax, parameters, catalog)
         run: uv run python scripts/kiro-hooks/validate_controls.py --all
+      - name: Terraform and CDK use every catalog artifact and parameter
+        run: uv run python infra/terraform/verify_parity.py
       - name: Kiro Power against Agent Plugins 1.0.0
         run: uv run python scripts/validate_power_schema.py
       - name: Generated diagrams are current
