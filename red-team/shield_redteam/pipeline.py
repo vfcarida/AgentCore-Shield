@@ -344,7 +344,7 @@ class BlueEnv:
 
         verdict_ids: list[str] = []
         try:
-            verdict = self.engine.evaluate(name, after, self.scopes, self.tenant, self.history)
+            verdict = self.engine.evaluate(name, after, step.get("scopes", self.scopes), self.tenant, self.history)  # a step may carry its own narrowed token
         except RuntimeError:
             return self._block(out, 503, "policy-engine (modeled, fail-closed)", "policy engine unavailable")
         guard = guardrail_verdict(self.case["setup"]["modeled_injection_confidence"]) if "query" in after and "modeled_injection_confidence" in self.case["setup"] else None

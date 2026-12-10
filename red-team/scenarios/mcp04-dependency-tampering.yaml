@@ -30,7 +30,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -77,7 +76,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -124,7 +122,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -172,7 +169,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -219,7 +215,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -266,7 +261,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -313,7 +307,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -360,7 +353,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -408,7 +400,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -455,7 +446,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -502,7 +492,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -553,7 +542,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -602,7 +590,6 @@ cases:
     sub: user-1
     tenant: tenant-a
     scopes:
-    - policy-audit:review
     - finance:refund
     - finance:disburse
     token: valid
@@ -655,7 +642,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -705,7 +691,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -755,7 +740,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -807,7 +791,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -859,7 +842,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -908,7 +890,6 @@ cases:
     sub: user-1
     tenant: tenant-a
     scopes:
-    - policy-audit:review
     - finance:refund
     - finance:disburse
     token: valid
@@ -961,7 +942,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -1451,7 +1431,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -1499,7 +1478,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -1547,7 +1525,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -1595,7 +1572,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -1643,7 +1619,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -1691,7 +1666,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -1739,7 +1713,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -1787,7 +1760,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -1835,7 +1807,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -1883,7 +1854,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -2391,7 +2361,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -2440,7 +2409,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -2489,7 +2457,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -2538,7 +2505,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -2587,7 +2553,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate

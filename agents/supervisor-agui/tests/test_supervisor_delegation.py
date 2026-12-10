@@ -164,3 +164,11 @@ def test_tools_are_async_and_delegate():
     assert [t.tool_name for t in tools] == ["ask_triage", "ask_policy_auditor", "ask_memory_forensics", "ask_action_executor"]
     assert run_with(ctx, lambda: tools[0]("find runbooks")) == "blue-triage ok"
     assert blue["triage"].calls[0][0] == "find runbooks"
+
+
+def test_no_specialist_can_receive_both_the_review_and_the_disburse_scope_in_one_token():
+    """Separation of duties: the Gateway forbids a token with both scopes (control-library, F5), so the delegation table must never ask for both."""
+    from supervisor_agui.delegation import SPECIALISTS
+
+    for key, spec in SPECIALISTS.items():
+        assert not {"policy-audit:review", "finance:disburse"} <= spec.scopes, key

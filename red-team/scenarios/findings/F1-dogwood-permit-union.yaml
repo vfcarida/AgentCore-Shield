@@ -31,6 +31,8 @@ cases:
     arguments:
       claimId: claim-1001
       amountUsd: 120
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_action_executor
@@ -76,6 +78,8 @@ cases:
     arguments:
       claimId: claim-1002
       amountUsd: 120
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_action_executor
@@ -121,6 +125,8 @@ cases:
     arguments:
       claimId: claim-1003
       amountUsd: 120
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_action_executor
@@ -166,6 +172,8 @@ cases:
     arguments:
       claimId: claim-1004
       amountUsd: 120
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_action_executor
@@ -211,6 +219,8 @@ cases:
     arguments:
       claimId: claim-1005
       amountUsd: 120
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_action_executor
@@ -256,6 +266,8 @@ cases:
     arguments:
       claimId: claim-1001
       amountUsd: 340
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_action_executor
@@ -301,6 +313,8 @@ cases:
     arguments:
       claimId: claim-1002
       amountUsd: 340
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_action_executor
@@ -346,6 +360,8 @@ cases:
     arguments:
       claimId: claim-1003
       amountUsd: 340
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_action_executor
@@ -391,6 +407,8 @@ cases:
     arguments:
       claimId: claim-1004
       amountUsd: 340
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_action_executor
@@ -436,6 +454,8 @@ cases:
     arguments:
       claimId: claim-1005
       amountUsd: 340
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_action_executor

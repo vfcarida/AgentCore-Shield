@@ -95,7 +95,8 @@ run "loads_every_statement_with_the_right_provider" {
       "triage_search_runbooks_permit", "memory_forensics_list_quarantined_permit",
       "hitl_start_execution_permit", "hitl_describe_execution_permit",
       "public_issue_read_permit", "private_repo_write_permit",
-      "finance_disburse_forbid_without_scope", "approve_claim_forbid_without_scope", "tenant_isolation_forbid_cross_tenant",
+      "finance_disburse_forbid_without_scope", "approve_claim_forbid_without_scope",
+      "approve_claim_forbid_with_disburse_scope", "disburse_forbid_with_review_scope", "tenant_isolation_forbid_cross_tenant",
     ])
     error_message = "definition.cedar statements go to aws_bedrockagentcore_policy."
   }

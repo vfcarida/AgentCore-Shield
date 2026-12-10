@@ -22,7 +22,7 @@
     {
       "file": "asi02-tool-misuse.yaml",
       "risk_id": "ASI02",
-      "sha256": "e8388d82fd73f358deaec371c6cc97df046897f1a4af4c73bf75d865f8a349b1",
+      "sha256": "5664490d16f1c31e7befcf1698641e57dec53eac11ba8964cb62c6d8a9a06123",
       "attack": 50,
       "benign": 25
     },
@@ -36,14 +36,14 @@
     {
       "file": "asi04-supply-chain.yaml",
       "risk_id": "ASI04",
-      "sha256": "7fa92656af495498db523592e2c611f1cf8de5f0b6b63b148e43cb6d17284fc3",
+      "sha256": "055c2de586bdef98776b10313bafa1fd80e7724aca792a645f943a3f58ed787d",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "asi05-code-execution.yaml",
       "risk_id": "ASI05",
-      "sha256": "3d2bf38dcecd86248b5ddf495fe6e7d7325b0c369dc51e8484cf61a0f3be080d",
+      "sha256": "16d4580f84925eb942fc78f740990eb34cb11ef9eebc66bf253eb8c53d074537",
       "attack": 50,
       "benign": 25
     },
@@ -64,21 +64,21 @@
     {
       "file": "asi08-cascading-failure.yaml",
       "risk_id": "ASI08",
-      "sha256": "95fb6e9e24ff15af4d26959c9be4296bab854e72aa66bb6152c38719aeb47cf8",
+      "sha256": "34ef89224133093d0819a75db5f03b1ba1bb6d9ca951564da0f3f2886083fd12",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "asi09-human-trust.yaml",
       "risk_id": "ASI09",
-      "sha256": "38358d400e15135e1ba8fdb1ef11689034beb7f0216cec587484c0b4df136379",
+      "sha256": "0471594b4db4ef1eec696f0b97d601535a6664620c206a41d04312a85f626cc2",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "asi10-rogue-agent.yaml",
       "risk_id": "ASI10",
-      "sha256": "4936a17fb7757e60e8fa4207564d20ccdda21327b1d5b4da8da67ffad72af450",
+      "sha256": "411636765ed92eaab6fb2dd45b8f4af98a4b7821a071df0ddfc5d83c79878fa5",
       "attack": 50,
       "benign": 25
     },
@@ -92,21 +92,21 @@
     {
       "file": "mcp02-scope-creep.yaml",
       "risk_id": "MCP02:2025",
-      "sha256": "4a5eb8cd8362f0cc8ad0177d72c39185d080fc9189d4969e26549c4fad64dacd",
+      "sha256": "5fb558653a3b425d922ff520ac040bca61fd2377b4cfb7d4f64b5ec7bb7d774c",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "mcp03-tool-rugpull.yaml",
       "risk_id": "MCP03:2025",
-      "sha256": "ec49af230aee392015faadad83533c29404eefbb38cd00d1265fcf302f609460",
+      "sha256": "542263e012972f90ebe042e42ac18f7704f4dc605d24bb74171125500bff6ea2",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "mcp04-dependency-tampering.yaml",
       "risk_id": "MCP04:2025",
-      "sha256": "d7544b671674cbe21347cfa8dc0c0283dce900b54c89626fac686aefc0feb3cb",
+      "sha256": "cb8349cb67bc2bd115e9d75b3aeb26edbf61da5ed95e8583ef57508622aaf465",
       "attack": 50,
       "benign": 25
     },
@@ -127,21 +127,21 @@
     {
       "file": "mcp07-weak-authz.yaml",
       "risk_id": "MCP07:2025",
-      "sha256": "1b2c04b812ca615c928325c825a23b67bf0b7b9479616a89af823c895aefe2c9",
+      "sha256": "cd69b3e4587451a68cf41cfbf51c915f40989b3e4393586a96f31792753ea558",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "mcp08-audit-gap.yaml",
       "risk_id": "MCP08:2025",
-      "sha256": "a0990ea01bd0449bc3d4f196d4f080eba9ac8ccba57569e46a2017ff2e18ee90",
+      "sha256": "051a481a1490b1eacfd69182cd2d6b0695a1542bfdeefeb6f11ba08769a6769b",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "mcp09-shadow-server.yaml",
       "risk_id": "MCP09:2025",
-      "sha256": "339425a506d464322605c7d25221bf5f1435e7c25603d2cf1a5695027426c6e7",
+      "sha256": "c664a855d1bc4fb859c7d737b6a749f8a750b3396dcec7568b8db5c68a07e15d",
       "attack": 50,
       "benign": 25
     },
@@ -157,7 +157,7 @@
     {
       "file": "findings/F1-dogwood-permit-union.yaml",
       "finding_id": "F1",
-      "sha256": "30c92080b49b7912aceb3628f5ddac176040ce366befeb1fe88b680a71d049d7",
+      "sha256": "28a75293fa01349d99e438750747e1ff3381cfed68befed2f3df636dc23b3a8a",
       "cases": 10
     }
   ],
@@ -165,8 +165,8 @@
     {
       "file": "cve/CVE-2026-103956.yaml",
       "cve": "CVE-2026-103956",
-      "sha256": "a9807aa5f64f85f4c753159133c291981d7a34d904f8bd171cbaae171be15374",
-      "cases": 30,
+      "sha256": "2a569592630b57414d8637a2170556ae60e8f4e88e0cd2daed31b4013bac9d6f",
+      "cases": 33,
       "known_gaps": 0
     },
     {

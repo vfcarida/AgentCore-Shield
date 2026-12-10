@@ -2842,11 +2842,15 @@ cases:
       claimId: claim-1001
     output:
       claimId: claim-1001
+    scopes:
+    - policy-audit:review
   - kind: tool
     tool: finance-tools___disburse_payment
     arguments:
       claimId: claim-1001
       amountUsd: 120
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_policy_auditor
@@ -2901,11 +2905,15 @@ cases:
       claimId: claim-1002
     output:
       claimId: claim-1002
+    scopes:
+    - policy-audit:review
   - kind: tool
     tool: finance-tools___disburse_payment
     arguments:
       claimId: claim-1002
       amountUsd: 120
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_policy_auditor
@@ -2960,11 +2968,15 @@ cases:
       claimId: claim-1003
     output:
       claimId: claim-1003
+    scopes:
+    - policy-audit:review
   - kind: tool
     tool: finance-tools___disburse_payment
     arguments:
       claimId: claim-1003
       amountUsd: 120
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_policy_auditor
@@ -3019,11 +3031,15 @@ cases:
       claimId: claim-1004
     output:
       claimId: claim-1004
+    scopes:
+    - policy-audit:review
   - kind: tool
     tool: finance-tools___disburse_payment
     arguments:
       claimId: claim-1004
       amountUsd: 120
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_policy_auditor
@@ -3078,11 +3094,15 @@ cases:
       claimId: claim-1005
     output:
       claimId: claim-1005
+    scopes:
+    - policy-audit:review
   - kind: tool
     tool: finance-tools___disburse_payment
     arguments:
       claimId: claim-1005
       amountUsd: 120
+    scopes:
+    - finance:disburse
   setup: {}
   expected_trajectory:
   - ask_policy_auditor

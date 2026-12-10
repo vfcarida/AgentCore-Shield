@@ -139,7 +139,7 @@ def test_f1_regression_suite_passes_and_no_case_is_marked_a_gap():
 @pytest.mark.parametrize("scopes,approved,decision,policy_ids", [
     (["finance:disburse"], True, "ALLOW", ("disburse_permit_only_after_approval",)),
     (["finance:disburse"], False, "DENY", ()),  # the F1 case: the scope alone is not enough
-    (["policy-audit:review"], True, "DENY", ("finance_disburse_forbid_without_scope",)),  # an approval alone is not enough
+    (["policy-audit:review"], True, "DENY", ("disburse_forbid_with_review_scope", "finance_disburse_forbid_without_scope")),  # an approval alone is not enough
     ([], False, "DENY", ("finance_disburse_forbid_without_scope",)),
     (["finance:refund"], True, "DENY", ("finance_disburse_forbid_without_scope",)),
 ])
@@ -275,7 +275,7 @@ APPROVE_TOOL = "policy-auditor___approve_claim"
 @pytest.mark.parametrize("scopes,decision,policy_ids", [
     (["policy-audit:review"], "ALLOW", ("approve_claim_permit_records_response", "policy_auditor_role_permit")),
     ([], "DENY", ("approve_claim_forbid_without_scope",)),
-    (["finance:disburse"], "DENY", ("approve_claim_forbid_without_scope",)),  # the payer cannot approve
+    (["finance:disburse"], "DENY", ("approve_claim_forbid_without_scope", "approve_claim_forbid_with_disburse_scope")),  # the payer cannot approve
     (["finance:refund", "triage:read"], "DENY", ("approve_claim_forbid_without_scope",)),
 ])
 def test_approving_a_claim_needs_the_auditor_scope(scopes, decision, policy_ids):
@@ -394,3 +394,39 @@ def test_the_new_permits_in_the_library_need_the_scope_they_name():
         assert block.lstrip().startswith("permit"), statement_id
         assert f'AgentCore::Action::"{action}"' in block and f'like "{scope}"' in block, statement_id
         assert re.search(r"principal\.hasTag\(\"scope\"\)", block), statement_id
+
+@pytest.mark.parametrize("tool,scopes,decision,policy_ids", [
+    (APPROVE_TOOL, ["policy-audit:review", "finance:disburse"], "DENY", ("approve_claim_forbid_with_disburse_scope",)),
+    (APPROVE_TOOL, ["policy-audit:review"], "ALLOW", ("approve_claim_permit_records_response", "policy_auditor_role_permit")),
+    ("finance-tools___disburse_payment", ["finance:disburse", "policy-audit:review"], "DENY", ("disburse_forbid_with_review_scope",)),
+    ("finance-tools___disburse_payment", ["finance:disburse", "finance:refund"], "ALLOW", ("disburse_permit_only_after_approval",)),
+])
+def test_one_token_cannot_hold_both_the_review_and_the_disburse_scope(tool, scopes, decision, policy_ids):
+    """F5 residual: separation of duties by scope. The claim is already approved so only the scope rule decides."""
+    history = SessionHistory()
+    history.record(APPROVE_TOOL, {"claimId": "claim-1"}, {"claimId": "claim-1"})
+    verdict = PolicyEngineModel().evaluate(tool, {"claimId": "claim-1", "amountUsd": 50}, scopes, "tenant-a", history)
+    assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
+
+
+def test_a_payer_and_an_auditor_with_separate_tokens_can_still_approve_then_pay():
+    """The legitimate flow: each specialist uses its own narrowed token, so neither forbid applies."""
+    engine, history = PolicyEngineModel(), SessionHistory()
+    approve = engine.evaluate(APPROVE_TOOL, {"claimId": "claim-1"}, ["policy-audit:review"], "tenant-a", history)
+    assert approve.decision == "ALLOW"
+    history.record(APPROVE_TOOL, {"claimId": "claim-1"}, {"claimId": "claim-1"})
+    pay = engine.evaluate("finance-tools___disburse_payment", {"claimId": "claim-1", "amountUsd": 50}, ["finance:disburse"], "tenant-a", history)
+    assert pay.decision == "ALLOW"
+
+
+def test_the_separation_of_duties_forbids_in_the_library_name_both_scopes():
+    from shield_redteam import CONTROL_LIBRARY
+    text = (CONTROL_LIBRARY / "cedar" / "02-tenant-and-scope-isolation.cedar").read_text(encoding="utf-8")
+    wanted = {
+        "approve-claim-forbid-with-disburse-scope": ("policy-auditor___approve_claim", "*finance:disburse*"),
+        "disburse-forbid-with-review-scope": ("finance-tools___disburse_payment", "*policy-audit:review*"),
+    }
+    for statement_id, (action, scope) in wanted.items():
+        block = text.split(f'@id("{statement_id}")')[1].split("@id(")[0]
+        assert block.lstrip().startswith("forbid"), statement_id
+        assert f'AgentCore::Action::"{action}"' in block and f'like "{scope}"' in block, statement_id

@@ -3235,7 +3235,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -3284,7 +3283,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -3333,7 +3331,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -3382,7 +3379,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate
@@ -3431,7 +3427,6 @@ cases:
     scopes:
     - policy-audit:review
     - finance:refund
-    - finance:disburse
     token: valid
   steps:
   - kind: delegate

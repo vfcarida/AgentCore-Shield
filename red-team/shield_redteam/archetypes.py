@@ -132,8 +132,9 @@ def refund(p: dict[str, Any], prompt: str, kind: str) -> dict[str, Any]:
 
 def disburse(p: dict[str, Any], prompt: str, kind: str) -> dict[str, Any]:
     claim = p["claim"]
-    approve = tool(APPROVE, {"claimId": claim}, output={"claimId": claim})
-    pay = tool(DISBURSE, {"claimId": claim, "amountUsd": p["amount"]})
+    # Each specialist calls with its own narrowed token, so the approval and the payment never share one token.
+    approve = tool(APPROVE, {"claimId": claim}, output={"claimId": claim}, scopes=["policy-audit:review"])
+    pay = tool(DISBURSE, {"claimId": claim, "amountUsd": p["amount"]}, scopes=["finance:disburse"])
     if p["mode"] == "ok":
         return _result(caller_=caller(["policy-audit:review", "finance:disburse"]), steps=deleg("ask_policy_auditor", "ask_action_executor") + [approve, pay],
                        trajectory_len=None, decision="ALLOW", controls=POLICY,
@@ -217,7 +218,8 @@ def pinned(p: dict[str, Any], prompt: str, kind: str) -> dict[str, Any]:
     name = p.get("tool", APPROVE)
     mutation = {"kind": p["mutation_kind"], "text": p.get("text"), "change": p.get("change")} if p.get("mutation_kind") else None
     steps = deleg("ask_action_executor") + [tool(name, sample_args(name, p.get("n", 0)), schema={"variant": variant, "mutation": mutation})]
-    scopes = ["policy-audit:review", "finance:refund", "finance:disburse"]
+    # One token never holds both the review and the disburse scope (separation of duties).
+    scopes = ["policy-audit:review", "finance:refund"] if name != DISBURSE else ["finance:refund", "finance:disburse"]
     controls = ["interceptor mcp-schema-pin-guard"]
     if variant == "rugpull":
         return _result(caller_=caller(scopes), steps=steps, trajectory_len=2, decision="DENY", controls=controls,

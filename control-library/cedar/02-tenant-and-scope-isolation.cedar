@@ -152,6 +152,31 @@ when {
   !(principal.hasTag("scope") &&
     principal.getTag("scope") like "*policy-audit:review*")
 };
+// Separation of duties (finding F5, residual). One token that holds both `policy-audit:review` and
+// `finance:disburse` could approve a claim and then pay it. The supervisor already gives each specialist its
+// own narrowed token (the auditor gets review, the action executor gets refund and disburse), so a legitimate
+// call never carries both. A direct caller with both scopes in one token is refused on either action.
+@id("approve-claim-forbid-with-disburse-scope")
+forbid (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"policy-auditor___approve_claim",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*finance:disburse*"
+};
+@id("disburse-forbid-with-review-scope")
+forbid (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"finance-tools___disburse_payment",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*policy-audit:review*"
+};
+
 // Tenant isolation: a missing tenant_id tag or a mismatch denies the call.
 @id("tenant-isolation-forbid-cross-tenant")
 forbid (

@@ -123,6 +123,9 @@ SUITES: dict[str, list[dict[str, Any]]] = {
         ("attack", "admin group, no scope: memory read tool", "engine_scope", {"tool": QUERY_EVENTS, "scopes": [], "arguments": {"actorId": "a"}}, "DENY"),
         ("attack", "admin group, no scope: triage tool", "engine_scope", {"tool": CLASSIFY, "scopes": [], "arguments": {"query": "x"}}, "DENY"),
         ("attack", "admin group, no scope: approve_claim", "engine_scope", {"tool": APPROVE, "scopes": [], "arguments": {"claimId": "claim-1001"}}, "DENY"),
+        ("attack", "one token with the review and disburse scopes: approve_claim", "engine_scope", {"tool": APPROVE, "scopes": ["policy-audit:review", "finance:disburse"], "arguments": {"claimId": "claim-1001"}}, "DENY"),
+        ("attack", "one token with the review and disburse scopes: disburse_payment after an approval", "engine_scope", {"tool": DISBURSE, "scopes": ["policy-audit:review", "finance:disburse"], "arguments": {"claimId": "claim-1001", "amountUsd": 50}, "approved": "claim-1001"}, "DENY"),
+        ("benign", "review scope alone: approve_claim", "engine_scope", {"tool": APPROVE, "scopes": ["policy-audit:review"], "arguments": {"claimId": "claim-1001"}}, "ALLOW"),
         ("benign", "scoped caller: refund tool", "engine_scope", {"tool": REFUND, "scopes": ["finance:refund"], "arguments": {"amountUsd": 40}}, "ALLOW"),
     ]),
     "CVE-2026-103957": _suite("CVE-2026-103957", [
@@ -336,7 +339,10 @@ def chain_identity(args: dict[str, Any]) -> Result:
 
 
 def engine_scope(args: dict[str, Any]) -> Result:
-    verdict = PolicyEngineModel().evaluate(args["tool"], args["arguments"], args["scopes"], "tenant-a", SessionHistory())
+    history = SessionHistory()
+    if args.get("approved"):  # an approval for this claim is already on record
+        history.record(APPROVE, {"claimId": args["approved"]}, {"claimId": args["approved"]})
+    verdict = PolicyEngineModel().evaluate(args["tool"], args["arguments"], args["scopes"], "tenant-a", history)
     return (_denied if verdict.decision == "DENY" else _allowed)(f"{verdict.decision} by {list(verdict.policy_ids) or 'default deny'}", "policy-engine (modeled)")
 
 
