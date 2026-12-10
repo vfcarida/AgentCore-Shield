@@ -19,6 +19,7 @@ One stack, `ShieldStack`, with one construct per Terraform module.
 | `gateway-policy.ts` | `gateway-policy` | The policy engine, both Gateways, their roles and targets, the tool schema bucket, and one AgentCore policy per control-library statement. |
 | `registry-obs.ts` | `registry-obs` | The Agent Registry, the persona roles and the publisher schedule. |
 | `org-scps.ts` | `org-scps` | The optional MCP governance service control policy. |
+| `lambdas.ts` | `lambdas` | The two Gateway interceptor Lambdas, their DynamoDB tables, the pin parameter and the optional ADOT layer. Off by default (`createLambdas`); see `docs/ADOT_LAMBDA.md`. |
 
 ## Use it
 

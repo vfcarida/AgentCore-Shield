@@ -79,7 +79,7 @@ export class GatewayPolicy extends Construct {
     }
     if (sessionTimeout < 900 || sessionTimeout > 28800) throw new Error("sessionTimeoutSeconds must be from 900 to 28800.");
     for (const [k, v] of [["requestInterceptorLambdaArn", props.requestInterceptorLambdaArn], ["responseInterceptorLambdaArn", props.responseInterceptorLambdaArn]] as const) {
-      if (!LAMBDA_ARN.test(v)) throw new Error(`${k} must be a Lambda function ARN.`);
+      if (!Token.isUnresolved(v) && !LAMBDA_ARN.test(v)) throw new Error(`${k} must be a Lambda function ARN.`);
     }
     for (const [name, t] of Object.entries(targets)) {
       if (!TARGET_NAME.test(name) || name.includes("___")) throw new Error("Target names must match the Gateway pattern and must not contain ___ (the tool name separator).");

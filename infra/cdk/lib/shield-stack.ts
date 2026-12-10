@@ -8,6 +8,7 @@ import { ControlLibrary } from "./control-renderer.js";
 import { GatewayPolicy } from "./gateway-policy.js";
 import { GuardrailsAr } from "./guardrails-ar.js";
 import { IdentityObo } from "./identity-obo.js";
+import { Lambdas } from "./lambdas.js";
 import { MemoryS3Vectors } from "./memory-s3vectors.js";
 import { OrgScps } from "./org-scps.js";
 import { RegistryObs } from "./registry-obs.js";
@@ -29,6 +30,7 @@ export class ShieldStack extends Stack {
   readonly gatewayPolicy: GatewayPolicy;
   readonly memoryS3Vectors: MemoryS3Vectors;
   readonly identityObo?: IdentityObo;
+  readonly lambdas?: Lambdas;
   readonly runtimeV2: RuntimeV2;
   readonly registryObs: RegistryObs;
   readonly orgScps?: OrgScps;
@@ -118,14 +120,29 @@ export class ShieldStack extends Stack {
       }),
     );
 
+    // The interceptors are created before the Gateway that calls them, so the request interceptor finds the
+    // Gateway by name (`<prefix>-mcp`).
+    if (config.createLambdas) {
+      this.lambdas = new Lambdas(this, "Lambdas", {
+        namePrefix: config.namePrefix,
+        packageDir: config.lambdaPackageDir === "" ? resolve(CONTROL_LIBRARY_DIR, "..", "dist", "lambdas") : config.lambdaPackageDir,
+        kmsKeyArn: this.securityFoundation.dataKey.attrArn,
+        alertTopicArn: this.securityFoundation.alertsTopic.ref,
+        gatewayName: `${config.namePrefix}-mcp`,
+        architecture: config.lambdaArchitecture,
+        adotLayerArn: config.adotLayerArn === "" ? undefined : config.adotLayerArn,
+        adotSamplingRatio: config.adotSamplingRatio,
+      });
+    }
+
     this.gatewayPolicy = new GatewayPolicy(this, "GatewayPolicy", {
       namePrefix: config.namePrefix,
       controls: this.controls,
       kmsKeyArn: this.securityFoundation.dataKey.attrArn,
       jwtDiscoveryUrl: this.securityFoundation.discoveryUrl,
       jwtAllowedClients: [this.securityFoundation.webClient.ref],
-      requestInterceptorLambdaArn: config.requestInterceptorLambdaArn,
-      responseInterceptorLambdaArn: config.responseInterceptorLambdaArn,
+      requestInterceptorLambdaArn: this.lambdas?.requestInterceptor.functionArn ?? config.requestInterceptorLambdaArn,
+      responseInterceptorLambdaArn: this.lambdas?.responseInterceptor.functionArn ?? config.responseInterceptorLambdaArn,
       mcpLambdaTargets: config.mcpLambdaTargets,
       hitlStateMachineArn: config.hitlStateMachineArn === "" ? undefined : config.hitlStateMachineArn,
       createHttpGateway: config.createHttpGateway,

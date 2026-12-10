@@ -39,6 +39,15 @@ export interface ShieldConfig {
   /** Pinned Step Functions state machine for human approvals. Empty disables the HITL target. */
   readonly hitlStateMachineArn: string;
   readonly createHttpGateway: boolean;
+  /** Create the two interceptor Lambdas here (scripts/build_lambdas.py builds the packages). When false, the two ARNs above are used. */
+  readonly createLambdas: boolean;
+  /** Directory written by scripts/build_lambdas.py. Empty means dist/lambdas at the repository root. */
+  readonly lambdaPackageDir: string;
+  /** Must match the build (--arch) and the ADOT layer. */
+  readonly lambdaArchitecture: "arm64" | "x86_64";
+  /** ARN of the ADOT Lambda layer for Python (this Region and architecture). Empty leaves tracing off. */
+  readonly adotLayerArn: string;
+  readonly adotSamplingRatio: number;
   /** S3 Vectors bucket for RAG, and the roles that may write (the seeding role) and read (the agent runtime roles) vectors. */
   readonly vectorBucketName: string;
   readonly vectorWriterRoleArns: readonly string[];
@@ -72,6 +81,11 @@ const DEFAULTS: ShieldConfig = {
   mcpLambdaTargets: {},
   hitlStateMachineArn: "",
   createHttpGateway: true,
+  createLambdas: false,
+  lambdaPackageDir: "",
+  lambdaArchitecture: "arm64",
+  adotLayerArn: "",
+  adotSamplingRatio: 1,
   vectorBucketName: "shield-vectors",
   vectorWriterRoleArns: ["arn:aws:iam::000000000000:role/shield-seeder"],
   vectorReaderRoleArns: [],
