@@ -242,6 +242,8 @@ export class ShieldStack extends Stack {
         approvalApiId: this.hitl?.api.ref,
         availabilityTargetPct: config.sloAvailabilityTargetPct,
         latencySloMs: config.sloLatencyMs,
+        policyEngineId: this.gatewayPolicy.policyEngine.attrPolicyEngineId,
+        driftAlarmName: `${prefix}-drift-detected`,
       });
     }
 

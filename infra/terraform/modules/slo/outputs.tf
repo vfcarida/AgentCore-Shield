@@ -11,6 +11,11 @@ output "alarm_arns" {
   }
 }
 
+output "security_alarm_arn" {
+  description = "Composite security alarm (policy denials or drift), or null when neither is configured."
+  value       = try(aws_cloudwatch_composite_alarm.security[0].arn, null)
+}
+
 output "error_budget_pct" {
   value = local.budget_pct
 }

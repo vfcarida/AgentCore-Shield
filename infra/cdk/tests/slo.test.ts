@@ -66,6 +66,44 @@ describe("burn-rate alarms", () => {
   });
 });
 
+describe("security alarm", () => {
+  const engine = "shield_policies-abcde12345";
+  const composites = (t: Template): Resource[] => Object.values(t.findResources("AWS::CloudWatch::CompositeAlarm")) as Resource[];
+  const security = (t: Template): Resource | undefined => composites(t).find((c) => c.Properties["AlarmName"] === "shield-security-alert");
+
+  it("is absent without inputs", () => {
+    const t = slo();
+    expect(security(t)).toBeUndefined();
+    expect(alarm(t, "shield-security-policy-denies")).toEqual({});
+  });
+
+  it("joins policy denials and drift with OR and notifies the alerts topic", () => {
+    const t = slo({ policyEngineId: engine, driftAlarmName: "shield-drift-detected" });
+    expect(security(t)?.Properties["AlarmRule"]).toBe("ALARM(shield-security-policy-denies) OR ALARM(shield-drift-detected)");
+    expect(security(t)?.Properties["AlarmActions"]).toEqual([TOPIC]);
+    expect(alarm(t, "shield-security-policy-denies")).toMatchObject({
+      Namespace: "AWS/Bedrock-AgentCore", MetricName: "DenyDecisions", Statistic: "Sum", Period: 300, EvaluationPeriods: 2, DatapointsToAlarm: 2,
+      Threshold: 10, ComparisonOperator: "GreaterThanThreshold", TreatMissingData: "notBreaching",
+      Dimensions: [{ Name: "OperationName", Value: "AuthorizeAction" }, { Name: "PolicyEngine", Value: engine }],
+    });
+    expect(alarm(t, "shield-security-policy-denies")["AlarmActions"]).toBeUndefined(); // an input, not a notifier
+    expect(body(t).widgets).toHaveLength(8); // the alarm widget lists it, no widget is added
+    expect(body(t).widgets.find((w) => w["type"] === "alarm")?.["properties"]["alarms"]).toHaveLength(4); // two burn rates, latency, security
+  });
+
+  it("takes other dimensions when the account publishes another combination", () => {
+    const t = slo({ policyEngineId: engine, policyDenyDimensions: { PolicyEngine: engine } });
+    expect(alarm(t, "shield-security-policy-denies")["Dimensions"]).toEqual([{ Name: "PolicyEngine", Value: engine }]);
+  });
+
+  it("can rest on drift alone, and rejects a non-positive threshold", () => {
+    const t = slo({ driftAlarmName: "shield-drift-detected" });
+    expect(security(t)?.Properties["AlarmRule"]).toBe("ALARM(shield-drift-detected)");
+    expect(alarm(t, "shield-security-policy-denies")).toEqual({});
+    expect(() => slo({ policyEngineId: engine, policyDenyThreshold: 0 })).toThrow(/policyDenyThreshold/);
+  });
+});
+
 describe("dashboard", () => {
   it("shows the SLOs with their targets and the functions", () => {
     const t = slo();
@@ -104,7 +142,8 @@ describe("the whole stack", () => {
     t.hasResourceProperties("AWS::CloudWatch::Dashboard", { DashboardName: "shield-slo" });
     const text = flat((Object.values(t.findResources("AWS::CloudWatch::Dashboard")) as Resource[]).find((d) => flat(d.Properties["DashboardName"]) === "shield-slo")?.Properties["DashboardBody"]);
     for (const n of ["shield-request-pipeline", "shield-mcp-tools", "shield-hitl-callback", "ExecutionsFailed"]) expect(text).toContain(n);
-    t.resourceCountIs("AWS::CloudWatch::CompositeAlarm", 2);
+    t.resourceCountIs("AWS::CloudWatch::CompositeAlarm", 3); // two burn rates and the security alarm
+    t.hasResourceProperties("AWS::CloudWatch::CompositeAlarm", { AlarmName: "shield-security-alert", AlarmRule: "ALARM(shield-security-policy-denies) OR ALARM(shield-drift-detected)" });
   }, 60000);
 
   it("can be turned off", () => {

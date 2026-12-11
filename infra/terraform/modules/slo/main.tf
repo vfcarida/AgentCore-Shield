@@ -25,6 +25,13 @@ locals {
   fast_windows = { long = 3600, short = 300 }
   slow_windows = { long = 21600, short = 1800 }
 
+  # The security alarm joins whatever signals exist: a spike of policy denials and the drift alarm.
+  security_parts = compact([
+    var.include_policy ? aws_cloudwatch_metric_alarm.policy_deny[0].alarm_name : null,
+    var.drift_alarm_name,
+  ])
+  policy_deny_dimensions = coalesce(var.policy_deny_dimensions, { OperationName = "AuthorizeAction", PolicyEngine = var.policy_engine_id })
+
   hitl_rows  = var.include_hitl ? 1 : 0
   alarm_y    = 18 + 6 * local.hitl_rows
   have_funcs = length(var.function_names) > 0
@@ -182,6 +189,36 @@ resource "aws_cloudwatch_metric_alarm" "latency" {
   tags                = var.tags
 }
 
+# A spike of denied tool calls: a prompt-injection campaign, a stolen token, or a policy that is too strict.
+# The 4xx errors of the SLO do not show it, because a denial is the control working.
+resource "aws_cloudwatch_metric_alarm" "policy_deny" {
+  count               = var.include_policy ? 1 : 0
+  alarm_name          = "${var.name_prefix}-security-policy-denies"
+  alarm_description   = "More than ${var.policy_deny_threshold} tool calls denied by the policy engine in 5 minutes, twice in a row. One input of the security alarm."
+  namespace           = local.ns
+  metric_name         = "DenyDecisions"
+  dimensions          = local.policy_deny_dimensions
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 2
+  datapoints_to_alarm = 2
+  threshold           = var.policy_deny_threshold
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  tags                = var.tags
+}
+
+# One state for "something security-relevant is happening". The drift alarm also notifies on its own, so a drift
+# is never hidden by an open denial spike.
+resource "aws_cloudwatch_composite_alarm" "security" {
+  count             = length(local.security_parts) > 0 ? 1 : 0
+  alarm_name        = "${var.name_prefix}-security-alert"
+  alarm_description = "Security event: a spike of policy denials or drift found outside the IaC."
+  alarm_rule        = join(" OR ", [for n in local.security_parts : "ALARM(${n})"])
+  alarm_actions     = [var.alarm_topic_arn]
+  tags              = var.tags
+}
+
 # ---- dashboard --------------------------------------------------------------------------------------
 resource "aws_cloudwatch_dashboard" "slo" {
   dashboard_name = "${var.name_prefix}-slo"
@@ -301,11 +338,14 @@ resource "aws_cloudwatch_dashboard" "slo" {
           height = 6
           properties = {
             title = "SLO alarms"
-            alarms = [
-              aws_cloudwatch_composite_alarm.error_burn_fast.arn,
-              aws_cloudwatch_composite_alarm.error_burn_slow.arn,
-              aws_cloudwatch_metric_alarm.latency.arn,
-            ]
+            alarms = concat(
+              [
+                aws_cloudwatch_composite_alarm.error_burn_fast.arn,
+                aws_cloudwatch_composite_alarm.error_burn_slow.arn,
+                aws_cloudwatch_metric_alarm.latency.arn,
+              ],
+              aws_cloudwatch_composite_alarm.security[*].arn,
+            )
           }
         },
       ],

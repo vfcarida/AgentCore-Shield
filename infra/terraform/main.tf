@@ -179,6 +179,9 @@ module "slo" {
     var.create_registry_publisher ? ["${var.name_prefix}-registry-publisher"] : [],
   )
   include_hitl            = var.create_hitl
+  include_policy          = true
+  policy_engine_id        = element(split("/", module.gateway_policy.policy_engine_arn), 1)
+  drift_alarm_name        = "${var.name_prefix}-drift-detected"
   state_machine_arn       = var.create_hitl ? module.hitl[0].state_machine_arn : null
   approval_api_id         = var.create_hitl ? module.hitl[0].api_id : null
   availability_target_pct = var.slo_availability_target_pct

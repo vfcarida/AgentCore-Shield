@@ -70,3 +70,36 @@ variable "slow_burn_rate" {
   type        = number
   default     = 6
 }
+variable "include_policy" {
+  description = "Create the policy-denials alarm. Needs policy_engine_id."
+  type        = bool
+  default     = false
+}
+
+variable "policy_engine_id" {
+  description = "Identifier of the AgentCore policy engine. AgentCore publishes DenyDecisions with it as the PolicyEngine dimension."
+  type        = string
+  default     = null
+}
+
+variable "policy_deny_dimensions" {
+  description = "Dimensions of the DenyDecisions metric, when your account publishes another combination than OperationName and PolicyEngine (check CloudWatch, All metrics, AWS/Bedrock-AgentCore). Null uses OperationName = AuthorizeAction and the policy engine."
+  type        = map(string)
+  default     = null
+}
+
+variable "policy_deny_threshold" {
+  description = "Denied tool calls in 5 minutes, for 2 periods in a row, that count as a security event. Some denials are normal; set it above your usual rate."
+  type        = number
+  default     = 10
+  validation {
+    condition     = var.policy_deny_threshold > 0
+    error_message = "policy_deny_threshold must be positive."
+  }
+}
+
+variable "drift_alarm_name" {
+  description = "Name of the drift alarm of security-foundation. The security alarm includes it. That alarm also notifies on its own."
+  type        = string
+  default     = null
+}

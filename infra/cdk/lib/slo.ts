@@ -35,6 +35,14 @@ export interface SloProps {
   readonly fastBurnRate?: number;
   /** 6 spends 5 percent of a 30-day budget in six hours. */
   readonly slowBurnRate?: number;
+  /** Identifier of the AgentCore policy engine. Setting it creates the policy-denials alarm. */
+  readonly policyEngineId?: string;
+  /** Dimensions of DenyDecisions when your account publishes another combination than OperationName and PolicyEngine. */
+  readonly policyDenyDimensions?: Readonly<Record<string, string>>;
+  /** Denied tool calls in 5 minutes, for 2 periods in a row, that count as a security event. Some denials are normal. */
+  readonly policyDenyThreshold?: number;
+  /** Name of the drift alarm of security-foundation. The security alarm includes it; that alarm also notifies on its own. */
+  readonly driftAlarmName?: string;
 }
 
 /** Rounded to 3 decimals: 100 - 99.9 is 0.10000000000000142 in floating point. */
@@ -45,6 +53,8 @@ type Widget = Record<string, unknown>;
 export class Slo extends Construct {
   readonly dashboard: cloudwatch.CfnDashboard;
   readonly alarms: { readonly errorBurnFast: cloudwatch.CfnCompositeAlarm; readonly errorBurnSlow: cloudwatch.CfnCompositeAlarm; readonly latency: cloudwatch.CfnAlarm };
+  /** Composite security alarm (policy denials or drift). Undefined when neither is configured. */
+  readonly securityAlarm?: cloudwatch.CfnCompositeAlarm;
   readonly errorBudgetPct: number;
 
   constructor(scope: Construct, id: string, props: SloProps) {
@@ -58,6 +68,8 @@ export class Slo extends Construct {
     const functions = props.functionNames ?? [];
     if (!(target > 90 && target < 100)) throw new Error("availabilityTargetPct must be above 90 and below 100.");
     if (!(latencyMs > 0)) throw new Error("latencySloMs must be positive.");
+    const denyThreshold = props.policyDenyThreshold ?? 10;
+    if (!(denyThreshold > 0)) throw new Error("policyDenyThreshold must be positive.");
     if (props.includeHitl && (!props.stateMachineArn || !props.approvalApiId)) throw new Error("includeHitl needs stateMachineArn and approvalApiId.");
 
     const budget = r3(100 - target);
@@ -126,6 +138,41 @@ export class Slo extends Construct {
       alarmActions: [props.alarmTopicArn],
     });
     this.alarms = { errorBurnFast, errorBurnSlow, latency };
+
+    // A spike of denied tool calls: a prompt-injection campaign, a stolen token, or a policy that is too strict.
+    // The 4xx errors of the SLO do not show it, because a denial is the control working.
+    const securityParts: string[] = [];
+    let policyDeny: cloudwatch.CfnAlarm | undefined;
+    if (props.policyEngineId !== undefined) {
+      const dims = props.policyDenyDimensions ?? { OperationName: "AuthorizeAction", PolicyEngine: props.policyEngineId };
+      policyDeny = new cloudwatch.CfnAlarm(this, "PolicyDeny", {
+        alarmName: `${prefix}-security-policy-denies`,
+        alarmDescription: `More than ${denyThreshold} tool calls denied by the policy engine in 5 minutes, twice in a row. One input of the security alarm.`,
+        namespace: NS,
+        metricName: "DenyDecisions",
+        dimensions: Object.entries(dims).map(([name, value]) => ({ name, value })),
+        statistic: "Sum",
+        period: 300,
+        evaluationPeriods: 2,
+        datapointsToAlarm: 2,
+        threshold: denyThreshold,
+        comparisonOperator: "GreaterThanThreshold",
+        treatMissingData: "notBreaching",
+      });
+      securityParts.push(`${prefix}-security-policy-denies`);
+    }
+    if (props.driftAlarmName !== undefined) securityParts.push(props.driftAlarmName);
+    // One state for "something security-relevant is happening". The drift alarm also notifies on its own, so a drift
+    // is never hidden by an open denial spike.
+    if (securityParts.length > 0) {
+      this.securityAlarm = new cloudwatch.CfnCompositeAlarm(this, "SecurityAlert", {
+        alarmName: `${prefix}-security-alert`,
+        alarmDescription: "Security event: a spike of policy denials or drift found outside the IaC.",
+        alarmRule: securityParts.map((n) => `ALARM(${n})`).join(" OR "),
+        alarmActions: [props.alarmTopicArn],
+      });
+      if (policyDeny) this.securityAlarm.addDependency(policyDeny);
+    }
 
     // ---- dashboard ---------------------------------------------------------------------------------
     const gw = (name: string, opts: Record<string, unknown> = {}): unknown[] => [NS, name, "Resource", props.gatewayArn, opts];
@@ -226,7 +273,7 @@ export class Slo extends Construct {
       },
       {
         type: "alarm", x: 12, y: alarmY, width: 12, height: 6,
-        properties: { title: "SLO alarms", alarms: [errorBurnFast.attrArn, errorBurnSlow.attrArn, latency.attrArn] },
+        properties: { title: "SLO alarms", alarms: [errorBurnFast.attrArn, errorBurnSlow.attrArn, latency.attrArn, ...(this.securityAlarm ? [this.securityAlarm.attrArn] : [])] },
       },
     );
     this.dashboard = new cloudwatch.CfnDashboard(this, "Dashboard", {

@@ -160,3 +160,68 @@ run "rejects_a_non_positive_latency_target" {
   }
   expect_failures = [var.latency_slo_ms]
 }
+
+run "security_alarm_is_absent_without_inputs" {
+  command = apply
+  assert {
+    condition     = length(aws_cloudwatch_composite_alarm.security) == 0 && length(aws_cloudwatch_metric_alarm.policy_deny) == 0 && output.security_alarm_arn == null
+    error_message = "Nothing to join, nothing created."
+  }
+}
+
+run "security_alarm_joins_policy_denials_and_drift_with_or" {
+  command = apply
+  variables {
+    include_policy   = true
+    policy_engine_id = "shield_policies-abcde12345"
+    drift_alarm_name = "shield-drift-detected"
+  }
+  assert {
+    condition     = aws_cloudwatch_composite_alarm.security[0].alarm_rule == "ALARM(shield-security-policy-denies) OR ALARM(shield-drift-detected)" && aws_cloudwatch_composite_alarm.security[0].alarm_actions == toset([var.alarm_topic_arn])
+    error_message = "Either signal puts the security alarm in ALARM, and it notifies the alerts topic."
+  }
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.policy_deny[0].namespace == "AWS/Bedrock-AgentCore" && aws_cloudwatch_metric_alarm.policy_deny[0].metric_name == "DenyDecisions" && aws_cloudwatch_metric_alarm.policy_deny[0].dimensions == tomap({ OperationName = "AuthorizeAction", PolicyEngine = "shield_policies-abcde12345" })
+    error_message = "It reads DenyDecisions of this policy engine."
+  }
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.policy_deny[0].threshold == 10 && aws_cloudwatch_metric_alarm.policy_deny[0].evaluation_periods == 2 && aws_cloudwatch_metric_alarm.policy_deny[0].datapoints_to_alarm == 2 && aws_cloudwatch_metric_alarm.policy_deny[0].treat_missing_data == "notBreaching" && aws_cloudwatch_metric_alarm.policy_deny[0].statistic == "Sum" && length(coalesce(aws_cloudwatch_metric_alarm.policy_deny[0].alarm_actions, [])) == 0
+    error_message = "More than 10 denials in 5 minutes, twice in a row; the input alarm has no action of its own."
+  }
+  assert {
+    condition     = strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "arn:aws:cloudwatch:us-east-1:111122223333:alarm:shield-slo-composite") && length(jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets) == 8
+    error_message = "The alarm widget lists the security alarm and no widget is added."
+  }
+}
+
+run "dimensions_can_be_overridden_when_the_account_publishes_another_combination" {
+  command = apply
+  variables {
+    include_policy         = true
+    policy_engine_id       = "shield_policies-abcde12345"
+    policy_deny_dimensions = { PolicyEngine = "shield_policies-abcde12345" }
+  }
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.policy_deny[0].dimensions == tomap({ PolicyEngine = "shield_policies-abcde12345" })
+    error_message = "The override replaces the default combination."
+  }
+}
+
+run "the_security_alarm_can_rest_on_drift_alone" {
+  command = apply
+  variables {
+    drift_alarm_name = "shield-drift-detected"
+  }
+  assert {
+    condition     = aws_cloudwatch_composite_alarm.security[0].alarm_rule == "ALARM(shield-drift-detected)" && length(aws_cloudwatch_metric_alarm.policy_deny) == 0
+    error_message = "With no policy engine the rule is the drift alarm alone."
+  }
+}
+
+run "rejects_a_non_positive_deny_threshold" {
+  command = plan
+  variables {
+    policy_deny_threshold = 0
+  }
+  expect_failures = [var.policy_deny_threshold]
+}
