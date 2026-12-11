@@ -23,7 +23,7 @@ interceptors/
   request-pipeline/         src/request_pipeline/handler.py    (the deployed REQUEST interceptor)
 tools/
   mcp-lambdas/              schemas/*.json (tool definitions), fixtures/rugpull-*.json, src/shield_mcp_lambdas/
-  step-functions/           high-value-disbursement-hitl.asl.json, gateway-target.hitl-approval.json, src/shield_hitl/
+  step-functions/           gateway-target.hitl-approval.json (the state machine is control-library/workflows/high-value-disbursement-hitl.asl.json), src/shield_hitl/
   registry-publisher/       src/registry_publisher/{registry_client,adapters,records,publisher,handler}.py
 packages/strands-agentcore-shield/src/strands_agentcore_shield/
   gateway_interceptor.py    contract parsing, output builders, guard chain, caller identity, tenant binding

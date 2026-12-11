@@ -82,8 +82,11 @@ def test_render_catalog_full(tmp_path):
         "gateway_execution_role_arn": "arn:aws:iam::123456789012:role/gw-exec",
         "memory_arn": "arn:aws:bedrock-agentcore:us-east-1:123456789012:memory/mem-1",
         "approved_mcp_service_principal": "bedrock-agentcore.amazonaws.com",
+        "hitl_register_function_arn": "arn:aws:lambda:us-east-1:123456789012:function:hitl-register",
+        "approvals_table_name": "shield-approvals",
     }
     written = renderer.render_catalog(root, params, tmp_path / "o")
+    assert any(p.name == "high-value-disbursement-hitl.asl.json" for p in written)
     assert written
     for path in written:
         assert "<<" not in path.read_text(encoding="utf-8")

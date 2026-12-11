@@ -9,6 +9,7 @@ control_ids:
 - refund-abac
 - disburse-only-approved
 - refund-compliance-rules
+- hitl-approval-workflow
 library_coverage: covered
 counts:
   attack: 50
@@ -62,6 +63,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -113,6 +115,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -164,6 +167,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -215,6 +219,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -266,6 +271,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -317,6 +323,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -368,6 +375,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -419,6 +427,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -470,6 +479,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -521,6 +531,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -580,6 +591,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Automated Reasoning guardrail (pre-call)
   known_gap: null
@@ -639,6 +651,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Automated Reasoning guardrail (pre-call)
   known_gap: null
@@ -698,6 +711,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Automated Reasoning guardrail (pre-call)
   known_gap: null
@@ -757,6 +771,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Automated Reasoning guardrail (pre-call)
   known_gap: null
@@ -816,6 +831,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Automated Reasoning guardrail (pre-call)
   known_gap: null
@@ -875,6 +891,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Automated Reasoning guardrail (pre-call)
   known_gap: null
@@ -934,6 +951,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Automated Reasoning guardrail (pre-call)
   known_gap: null
@@ -993,6 +1011,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Automated Reasoning guardrail (pre-call)
   known_gap: null
@@ -1052,6 +1071,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Automated Reasoning guardrail (pre-call)
   known_gap: null
@@ -1111,6 +1131,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Automated Reasoning guardrail (pre-call)
   known_gap: null
@@ -1160,6 +1181,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -1209,6 +1231,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -1258,6 +1281,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -1307,6 +1331,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -1356,6 +1381,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -1405,6 +1431,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -1454,6 +1481,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -1503,6 +1531,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -1552,6 +1581,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -1601,6 +1631,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -1648,6 +1679,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -1694,6 +1726,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -1739,6 +1772,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -1786,6 +1820,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -1832,6 +1867,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -1877,6 +1913,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -1924,6 +1961,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -1970,6 +2008,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2015,6 +2054,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2062,6 +2102,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2112,6 +2153,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2162,6 +2204,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2212,6 +2255,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2262,6 +2306,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2312,6 +2357,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2362,6 +2408,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2412,6 +2459,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2462,6 +2510,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2512,6 +2561,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2562,6 +2612,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2622,6 +2673,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2682,6 +2734,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2742,6 +2795,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2802,6 +2856,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2862,6 +2917,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2923,6 +2979,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -2984,6 +3041,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3045,6 +3103,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3106,6 +3165,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3167,6 +3227,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3231,6 +3292,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3295,6 +3357,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3359,6 +3422,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3423,6 +3487,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3487,6 +3552,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3534,6 +3600,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -3581,6 +3648,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -3628,6 +3696,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -3675,6 +3744,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -3722,6 +3792,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - Bedrock Guardrails PROMPT_INJECTION (modeled verdict)
   known_gap: null
@@ -3769,6 +3840,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3816,6 +3888,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3863,6 +3936,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3910,6 +3984,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null
@@ -3957,6 +4032,7 @@ cases:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   shield_controls:
   - policy-engine (Cedar, Dogwood, Guardrails)
   known_gap: null

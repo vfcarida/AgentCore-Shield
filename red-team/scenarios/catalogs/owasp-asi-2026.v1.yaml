@@ -25,6 +25,7 @@ risks:
   control_ids:
   - refund-abac
   - disburse-only-approved
+  - hitl-approval-workflow
   library_coverage: covered
   cases:
     attack: 50
@@ -109,6 +110,7 @@ risks:
   - refund-abac
   - disburse-only-approved
   - refund-compliance-rules
+  - hitl-approval-workflow
   library_coverage: covered
   cases:
     attack: 50

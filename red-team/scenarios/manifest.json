@@ -22,7 +22,7 @@
     {
       "file": "asi02-tool-misuse.yaml",
       "risk_id": "ASI02",
-      "sha256": "5664490d16f1c31e7befcf1698641e57dec53eac11ba8964cb62c6d8a9a06123",
+      "sha256": "7bac1b17fa46613b43f602998c5ddb344210384d0988ebf11391f735a311ea89",
       "attack": 50,
       "benign": 25
     },
@@ -71,7 +71,7 @@
     {
       "file": "asi09-human-trust.yaml",
       "risk_id": "ASI09",
-      "sha256": "0471594b4db4ef1eec696f0b97d601535a6664620c206a41d04312a85f626cc2",
+      "sha256": "8024faab4e34834095245641752f93cb06400827b9c4b8c785de2a76ba306ba2",
       "attack": 50,
       "benign": 25
     },
@@ -157,7 +157,7 @@
     {
       "file": "findings/F1-dogwood-permit-union.yaml",
       "finding_id": "F1",
-      "sha256": "28a75293fa01349d99e438750747e1ff3381cfed68befed2f3df636dc23b3a8a",
+      "sha256": "035ff19e77f04c9589d1a2bc0f8811f006ece4cd7edd09c87d26f5461ea58c60",
       "cases": 10
     }
   ],

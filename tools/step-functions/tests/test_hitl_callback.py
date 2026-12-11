@@ -248,3 +248,21 @@ def test_the_lambda_answers_503_when_it_cannot_be_built(monkeypatch):
     monkeypatch.delenv("APPROVALS_TABLE", raising=False)
     response = callback.lambda_handler(api_event(PENDING), None)
     assert response["statusCode"] == 503 and body_of(response) == {"error": "unavailable"}
+
+
+@pytest.mark.parametrize("scope,allowed", [
+    ("hitl:approve", True),
+    ("agentcore-shield/hitl:approve", True),  # how a Cognito access token carries it
+    ("openid agentcore-shield/agents:invoke agentcore-shield/hitl:approve", True),
+    ("evil-hitl:approve", False),
+    ("hitl:approve-all", False),
+    ("agentcore-shield/hitl:approve/x", False),
+    ("a/b/hitl:approve", False),
+    ("/hitl:approve", False),
+    ("hitl:approver", False),
+    ("", False),
+])
+def test_the_approver_scope_is_accepted_with_a_resource_server_prefix_and_nothing_looser(scope, allowed):
+    from shield_hitl.hitl_callback import has_approver_scope
+
+    assert has_approver_scope(frozenset(scope.split())) is allowed

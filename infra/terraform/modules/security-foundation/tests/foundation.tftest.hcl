@@ -94,7 +94,7 @@ run "keys_have_a_deletion_window_and_the_data_key_rotates_yearly" {
 run "the_resource_server_defines_every_role_scope_the_policies_check" {
   command = apply
   assert {
-    condition = alltrue([for s in ["triage:read", "policy-audit:review", "memory-forensics:read", "memory-forensics:write", "finance:refund", "finance:disburse"] :
+    condition = alltrue([for s in ["triage:read", "policy-audit:review", "memory-forensics:read", "memory-forensics:write", "finance:refund", "finance:disburse", "hitl:approve"] :
     contains(keys(var.oauth_scopes), s)])
     error_message = "The role scopes that the Cedar permits match on must exist in the resource server."
   }

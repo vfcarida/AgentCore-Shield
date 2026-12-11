@@ -151,7 +151,7 @@ def test_real_repository_reports_the_empty_cdk_stack() -> None:
 def test_json_output(capsys: pytest.CaptureFixture[str]) -> None:
     assert vp.main(["--stack", "terraform", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
-    assert data["issues"] == [] and len(data["rows"]) == 12
+    assert data["issues"] == [] and len(data["rows"]) == 15
 
 
 # ---------------------------------------------------------------------------- synthetic trees

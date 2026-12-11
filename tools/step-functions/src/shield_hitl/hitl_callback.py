@@ -37,6 +37,15 @@ from .approvals_store import ApprovalError, ApprovalStore
 
 LOG = logging.getLogger("shield_hitl.callback")
 APPROVER_SCOPE = "hitl:approve"
+
+
+def has_approver_scope(scopes: frozenset[str]) -> bool:
+    """True for ``hitl:approve`` and for the same scope under a Cognito resource server (``<identifier>/hitl:approve``).
+
+    A Cognito access token carries custom scopes as ``<resource server>/<scope>``, so an exact match would refuse
+    every real approver. Only that one prefix form is accepted; ``evil-hitl:approve`` and ``hitl:approve-all`` are not.
+    """
+    return any(s == APPROVER_SCOPE or (s.endswith("/" + APPROVER_SCOPE) and s.count("/") == 1 and not s.startswith("/")) for s in scopes)
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _DEAD_TASK_CODES = {"TaskTimedOut", "TaskDoesNotExist", "InvalidToken"}
 _HEADERS = {
@@ -108,7 +117,7 @@ class CallbackHandler:
         caller = caller_from_event(event, self._tenant_claim)
         if caller is None:
             return _response(401, {"error": "unauthorized"})
-        if APPROVER_SCOPE not in caller.scopes:
+        if not has_approver_scope(caller.scopes):
             return _response(403, {"error": "forbidden"})
         route = event.get("routeKey", "")
         path_params = event.get("pathParameters") or {}

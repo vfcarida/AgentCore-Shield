@@ -43,6 +43,7 @@ TF_TYPES: dict[tuple[str, str], tuple[str, ...]] = {
     ("automated-reasoning", "bedrock.AutomatedReasoningPolicy"): ("awscc_bedrock_automated_reasoning_policy",),
     ("resource-policy", "bedrock-agentcore.MemoryResourcePolicy"): ("aws_bedrockagentcore_resource_policy",),
     ("scp", "organizations.ServiceControlPolicy"): ("aws_organizations_policy",),
+    ("workflow", "states.StateMachine"): ("aws_sfn_state_machine",),
 }
 CDK_CONSTRUCTS: dict[tuple[str, str], tuple[str, ...]] = {
     ("policy", "definition.cedar"): ("CfnPolicy",),
@@ -51,6 +52,7 @@ CDK_CONSTRUCTS: dict[tuple[str, str], tuple[str, ...]] = {
     ("automated-reasoning", "bedrock.AutomatedReasoningPolicy"): ("CfnAutomatedReasoningPolicy",),
     ("resource-policy", "bedrock-agentcore.MemoryResourcePolicy"): ("CfnResourcePolicy",),
     ("scp", "organizations.ServiceControlPolicy"): ("CfnPolicy",),
+    ("workflow", "states.StateMachine"): ("CfnStateMachine",),
 }
 
 ARTIFACT_LIST = re.compile(

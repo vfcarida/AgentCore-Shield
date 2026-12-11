@@ -12,6 +12,10 @@ parameters:
     description: ARN of the AgentCore Memory resource.
   approved_mcp_service_principal:
     description: Service principal value of aws:CalledViaAWSMCP that the organization approves.
+  hitl_register_function_arn:
+    description: ARN of the Lambda that the human approval workflow invokes with a task token (tools/step-functions, hitl_register).
+  approvals_table_name:
+    description: Name of the DynamoDB approvals table (tools/step-functions, approvals_store).
 
 artifacts:
   - id: refund-abac
@@ -77,3 +81,10 @@ artifacts:
     validation_mode: null
     params: [approved_mcp_service_principal]
     owasp: [ASI04, "MCP09:2025"]
+  - id: hitl-approval-workflow
+    file: workflows/high-value-disbursement-hitl.asl.json
+    kind: workflow
+    api_target: states.StateMachine
+    validation_mode: null
+    params: [hitl_register_function_arn, approvals_table_name]
+    owasp: [ASI09, ASI02]

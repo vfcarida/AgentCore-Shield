@@ -22,6 +22,7 @@ export const DEFAULT_OAUTH_SCOPES: Readonly<Record<string, string>> = {
   "memory-forensics:write": "Write investigation notes to memory",
   "finance:refund": "Request refunds through the finance tools",
   "finance:disburse": "Pay approved claims through the finance tools",
+  "hitl:approve": "Decide human approvals of payments of 250 USD or more (never your own request)",
 };
 
 export const DRIFT_NAMESPACE = "AgentCoreShield/Drift";

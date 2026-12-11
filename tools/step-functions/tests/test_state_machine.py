@@ -17,7 +17,8 @@ PARAMS = {
     "approvals_table_name": "shield-approvals",
     "state_machine_arn": "arn:aws:states:us-east-1:123456789012:stateMachine:high-value-disbursement-hitl",
 }
-ASL_TEXT = (ROOT / "high-value-disbursement-hitl.asl.json").read_text(encoding="utf-8")
+# The definition lives in control-library/ (catalog artifact hitl-approval-workflow), so both IaC stacks render it.
+ASL_TEXT = (REPO / "control-library" / "workflows" / "high-value-disbursement-hitl.asl.json").read_text(encoding="utf-8")
 TARGET_TEXT = (ROOT / "gateway-target.hitl-approval.json").read_text(encoding="utf-8")
 
 
