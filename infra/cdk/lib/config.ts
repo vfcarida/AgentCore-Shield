@@ -42,6 +42,10 @@ export interface ShieldConfig {
   /** Create the two interceptor Lambdas here (scripts/build_lambdas.py builds the packages). When false, the two ARNs above are used. */
   readonly createLambdas: boolean;
   /** Create the human approval workflow here (hitl). It replaces hitlStateMachineArn. */
+  /** Create the SLO dashboard and burn-rate alarms for the MCP Gateway (docs/SLO.md). CloudWatch dashboards and alarms are billed. */
+  readonly createSlo: boolean;
+  readonly sloAvailabilityTargetPct: number;
+  readonly sloLatencyMs: number;
   readonly createHitl: boolean;
   /** SNS topic that notifies approvers. Empty uses the alerts topic. */
   readonly hitlApprovalTopicArn: string;
@@ -96,6 +100,9 @@ const DEFAULTS: ShieldConfig = {
   hitlStateMachineArn: "",
   createHttpGateway: true,
   createLambdas: false,
+  createSlo: true,
+  sloAvailabilityTargetPct: 99.9,
+  sloLatencyMs: 1000,
   createHitl: false,
   hitlApprovalTopicArn: "",
   createMcpTools: false,

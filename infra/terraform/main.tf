@@ -162,6 +162,28 @@ module "gateway_policy" {
   }
 }
 
+# SLO dashboard and burn-rate alarms for the MCP Gateway (docs/SLO.md). The function names are fixed by the
+# modules that create them, so they are known at plan time.
+module "slo" {
+  count  = var.create_slo ? 1 : 0
+  source = "./modules/slo"
+
+  name_prefix     = var.name_prefix
+  tags            = local.tags
+  gateway_arn     = module.gateway_policy.mcp_gateway_arn
+  alarm_topic_arn = module.security_foundation.alerts_topic_arn
+  function_names = concat(
+    var.create_lambdas ? ["${var.name_prefix}-request-pipeline", "${var.name_prefix}-response-pii-scrubber"] : [],
+    var.create_mcp_tools ? ["${var.name_prefix}-mcp-tools"] : [],
+    var.create_hitl ? ["${var.name_prefix}-hitl-register", "${var.name_prefix}-hitl-callback"] : [],
+    var.create_registry_publisher ? ["${var.name_prefix}-registry-publisher"] : [],
+  )
+  include_hitl            = var.create_hitl
+  state_machine_arn       = var.create_hitl ? module.hitl[0].state_machine_arn : null
+  approval_api_id         = var.create_hitl ? module.hitl[0].api_id : null
+  availability_target_pct = var.slo_availability_target_pct
+  latency_slo_ms          = var.slo_latency_ms
+}
 module "memory_s3vectors" {
   source = "./modules/memory-s3vectors"
 

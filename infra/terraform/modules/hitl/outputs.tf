@@ -21,3 +21,7 @@ output "register_arn" {
 output "callback_arn" {
   value = module.callback.arn
 }
+
+output "api_id" {
+  value = aws_apigatewayv2_api.approvals.id
+}

@@ -24,6 +24,7 @@ One stack, `ShieldStack`, with one construct per Terraform module.
 | `hitl.ts` | `hitl` | Approvals table, approval state machine (rendered from the control library), register and callback Lambdas, JWT approval API. Off by default (`createHitl`). |
 | `mcp-tools.ts` | `mcp-tools` | MCP tool Lambda and five tables; the stack adds one Gateway target per served schema. Needs `createHitl` (`createMcpTools`). |
 | `registry-publisher.ts` | `registry-publisher` | Publisher Lambda, private manifest bucket, optional CloudFront policy (`createRegistryPublisher`, `registryManifestKid`). |
+| `slo.ts` | `slo` | SLO dashboard and burn-rate alarms for the Gateway. On by default (`createSlo`); see `docs/SLO.md`. |
 
 ## Use it
 

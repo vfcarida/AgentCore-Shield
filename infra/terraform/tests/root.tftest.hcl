@@ -35,6 +35,9 @@ mock_provider "aws" {
   mock_resource "aws_sns_topic" {
     defaults = { arn = "arn:aws:sns:us-east-1:111122223333:shield-alerts" }
   }
+  mock_resource "aws_cloudwatch_composite_alarm" {
+    defaults = { arn = "arn:aws:cloudwatch:us-east-1:111122223333:alarm:shield-slo-composite" }
+  }
   mock_resource "aws_cloudwatch_metric_alarm" {
     defaults = { arn = "arn:aws:cloudwatch:us-east-1:111122223333:alarm:shield-x" }
   }
@@ -273,4 +276,36 @@ run "publisher_without_a_key_id_is_refused" {
     lambda_package_dir        = "./modules/lambdas/tests/fixtures/package"
   }
   expect_failures = [var.registry_manifest_kid]
+}
+
+run "creates_the_slo_dashboard_and_alarms_by_default_and_lists_the_functions_that_exist" {
+  command = apply
+  variables {
+    create_lambdas                  = true
+    create_hitl                     = true
+    create_mcp_tools                = true
+    lambda_package_dir              = "./modules/lambdas/tests/fixtures/package"
+    request_interceptor_lambda_arn  = null
+    response_interceptor_lambda_arn = null
+    hitl_state_machine_arn          = null
+  }
+  assert {
+    condition     = output.slo != null && output.slo.dashboard == "shield-slo"
+    error_message = "The SLO dashboard is created unless create_slo is false."
+  }
+  assert {
+    condition     = length(module.slo[0].alarm_arns) == 3 && module.slo[0].error_budget_pct == 0.1
+    error_message = "The module exports its alarms."
+  }
+}
+
+run "slo_can_be_turned_off" {
+  command = apply
+  variables {
+    create_slo = false
+  }
+  assert {
+    condition     = output.slo == null && length(module.slo) == 0
+    error_message = "create_slo = false creates nothing."
+  }
 }

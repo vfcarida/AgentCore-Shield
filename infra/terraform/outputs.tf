@@ -88,3 +88,8 @@ output "registry_manifest_bucket" {
   description = "Bucket of the signed registry manifest, or null when the publisher is not created here."
   value       = var.create_registry_publisher ? module.registry_publisher[0].bucket_name : null
 }
+
+output "slo" {
+  description = "SLO dashboard name and the notifying alarms, or null when create_slo is false."
+  value       = var.create_slo ? { dashboard = module.slo[0].dashboard_name, alarms = module.slo[0].alarm_arns } : null
+}

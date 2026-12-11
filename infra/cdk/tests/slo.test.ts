@@ -1,0 +1,115 @@
+// The same assertions as infra/terraform/modules/slo/tests/slo.tftest.hcl.
+import { resolve } from "node:path";
+import { App, Stack } from "aws-cdk-lib";
+import { Template } from "aws-cdk-lib/assertions";
+import { describe, expect, it } from "vitest";
+import { loadConfig } from "../lib/config.js";
+import { ShieldStack } from "../lib/shield-stack.js";
+import { Slo, type SloProps } from "../lib/slo.js";
+
+const GATEWAY = "arn:aws:bedrock-agentcore:us-east-1:111122223333:gateway/shield-mcp-abc123";
+const TOPIC = "arn:aws:sns:us-east-1:111122223333:shield-alerts";
+const env = { account: "111122223333", region: "us-east-1" };
+const PACKAGE = resolve(__dirname, "..", "..", "terraform", "modules", "lambdas", "tests", "fixtures", "package");
+
+type Resource = { Properties: Record<string, any> };
+function slo(extra: Partial<SloProps> = {}): Template {
+  const stack = new Stack(new App(), "s", { env });
+  new Slo(stack, "Slo", { namePrefix: "shield", gatewayArn: GATEWAY, alarmTopicArn: TOPIC, functionNames: ["shield-request-pipeline", "shield-response-pii-scrubber"], ...extra });
+  return Template.fromStack(stack);
+}
+const alarms = (t: Template): Resource[] => Object.values(t.findResources("AWS::CloudWatch::Alarm")) as Resource[];
+const alarm = (t: Template, name: string): Record<string, any> => alarms(t).find((a) => a.Properties["AlarmName"] === name)?.Properties ?? {};
+// A body with tokens (the alarm ARNs) is an Fn::Join. Resolve it to text, with a placeholder for each reference.
+const flat = (v: any): string => (typeof v === "string" ? v : v?.["Fn::Join"] ? (v["Fn::Join"][1] as any[]).map(flat).join(v["Fn::Join"][0]) : "<ref>");
+const body = (t: Template): { widgets: Array<Record<string, any>> } => {
+  const d = (Object.values(t.findResources("AWS::CloudWatch::Dashboard")) as Resource[])[0] as Resource;
+  return JSON.parse(flat(d.Properties["DashboardBody"]));
+};
+const period = (a: Record<string, any>, id: string): number => a["Metrics"].find((m: any) => m.Id === id).MetricStat.Period;
+
+describe("burn-rate alarms", () => {
+  const t = slo();
+
+  it("derive the budget and the thresholds from the target", () => {
+    expect(alarm(t, "shield-slo-error-burn-fast-long")["Threshold"]).toBe(1.44); // 14.4 x 0.1, not 1.4400000000000002
+    expect(alarm(t, "shield-slo-error-burn-slow-long")["Threshold"]).toBe(0.6);
+    expect(alarm(slo({ availabilityTargetPct: 99.5 }), "shield-slo-error-burn-fast-long")["Threshold"]).toBe(7.2);
+  });
+
+  it("use a long and a short window, and the composite needs both", () => {
+    expect([["fast-long", 3600], ["fast-short", 300], ["slow-long", 21600], ["slow-short", 1800]].map(([k, p]) => period(alarm(t, `shield-slo-error-burn-${k}`), "errors") === p)).toEqual([true, true, true, true]);
+    const composites = Object.values(t.findResources("AWS::CloudWatch::CompositeAlarm")) as Resource[];
+    expect(composites).toHaveLength(2);
+    const rules = composites.map((c) => c.Properties["AlarmRule"] as string);
+    expect(rules).toContain("ALARM(shield-slo-error-burn-fast-long) AND ALARM(shield-slo-error-burn-fast-short)");
+    expect(rules).toContain("ALARM(shield-slo-error-burn-slow-long) AND ALARM(shield-slo-error-burn-slow-short)");
+    for (const r of rules) expect(r).not.toContain(" OR ");
+  });
+
+  it("count system errors only, and treat no traffic as healthy", () => {
+    for (const k of ["fast-long", "fast-short", "slow-long", "slow-short"]) {
+      const a = alarm(t, `shield-slo-error-burn-${k}`);
+      expect(a["Metrics"].find((m: any) => m.Id === "errors").MetricStat.Metric.MetricName).toBe("SystemErrors");
+      expect(a["Metrics"].find((m: any) => m.Id === "requests").MetricStat.Metric.MetricName).toBe("Invocations");
+      expect(a["Metrics"].find((m: any) => m.Id === "rate").Expression).toBe("100 * errors / requests");
+      expect(a["TreatMissingData"]).toBe("notBreaching");
+      expect(a["AlarmActions"]).toBeUndefined(); // only the composites notify
+    }
+  });
+
+  it("notify the alerts topic from the composites and the latency alarm only", () => {
+    for (const c of Object.values(t.findResources("AWS::CloudWatch::CompositeAlarm")) as Resource[]) expect(c.Properties["AlarmActions"]).toEqual([TOPIC]);
+    const latency = alarm(t, "shield-slo-latency-p99");
+    expect(latency).toMatchObject({ ExtendedStatistic: "p99", MetricName: "Duration", Namespace: "AWS/Bedrock-AgentCore", Threshold: 1000, EvaluationPeriods: 3, DatapointsToAlarm: 3, AlarmActions: [TOPIC] });
+    expect(latency["Dimensions"]).toEqual([{ Name: "Resource", Value: GATEWAY }]);
+  });
+});
+
+describe("dashboard", () => {
+  it("shows the SLOs with their targets and the functions", () => {
+    const t = slo();
+    const widgets = body(t).widgets;
+    expect(widgets).toHaveLength(8);
+    const text = JSON.stringify(widgets);
+    for (const v of ['"value":99.9', '"value":1000', '"value":0.1']) expect(text).toContain(v);
+    expect(text).toContain("shield-request-pipeline");
+    expect(text).toContain("TargetExecutionTime");
+    expect(text).not.toContain('["AgentCore'); // no invented custom namespace
+    expect(text).not.toContain("AWS/States");
+  });
+
+  it("adds the approval widgets only when asked, and leaves out empty function widgets", () => {
+    const hitl = slo({ includeHitl: true, stateMachineArn: "arn:aws:states:us-east-1:111122223333:stateMachine:shield-high-value-disbursement-hitl", approvalApiId: "abc123" });
+    expect(body(hitl).widgets).toHaveLength(10);
+    expect(JSON.stringify(body(hitl).widgets)).toContain("ExecutionsFailed");
+    expect(body(slo({ functionNames: [] })).widgets).toHaveLength(6);
+  });
+
+  it.each([
+    [{ availabilityTargetPct: 100 }, /availabilityTargetPct/],
+    [{ availabilityTargetPct: 90 }, /availabilityTargetPct/],
+    [{ latencySloMs: 0 }, /latencySloMs/],
+    [{ includeHitl: true }, /stateMachineArn/],
+  ] as Array<[Partial<SloProps>, RegExp]>)("rejects %j", (extra, message) => {
+    expect(() => slo(extra)).toThrow(message);
+  });
+});
+
+describe("the whole stack", () => {
+  const shield = (settings: object): Template => Template.fromStack(new ShieldStack(new App(), "s", { config: loadConfig(settings), env }));
+
+  it("creates the dashboard and alarms by default, with the functions that exist", () => {
+    const t = shield({ createLambdas: true, createHitl: true, createMcpTools: true, lambdaPackageDir: PACKAGE });
+    t.hasResourceProperties("AWS::CloudWatch::Dashboard", { DashboardName: "shield-slo" });
+    const text = flat((Object.values(t.findResources("AWS::CloudWatch::Dashboard")) as Resource[]).find((d) => flat(d.Properties["DashboardName"]) === "shield-slo")?.Properties["DashboardBody"]);
+    for (const n of ["shield-request-pipeline", "shield-mcp-tools", "shield-hitl-callback", "ExecutionsFailed"]) expect(text).toContain(n);
+    t.resourceCountIs("AWS::CloudWatch::CompositeAlarm", 2);
+  }, 60000);
+
+  it("can be turned off", () => {
+    const t = shield({ createSlo: false });
+    t.resourceCountIs("AWS::CloudWatch::CompositeAlarm", 0);
+    expect(Object.keys(t.findResources("AWS::CloudWatch::Dashboard"))).toHaveLength(1); // the drift dashboard only
+  });
+});

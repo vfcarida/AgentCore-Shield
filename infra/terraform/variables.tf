@@ -291,3 +291,22 @@ variable "registry_cloudfront_distribution_id" {
   type        = string
   default     = null
 }
+
+# --- SLO dashboard and alarms (modules/slo) -------------------------------------------------------
+variable "create_slo" {
+  description = "Create the SLO dashboard and burn-rate alarms for the MCP Gateway (docs/SLO.md). CloudWatch dashboards and alarms are billed."
+  type        = bool
+  default     = true
+}
+
+variable "slo_availability_target_pct" {
+  description = "Availability SLO in percent (errors are Gateway SystemErrors over Invocations)."
+  type        = number
+  default     = 99.9
+}
+
+variable "slo_latency_ms" {
+  description = "Latency SLO: p99 of the Gateway request duration, in milliseconds."
+  type        = number
+  default     = 1000
+}

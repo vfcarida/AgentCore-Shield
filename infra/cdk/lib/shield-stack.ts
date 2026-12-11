@@ -17,6 +17,7 @@ import { OrgScps } from "./org-scps.js";
 import { RegistryObs } from "./registry-obs.js";
 import { RegistryPublisher } from "./registry-publisher.js";
 import { RuntimeV2 } from "./runtime-v2.js";
+import { Slo } from "./slo.js";
 import { SecurityFoundation } from "./security-foundation.js";
 
 export const CONTROL_LIBRARY_DIR = resolve(__dirname, "..", "..", "..", "control-library");
@@ -41,6 +42,7 @@ export class ShieldStack extends Stack {
   readonly hitl?: Hitl;
   readonly mcpTools?: McpTools;
   readonly registryPublisher?: RegistryPublisher;
+  readonly slo?: Slo;
   readonly runtimeV2: RuntimeV2;
   readonly registryObs: RegistryObs;
   readonly orgScps?: OrgScps;
@@ -219,6 +221,27 @@ export class ShieldStack extends Stack {
         cardSigningKeyArn: this.securityFoundation.cardSigningKey.attrArn,
         manifestKid: config.registryManifestKid,
         cloudfrontDistributionId: config.registryCloudfrontDistributionId === "" ? undefined : config.registryCloudfrontDistributionId,
+      });
+    }
+
+    if (config.createSlo) {
+      const prefix = config.namePrefix;
+      this.slo = new Slo(this, "Slo", {
+        namePrefix: prefix,
+        gatewayArn: this.gatewayPolicy.mcpGateway.attrGatewayArn,
+        alarmTopicArn: this.securityFoundation.alertsTopic.ref,
+        // The names are fixed by the constructs that create the functions.
+        functionNames: [
+          ...(config.createLambdas ? [`${prefix}-request-pipeline`, `${prefix}-response-pii-scrubber`] : []),
+          ...(config.createMcpTools ? [`${prefix}-mcp-tools`] : []),
+          ...(config.createHitl ? [`${prefix}-hitl-register`, `${prefix}-hitl-callback`] : []),
+          ...(config.createRegistryPublisher ? [`${prefix}-registry-publisher`] : []),
+        ],
+        includeHitl: this.hitl !== undefined,
+        stateMachineArn: this.hitl?.stateMachineArn,
+        approvalApiId: this.hitl?.api.ref,
+        availabilityTargetPct: config.sloAvailabilityTargetPct,
+        latencySloMs: config.sloLatencyMs,
       });
     }
 

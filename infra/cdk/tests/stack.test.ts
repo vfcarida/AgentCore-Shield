@@ -56,7 +56,7 @@ describe("security foundation", () => {
       AlarmName: "shield-drift-check-missing", Statistic: "SampleCount", EvaluationPeriods: 2,
       ComparisonOperator: "LessThanThreshold", TreatMissingData: "breaching",
     });
-    t.resourceCountIs("AWS::CloudWatch::Dashboard", 1);
+    t.resourceCountIs("AWS::CloudWatch::Dashboard", 2); // drift and SLO
   });
 
   it("rejects an http callback URL", () => {

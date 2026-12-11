@@ -18,6 +18,10 @@ monthly_budget_usd    = 50
 # create_lambdas      = true
 # lambda_architecture = "arm64"
 # adot_layer_arn      = "arn:aws:lambda:us-east-1:<account>:layer:<name>:<version>"  # from the AWS documentation
+# SLO dashboard and burn-rate alarms for the Gateway (on by default; docs/SLO.md):
+# create_slo                  = false
+# slo_availability_target_pct = 99.9
+# slo_latency_ms              = 1000
 # The other three function groups (build the packages first; each needs the one before it where noted):
 # create_hitl               = true   # approvals table, state machine, approval API (replaces hitl_state_machine_arn)
 # create_mcp_tools          = true   # tool Lambda, tables, one Gateway target per schema (needs create_hitl)
