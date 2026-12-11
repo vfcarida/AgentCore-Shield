@@ -59,9 +59,11 @@ def test_the_runtime_provided_libraries_are_not_packaged():
 
 def test_the_stacks_read_the_function_names_and_handlers_from_the_manifest_keys():
     """Terraform and CDK look the functions up by these keys in manifest.json."""
-    tf = (REPO / "infra" / "terraform" / "modules" / "lambdas" / "main.tf").read_text(encoding="utf-8")
-    cdk = (REPO / "infra" / "cdk" / "lib" / "lambdas.ts").read_text(encoding="utf-8")
-    for key in build_lambdas.LAMBDAS:
+    module_of = {"request-pipeline": "lambdas", "response-pii-scrubber": "lambdas", "mcp-tools": "mcp-tools", "hitl-register": "hitl", "hitl-callback": "hitl", "registry-publisher": "registry-publisher"}
+    assert set(module_of) == set(build_lambdas.LAMBDAS)
+    for key, module in module_of.items():
+        tf = (REPO / "infra" / "terraform" / "modules" / module / "main.tf").read_text(encoding="utf-8")
+        cdk = (REPO / "infra" / "cdk" / "lib" / f"{module}.ts").read_text(encoding="utf-8")
         assert f'"{key}"' in tf and f'"{key}"' in cdk, key
 
 
@@ -83,4 +85,21 @@ def test_the_environment_variables_the_stacks_set_are_the_ones_the_handlers_read
     required = {"GATEWAY_NAME", "PIN_STORE", "PIN_SSM_PARAMETER", "TOOL_SCHEMA_BUCKETS", "ALERT_TOPIC_ARN", "BASELINE_TABLE", "RATE_TABLE"}
     for name in required:
         assert name in pin + memory, f"no handler reads {name}"
+        assert name in tf and name in cdk, f"a stack does not set {name}"
+
+@pytest.mark.parametrize(
+    ("module", "source", "names"),
+    [
+        ("mcp-tools", "tools/mcp-lambdas/src/shield_mcp_lambdas", {"CUSTOMERS_TABLE", "ORDERS_TABLE", "CLAIMS_TABLE", "ISSUES_TABLE", "REPO_TABLE", "APPROVALS_TABLE", "ADVERSARIAL_FIXTURES"}),
+        ("hitl", "tools/step-functions/src/shield_hitl", {"APPROVALS_TABLE", "APPROVAL_TOPIC_ARN", "TENANT_CLAIM"}),
+        ("registry-publisher", "tools/registry-publisher/src/registry_publisher", {"REGISTRY_ID", "MANIFEST_BUCKET", "CARD_KMS_KEY_ID", "MANIFEST_KID", "S3_KMS_KEY_ID", "CLOUDFRONT_DISTRIBUTION_ID"}),
+    ],
+)
+def test_the_settings_the_stacks_give_the_workload_functions_are_the_ones_the_handlers_read(module, source, names):
+    """The same check as for the interceptors: a variable that no handler reads is a typo; one that a handler requires and a stack lacks breaks the function."""
+    code = "\n".join(p.read_text(encoding="utf-8") for p in (REPO / source).glob("*.py"))
+    tf = (REPO / "infra" / "terraform" / "modules" / module / "main.tf").read_text(encoding="utf-8")
+    cdk = (REPO / "infra" / "cdk" / "lib" / f"{module}.ts").read_text(encoding="utf-8")
+    for name in names:
+        assert name in code, f"no handler reads {name}"
         assert name in tf and name in cdk, f"a stack does not set {name}"

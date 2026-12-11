@@ -108,6 +108,12 @@ variable "hitl_state_machine_arn" {
   }
 }
 
+variable "enable_hitl_target" {
+  description = "Create the HITL connector target. Null means: when hitl_state_machine_arn is set. Set it explicitly (true) when the ARN is created in the same apply and so unknown at plan time."
+  type        = bool
+  default     = null
+}
+
 variable "create_http_gateway" {
   description = "Create the HTTP Gateway for Runtime targets and the Memory connector."
   type        = bool

@@ -7,7 +7,7 @@
 //   denied by default (fail closed). Policies are created after the Gateway they name.
 // - Policy artifacts become one AgentCore policy per statement; the @id names the policy.
 import { readFileSync } from "node:fs";
-import { Aws, Stack, Token, aws_bedrockagentcore as agentcore, aws_iam as iam, aws_kms as kms, aws_s3 as s3, aws_s3_deployment as s3deploy } from "aws-cdk-lib";
+import { Aws, Fn, Stack, Token, aws_bedrockagentcore as agentcore, aws_iam as iam, aws_kms as kms, aws_s3 as s3, aws_s3_deployment as s3deploy } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { type ControlLibrary, type Statement, assertUniqueNames } from "./control-renderer.js";
 
@@ -83,9 +83,9 @@ export class GatewayPolicy extends Construct {
     }
     for (const [name, t] of Object.entries(targets)) {
       if (!TARGET_NAME.test(name) || name.includes("___")) throw new Error("Target names must match the Gateway pattern and must not contain ___ (the tool name separator).");
-      if (!LAMBDA_ARN.test(t.lambdaArn)) throw new Error(`mcpLambdaTargets.${name}.lambdaArn must be a Lambda function ARN.`);
+      if (!Token.isUnresolved(t.lambdaArn) && !LAMBDA_ARN.test(t.lambdaArn)) throw new Error(`mcpLambdaTargets.${name}.lambdaArn must be a Lambda function ARN.`);
     }
-    if (props.hitlStateMachineArn !== undefined && !STATE_MACHINE_ARN.test(props.hitlStateMachineArn)) {
+    if (props.hitlStateMachineArn !== undefined && !Token.isUnresolved(props.hitlStateMachineArn) && !STATE_MACHINE_ARN.test(props.hitlStateMachineArn)) {
       throw new Error("hitlStateMachineArn must be an unqualified state machine ARN (pinned, not an alias or version).");
     }
     for (const t of Object.values(runtimeTargets)) {
@@ -126,7 +126,8 @@ export class GatewayPolicy extends Construct {
     ];
     if (props.hitlStateMachineArn !== undefined) {
       // Only StartExecution and DescribeExecution are exposed (spec 04): task tokens never reach an agent.
-      const machineName = props.hitlStateMachineArn.split(":")[6];
+      // The ARN may be created in this same stack, so it can be a token: read the name with intrinsic functions then.
+      const machineName = Token.isUnresolved(props.hitlStateMachineArn) ? Fn.select(6, Fn.split(":", props.hitlStateMachineArn)) : (props.hitlStateMachineArn.split(":")[6] as string);
       mcpStatements.push(
         { Sid: "StartHitlApproval", Effect: "Allow", Action: "states:StartExecution", Resource: props.hitlStateMachineArn },
         { Sid: "DescribeHitlApproval", Effect: "Allow", Action: "states:DescribeExecution", Resource: `arn:${partition}:states:${region}:${account}:execution:${machineName}:*` },

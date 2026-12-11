@@ -1,5 +1,6 @@
 // AgentCore Shield on CDK. One stack, one construct per Terraform module, so the deployed result matches
 // infra/terraform (steering 10-iac-parity-cdk-tf). Controls come only from control-library/.
+import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { Lazy, Stack, type StackProps, Tags } from "aws-cdk-lib";
 import type { Construct } from "constructs";
@@ -7,15 +8,21 @@ import type { ShieldConfig } from "./config.js";
 import { ControlLibrary } from "./control-renderer.js";
 import { GatewayPolicy } from "./gateway-policy.js";
 import { GuardrailsAr } from "./guardrails-ar.js";
+import { Hitl } from "./hitl.js";
 import { IdentityObo } from "./identity-obo.js";
 import { Lambdas } from "./lambdas.js";
+import { McpTools } from "./mcp-tools.js";
 import { MemoryS3Vectors } from "./memory-s3vectors.js";
 import { OrgScps } from "./org-scps.js";
 import { RegistryObs } from "./registry-obs.js";
+import { RegistryPublisher } from "./registry-publisher.js";
 import { RuntimeV2 } from "./runtime-v2.js";
 import { SecurityFoundation } from "./security-foundation.js";
 
 export const CONTROL_LIBRARY_DIR = resolve(__dirname, "..", "..", "..", "control-library");
+export const TOOL_SCHEMA_DIR = resolve(__dirname, "..", "..", "..", "tools", "mcp-lambdas", "schemas");
+/** Schemas that only exist for the pin guard: no tool Lambda serves them. */
+export const PIN_ONLY_SCHEMAS: readonly string[] = ["triage-tools", "memory-forensics"];
 
 export interface ShieldStackProps extends StackProps {
   readonly config: ShieldConfig;
@@ -31,6 +38,9 @@ export class ShieldStack extends Stack {
   readonly memoryS3Vectors: MemoryS3Vectors;
   readonly identityObo?: IdentityObo;
   readonly lambdas?: Lambdas;
+  readonly hitl?: Hitl;
+  readonly mcpTools?: McpTools;
+  readonly registryPublisher?: RegistryPublisher;
   readonly runtimeV2: RuntimeV2;
   readonly registryObs: RegistryObs;
   readonly orgScps?: OrgScps;
@@ -120,12 +130,20 @@ export class ShieldStack extends Stack {
       }),
     );
 
+    const packageDir = config.lambdaPackageDir === "" ? resolve(CONTROL_LIBRARY_DIR, "..", "dist", "lambdas") : config.lambdaPackageDir;
+    const lambdaSettings = {
+      packageDir,
+      architecture: config.lambdaArchitecture,
+      adotLayerArn: config.adotLayerArn === "" ? undefined : config.adotLayerArn,
+      adotSamplingRatio: config.adotSamplingRatio,
+    };
+
     // The interceptors are created before the Gateway that calls them, so the request interceptor finds the
     // Gateway by name (`<prefix>-mcp`).
     if (config.createLambdas) {
       this.lambdas = new Lambdas(this, "Lambdas", {
         namePrefix: config.namePrefix,
-        packageDir: config.lambdaPackageDir === "" ? resolve(CONTROL_LIBRARY_DIR, "..", "dist", "lambdas") : config.lambdaPackageDir,
+        packageDir,
         kmsKeyArn: this.securityFoundation.dataKey.attrArn,
         alertTopicArn: this.securityFoundation.alertsTopic.ref,
         gatewayName: `${config.namePrefix}-mcp`,
@@ -135,6 +153,38 @@ export class ShieldStack extends Stack {
       });
     }
 
+    if (config.createHitl) {
+      this.hitl = new Hitl(this, "Hitl", {
+        ...lambdaSettings,
+        namePrefix: config.namePrefix,
+        controls: this.controls,
+        kmsKeyArn: this.securityFoundation.dataKey.attrArn,
+        approvalTopicArn: config.hitlApprovalTopicArn === "" ? this.securityFoundation.alertsTopic.ref : config.hitlApprovalTopicArn,
+        jwtIssuer: this.securityFoundation.issuer,
+        jwtAudience: [this.securityFoundation.webClient.ref],
+      });
+    }
+    if (config.createMcpTools) {
+      if (!this.hitl) throw new Error("createMcpTools needs createHitl: the finance tools check the approvals table.");
+      this.mcpTools = new McpTools(this, "McpTools", {
+        ...lambdaSettings,
+        namePrefix: config.namePrefix,
+        kmsKeyArn: this.securityFoundation.dataKey.attrArn,
+        approvalsTableName: this.hitl.approvalsTableName,
+        approvalsTableArn: this.hitl.approvalsTable.attrArn,
+        enableAdversarialFixtures: config.enableAdversarialFixtures,
+      });
+    }
+    // One Gateway target for each tool schema the MCP tools Lambda serves, plus the targets given by hand.
+    const generatedTargets = this.mcpTools
+      ? Object.fromEntries(
+          readdirSync(TOOL_SCHEMA_DIR)
+            .filter((f) => f.endsWith(".json") && !PIN_ONLY_SCHEMAS.includes(f.slice(0, -5)))
+            .sort()
+            .map((f) => [f.slice(0, -5), { lambdaArn: this.mcpTools?.lambdaArn as string, toolSchemaFile: resolve(TOOL_SCHEMA_DIR, f), description: `Tools of ${f.slice(0, -5)} (MCP tools Lambda)` }]),
+        )
+      : {};
+
     this.gatewayPolicy = new GatewayPolicy(this, "GatewayPolicy", {
       namePrefix: config.namePrefix,
       controls: this.controls,
@@ -143,8 +193,8 @@ export class ShieldStack extends Stack {
       jwtAllowedClients: [this.securityFoundation.webClient.ref],
       requestInterceptorLambdaArn: this.lambdas?.requestInterceptor.functionArn ?? config.requestInterceptorLambdaArn,
       responseInterceptorLambdaArn: this.lambdas?.responseInterceptor.functionArn ?? config.responseInterceptorLambdaArn,
-      mcpLambdaTargets: config.mcpLambdaTargets,
-      hitlStateMachineArn: config.hitlStateMachineArn === "" ? undefined : config.hitlStateMachineArn,
+      mcpLambdaTargets: { ...generatedTargets, ...config.mcpLambdaTargets },
+      hitlStateMachineArn: this.hitl ? this.hitl.stateMachineArn : config.hitlStateMachineArn === "" ? undefined : config.hitlStateMachineArn,
       createHttpGateway: config.createHttpGateway,
       memoryArn: this.memoryS3Vectors.memory.attrMemoryArn,
       runtimeTargets,
@@ -154,8 +204,23 @@ export class ShieldStack extends Stack {
       namePrefix: config.namePrefix,
       kmsKeyArn: this.securityFoundation.dataKey.attrArn,
       personaPrincipals: config.registryPersonaPrincipals,
-      publisherLambdaArn: config.registryPublisherLambdaArn === "" ? undefined : config.registryPublisherLambdaArn,
+      // The publisher needs the registry and the registry schedules the publisher: the ARN is resolved at synth time.
+      publisherLambdaArn: config.createRegistryPublisher
+        ? Lazy.string({ produce: () => this.registryPublisher?.functionArn ?? "" })
+        : config.registryPublisherLambdaArn === "" ? undefined : config.registryPublisherLambdaArn,
     });
+    if (config.createRegistryPublisher) {
+      this.registryPublisher = new RegistryPublisher(this, "RegistryPublisher", {
+        ...lambdaSettings,
+        namePrefix: config.namePrefix,
+        kmsKeyArn: this.securityFoundation.dataKey.attrArn,
+        registryId: this.registryObs.registry.attrRegistryId,
+        registryArn: this.registryObs.registry.attrRegistryArn,
+        cardSigningKeyArn: this.securityFoundation.cardSigningKey.attrArn,
+        manifestKid: config.registryManifestKid,
+        cloudfrontDistributionId: config.registryCloudfrontDistributionId === "" ? undefined : config.registryCloudfrontDistributionId,
+      });
+    }
 
     if (config.approvedMcpServicePrincipal !== "") {
       this.orgScps = new OrgScps(this, "OrgScps", {

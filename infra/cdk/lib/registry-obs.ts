@@ -5,7 +5,7 @@
 // _ACTIONS and _DENIED); verify_parity.py fails if that file and the script differ.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Stack, aws_agentregistry as agentregistry, aws_events as events, aws_iam as iam, aws_lambda as lambda } from "aws-cdk-lib";
+import { Stack, Token, aws_agentregistry as agentregistry, aws_events as events, aws_iam as iam, aws_lambda as lambda } from "aws-cdk-lib";
 import { Construct } from "constructs";
 
 export const PERSONAS_FILE = join(__dirname, "..", "..", "terraform", "modules", "registry-obs", "personas.json");
@@ -43,7 +43,7 @@ export class RegistryObs extends Construct {
     const all = Object.values(principals).flat();
     if (all.some((p) => !PRINCIPAL.test(p))) throw new Error("Persona principals must be IAM role or user ARNs (no account roots, no wildcards).");
     if (new Set(all).size !== all.length) throw new Error("A principal may hold only one persona; separation of duties is the point of the personas.");
-    if (props.publisherLambdaArn !== undefined && !LAMBDA_ARN.test(props.publisherLambdaArn)) throw new Error("publisherLambdaArn must be a Lambda function ARN.");
+    if (props.publisherLambdaArn !== undefined && !Token.isUnresolved(props.publisherLambdaArn) && !LAMBDA_ARN.test(props.publisherLambdaArn)) throw new Error("publisherLambdaArn must be a Lambda function ARN.");
 
     const personas = (JSON.parse(readFileSync(props.personasFile ?? PERSONAS_FILE, "utf-8")) as Personas).personas;
 

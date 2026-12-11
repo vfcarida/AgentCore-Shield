@@ -1,6 +1,34 @@
 {
   "architecture": "arm64",
   "functions": {
+    "hitl-callback": {
+      "file": "hitl-callback.zip",
+      "handler": "shield_hitl.hitl_callback.lambda_handler",
+      "sha256": "x",
+      "unzipped_bytes": 1,
+      "zipped_bytes": 1
+    },
+    "hitl-register": {
+      "file": "hitl-register.zip",
+      "handler": "shield_hitl.hitl_register.lambda_handler",
+      "sha256": "x",
+      "unzipped_bytes": 1,
+      "zipped_bytes": 1
+    },
+    "mcp-tools": {
+      "file": "mcp-tools.zip",
+      "handler": "shield_mcp_lambdas.handler.lambda_handler",
+      "sha256": "x",
+      "unzipped_bytes": 1,
+      "zipped_bytes": 1
+    },
+    "registry-publisher": {
+      "file": "registry-publisher.zip",
+      "handler": "registry_publisher.handler.lambda_handler",
+      "sha256": "x",
+      "unzipped_bytes": 1,
+      "zipped_bytes": 1
+    },
     "request-pipeline": {
       "file": "request-pipeline.zip",
       "handler": "request_pipeline.handler.lambda_handler",

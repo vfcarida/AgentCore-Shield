@@ -7,6 +7,8 @@ locals {
   partition = data.aws_partition.current.partition
   region    = data.aws_region.current.region
 
+  # Whether the state machine target exists must be known at plan time, even when the ARN is created in the same apply.
+  hitl_enabled       = var.enable_hitl_target == null ? var.hitl_state_machine_arn != null : var.enable_hitl_target
   state_machine_name = try(element(split(":", var.hitl_state_machine_arn), 6), null)
   lambda_arns = distinct(concat(
     [var.request_interceptor_lambda_arn, var.response_interceptor_lambda_arn],
@@ -50,7 +52,7 @@ data "aws_iam_policy_document" "mcp_gateway" {
 
   # Only StartExecution and DescribeExecution are exposed (spec 04): task tokens never reach an agent.
   dynamic "statement" {
-    for_each = var.hitl_state_machine_arn == null ? [] : [1]
+    for_each = local.hitl_enabled ? [1] : []
     content {
       sid       = "StartHitlApproval"
       actions   = ["states:StartExecution"]
@@ -58,7 +60,7 @@ data "aws_iam_policy_document" "mcp_gateway" {
     }
   }
   dynamic "statement" {
-    for_each = var.hitl_state_machine_arn == null ? [] : [1]
+    for_each = local.hitl_enabled ? [1] : []
     content {
       sid       = "DescribeHitlApproval"
       actions   = ["states:DescribeExecution"]

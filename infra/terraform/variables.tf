@@ -240,3 +240,54 @@ variable "adot_sampling_ratio" {
   type        = number
   default     = 1
 }
+
+# --- Lambda functions beyond the interceptors ---------------------------------------------------
+variable "create_hitl" {
+  description = "Create the human approval workflow: approvals table, state machine, the two Lambdas and the approval API (modules/hitl). It replaces hitl_state_machine_arn."
+  type        = bool
+  default     = false
+}
+
+variable "hitl_approval_topic_arn" {
+  description = "SNS topic that notifies approvers. Null uses the alerts topic."
+  type        = string
+  default     = null
+}
+
+variable "create_mcp_tools" {
+  description = "Create the MCP tools Lambda and its tables (modules/mcp-tools) and a Gateway target for each tool schema that the Lambda serves. Needs create_hitl, because the tools spend approval tokens."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.create_mcp_tools || var.create_hitl
+    error_message = "create_mcp_tools needs create_hitl = true: the finance tools check the approvals table."
+  }
+}
+
+variable "enable_adversarial_fixtures" {
+  description = "Serve the red-team adversarial tool outputs from the MCP tools Lambda. Only for a red-team stack, never for production."
+  type        = bool
+  default     = false
+}
+
+variable "create_registry_publisher" {
+  description = "Create the registry publisher Lambda, its manifest bucket and the schedule (modules/registry-publisher). It replaces registry_publisher_lambda_arn."
+  type        = bool
+  default     = false
+}
+
+variable "registry_manifest_kid" {
+  description = "Key ID written in the signed registry manifest. Required when create_registry_publisher is true."
+  type        = string
+  default     = null
+  validation {
+    condition     = !var.create_registry_publisher || (var.registry_manifest_kid != null && trimspace(coalesce(var.registry_manifest_kid, " ")) != "")
+    error_message = "Set registry_manifest_kid when create_registry_publisher is true: the publisher refuses to start without it."
+  }
+}
+
+variable "registry_cloudfront_distribution_id" {
+  description = "CloudFront distribution in front of the manifest bucket. Null means no CDN."
+  type        = string
+  default     = null
+}

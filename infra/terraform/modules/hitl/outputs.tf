@@ -1,0 +1,23 @@
+output "state_machine_arn" {
+  value = aws_sfn_state_machine.approval.arn
+}
+
+output "approvals_table_name" {
+  value = aws_dynamodb_table.approvals.name
+}
+
+output "approvals_table_arn" {
+  value = aws_dynamodb_table.approvals.arn
+}
+
+output "api_endpoint" {
+  value = aws_apigatewayv2_api.approvals.api_endpoint
+}
+
+output "register_arn" {
+  value = module.register.arn
+}
+
+output "callback_arn" {
+  value = module.callback.arn
+}

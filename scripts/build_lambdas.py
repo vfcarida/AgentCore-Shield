@@ -33,6 +33,7 @@ DIST = REPO / "dist" / "lambdas"
 SCHEMAS = REPO / "tools" / "mcp-lambdas" / "schemas"
 
 SDK = "packages/strands-agentcore-shield"
+HITL = "tools/step-functions"
 LAMBDAS: dict[str, dict[str, object]] = {
     "request-pipeline": {
         "handler": "request_pipeline.handler.lambda_handler",
@@ -41,6 +42,24 @@ LAMBDAS: dict[str, dict[str, object]] = {
     "response-pii-scrubber": {
         "handler": "response_pii_scrubber.handler.lambda_handler",
         "packages": [SDK, "interceptors/response-pii-scrubber"],
+    },
+    # One Lambda behind all the Gateway tool targets (tools/mcp-lambdas). It uses the approvals store for tokens.
+    "mcp-tools": {
+        "handler": "shield_mcp_lambdas.handler.lambda_handler",
+        "packages": [SDK, HITL, "tools/mcp-lambdas"],
+    },
+    # Human approval: the task the state machine waits on, and the API behind the approval card.
+    "hitl-register": {
+        "handler": "shield_hitl.hitl_register.lambda_handler",
+        "packages": [SDK, HITL],
+    },
+    "hitl-callback": {
+        "handler": "shield_hitl.hitl_callback.lambda_handler",
+        "packages": [SDK, HITL],
+    },
+    "registry-publisher": {
+        "handler": "registry_publisher.handler.lambda_handler",
+        "packages": [SDK, "tools/registry-publisher"],
     },
 }
 

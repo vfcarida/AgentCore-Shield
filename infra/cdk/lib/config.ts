@@ -41,6 +41,20 @@ export interface ShieldConfig {
   readonly createHttpGateway: boolean;
   /** Create the two interceptor Lambdas here (scripts/build_lambdas.py builds the packages). When false, the two ARNs above are used. */
   readonly createLambdas: boolean;
+  /** Create the human approval workflow here (hitl). It replaces hitlStateMachineArn. */
+  readonly createHitl: boolean;
+  /** SNS topic that notifies approvers. Empty uses the alerts topic. */
+  readonly hitlApprovalTopicArn: string;
+  /** Create the MCP tools Lambda and a Gateway target for each tool schema it serves. Needs createHitl. */
+  readonly createMcpTools: boolean;
+  /** Serve the red-team adversarial tool outputs. Only for a red-team stack. */
+  readonly enableAdversarialFixtures: boolean;
+  /** Create the registry publisher, its manifest bucket and the schedule. It replaces registryPublisherLambdaArn. */
+  readonly createRegistryPublisher: boolean;
+  /** Key ID written in the signed registry manifest. Required with createRegistryPublisher. */
+  readonly registryManifestKid: string;
+  /** CloudFront distribution in front of the manifest bucket. Empty means no CDN. */
+  readonly registryCloudfrontDistributionId: string;
   /** Directory written by scripts/build_lambdas.py. Empty means dist/lambdas at the repository root. */
   readonly lambdaPackageDir: string;
   /** Must match the build (--arch) and the ADOT layer. */
@@ -82,6 +96,13 @@ const DEFAULTS: ShieldConfig = {
   hitlStateMachineArn: "",
   createHttpGateway: true,
   createLambdas: false,
+  createHitl: false,
+  hitlApprovalTopicArn: "",
+  createMcpTools: false,
+  enableAdversarialFixtures: false,
+  createRegistryPublisher: false,
+  registryManifestKid: "",
+  registryCloudfrontDistributionId: "",
   lambdaPackageDir: "",
   lambdaArchitecture: "arm64",
   adotLayerArn: "",

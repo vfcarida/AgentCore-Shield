@@ -66,7 +66,15 @@ terraform apply -var create_lambdas=true
 
 `adot_layer_arn` adds the ADOT tracing layer; read [docs/ADOT_LAMBDA.md](../../docs/ADOT_LAMBDA.md) and measure the cold start first.
 
-**Next functions.** The MCP tool Lambda (`tools/mcp-lambdas`, six DynamoDB tables), the human-approval callback Lambda and state machine (`tools/step-functions`) and the registry publisher (`tools/registry-publisher`) are still deployed outside this stack; you pass their ARNs in (`mcp_lambda_targets`, `hitl_state_machine_arn`, `registry_publisher_lambda_arn`). Each needs its own data layer, so they are separate changes.
+**More functions.** Three more groups are in the stack, each behind its own switch and each using the packages from `scripts/build_lambdas.py`:
+
+| Switch | Module | Creates |
+|---|---|---|
+| `create_hitl` | `modules/hitl` | Approvals table, the approval state machine (rendered from `control-library/workflows/`), the register and callback Lambdas, and the JWT-protected approval API. Replaces `hitl_state_machine_arn`. Needs the scope `agentcore-shield/hitl:approve` (created by `security-foundation`). |
+| `create_mcp_tools` | `modules/mcp-tools` | The tool Lambda and five DynamoDB tables, plus one Gateway target for each tool schema in `tools/mcp-lambdas/schemas/` that the Lambda serves. Needs `create_hitl`. `enable_adversarial_fixtures` is for a red-team stack only. |
+| `create_registry_publisher` | `modules/registry-publisher` | The publisher Lambda, a private versioned manifest bucket, and the schedule in `registry-obs`. Needs `registry_manifest_kid`; `registry_cloudfront_distribution_id` is optional. |
+
+All of them take `adot_layer_arn`, `adot_sampling_ratio` and `lambda_architecture` like the interceptors. The ARN variables (`mcp_lambda_targets`, `hitl_state_machine_arn`, `registry_publisher_lambda_arn`) still work when you deploy these functions yourself.
 
 Daily drift detection (real resources against the state) is described in [docs/DRIFT_DETECTION.md](../../docs/DRIFT_DETECTION.md). It stays skipped until you configure a state backend and an AWS role.
 

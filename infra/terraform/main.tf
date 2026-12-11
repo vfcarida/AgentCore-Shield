@@ -4,6 +4,22 @@
 locals {
   control_library_dir = "${path.root}/../../control-library"
   tool_schema_dir     = "${path.root}/../../tools/mcp-lambdas/schemas"
+  lambda_package_dir  = coalesce(var.lambda_package_dir, "${path.root}/../../dist/lambdas")
+
+  # Schemas that only exist for the pin guard: no tool Lambda serves them.
+  pin_only_schemas = ["triage-tools", "memory-forensics"]
+
+  # One Gateway target for each tool schema the MCP tools Lambda serves, plus the targets given by hand.
+  mcp_lambda_targets = merge(
+    {
+      for f in(var.create_mcp_tools ? fileset(local.tool_schema_dir, "*.json") : []) : trimsuffix(f, ".json") => {
+        lambda_arn  = module.mcp_tools[0].lambda_arn
+        schema      = null
+        description = "Tools of ${trimsuffix(f, ".json")} (MCP tools Lambda)"
+      } if !contains(local.pin_only_schemas, trimsuffix(f, ".json"))
+    },
+    { for k, t in var.mcp_lambda_targets : k => { lambda_arn = t.lambda_arn, schema = t.schema, description = t.description } },
+  )
 
   tags = merge(var.tags, {
     project     = "agentcore-shield"
@@ -73,13 +89,46 @@ module "lambdas" {
 
   name_prefix         = var.name_prefix
   tags                = local.tags
-  package_dir         = coalesce(var.lambda_package_dir, "${path.root}/../../dist/lambdas")
+  package_dir         = local.lambda_package_dir
   kms_key_arn         = module.security_foundation.data_kms_key_arn
   alert_topic_arn     = module.security_foundation.alerts_topic_arn
   gateway_name        = "${var.name_prefix}-mcp"
   architecture        = var.lambda_architecture
   adot_layer_arn      = var.adot_layer_arn
   adot_sampling_ratio = var.adot_sampling_ratio
+}
+
+module "hitl" {
+  count  = var.create_hitl ? 1 : 0
+  source = "./modules/hitl"
+
+  name_prefix         = var.name_prefix
+  tags                = local.tags
+  package_dir         = local.lambda_package_dir
+  control_library_dir = local.control_library_dir
+  kms_key_arn         = module.security_foundation.data_kms_key_arn
+  approval_topic_arn  = coalesce(var.hitl_approval_topic_arn, module.security_foundation.alerts_topic_arn)
+  jwt_issuer          = module.security_foundation.issuer
+  jwt_audience        = [module.security_foundation.web_client_id]
+  architecture        = var.lambda_architecture
+  adot_layer_arn      = var.adot_layer_arn
+  adot_sampling_ratio = var.adot_sampling_ratio
+}
+
+module "mcp_tools" {
+  count  = var.create_mcp_tools ? 1 : 0
+  source = "./modules/mcp-tools"
+
+  name_prefix                 = var.name_prefix
+  tags                        = local.tags
+  package_dir                 = local.lambda_package_dir
+  kms_key_arn                 = module.security_foundation.data_kms_key_arn
+  approvals_table_name        = module.hitl[0].approvals_table_name
+  approvals_table_arn         = module.hitl[0].approvals_table_arn
+  architecture                = var.lambda_architecture
+  adot_layer_arn              = var.adot_layer_arn
+  adot_sampling_ratio         = var.adot_sampling_ratio
+  enable_adversarial_fixtures = var.enable_adversarial_fixtures
 }
 
 module "gateway_policy" {
@@ -93,11 +142,12 @@ module "gateway_policy" {
   jwt_allowed_clients             = [module.security_foundation.web_client_id]
   request_interceptor_lambda_arn  = var.create_lambdas ? module.lambdas[0].request_interceptor_arn : var.request_interceptor_lambda_arn
   response_interceptor_lambda_arn = var.create_lambdas ? module.lambdas[0].response_interceptor_arn : var.response_interceptor_lambda_arn
-  hitl_state_machine_arn          = var.hitl_state_machine_arn
+  hitl_state_machine_arn          = var.create_hitl ? module.hitl[0].state_machine_arn : var.hitl_state_machine_arn
+  enable_hitl_target              = var.create_hitl || var.hitl_state_machine_arn != null
   memory_arn                      = module.memory_s3vectors.memory_arn
 
   mcp_lambda_targets = {
-    for k, t in var.mcp_lambda_targets : k => {
+    for k, t in local.mcp_lambda_targets : k => {
       lambda_arn       = t.lambda_arn
       tool_schema_file = "${local.tool_schema_dir}/${coalesce(t.schema, k)}.json"
       description      = t.description
@@ -156,7 +206,26 @@ module "registry_obs" {
   tags                 = local.tags
   kms_key_arn          = module.security_foundation.data_kms_key_arn
   persona_principals   = var.registry_persona_principals
-  publisher_lambda_arn = var.registry_publisher_lambda_arn
+  publisher_lambda_arn = var.create_registry_publisher ? module.registry_publisher[0].function_arn : var.registry_publisher_lambda_arn
+  enable_publisher     = var.create_registry_publisher || var.registry_publisher_lambda_arn != null
+}
+
+module "registry_publisher" {
+  count  = var.create_registry_publisher ? 1 : 0
+  source = "./modules/registry-publisher"
+
+  name_prefix                = var.name_prefix
+  tags                       = local.tags
+  package_dir                = local.lambda_package_dir
+  kms_key_arn                = module.security_foundation.data_kms_key_arn
+  registry_id                = module.registry_obs.registry_id
+  registry_arn               = module.registry_obs.registry_arn
+  card_signing_key_arn       = module.security_foundation.card_signing_kms_key_arn
+  manifest_kid               = var.registry_manifest_kid
+  cloudfront_distribution_id = var.registry_cloudfront_distribution_id
+  architecture               = var.lambda_architecture
+  adot_layer_arn             = var.adot_layer_arn
+  adot_sampling_ratio        = var.adot_sampling_ratio
 }
 
 module "org_scps" {

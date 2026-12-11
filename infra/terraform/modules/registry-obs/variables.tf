@@ -44,3 +44,8 @@ variable "publisher_schedule" {
   type        = string
   default     = "rate(15 minutes)"
 }
+variable "enable_publisher" {
+  description = "Create the publisher schedule. Null means: when publisher_lambda_arn is set. Set it explicitly (true) when the Lambda is created in the same apply and so its ARN is unknown at plan time."
+  type        = bool
+  default     = null
+}

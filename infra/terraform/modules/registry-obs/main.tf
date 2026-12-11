@@ -85,8 +85,13 @@ resource "aws_iam_role_policy" "persona" {
 
 # Registry publisher: rebuilds and signs the manifest on a schedule. The Lambda is built and
 # deployed with the tools (spec 04); this module wires the trigger.
+locals {
+  # Must be known at plan time, even when the Lambda is created in the same apply.
+  publisher_enabled = var.enable_publisher == null ? var.publisher_lambda_arn != null : var.enable_publisher
+}
+
 resource "aws_cloudwatch_event_rule" "publisher" {
-  count               = var.publisher_lambda_arn == null ? 0 : 1
+  count               = local.publisher_enabled ? 1 : 0
   name                = "${var.name_prefix}-registry-publisher"
   description         = "Run the AgentCore Shield registry publisher."
   schedule_expression = var.publisher_schedule
@@ -95,7 +100,7 @@ resource "aws_cloudwatch_event_rule" "publisher" {
 }
 
 resource "aws_cloudwatch_event_target" "publisher" {
-  count     = var.publisher_lambda_arn == null ? 0 : 1
+  count     = local.publisher_enabled ? 1 : 0
   rule      = aws_cloudwatch_event_rule.publisher[0].name
   target_id = "registry-publisher"
   arn       = var.publisher_lambda_arn
@@ -107,7 +112,7 @@ resource "aws_cloudwatch_event_target" "publisher" {
 }
 
 resource "aws_lambda_permission" "publisher" {
-  count         = var.publisher_lambda_arn == null ? 0 : 1
+  count         = local.publisher_enabled ? 1 : 0
   statement_id  = "AllowEventBridgeSchedule"
   action        = "lambda:InvokeFunction"
   function_name = var.publisher_lambda_arn

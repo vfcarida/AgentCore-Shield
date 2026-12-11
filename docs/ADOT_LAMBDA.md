@@ -1,6 +1,6 @@
-# ADOT tracing for the interceptor Lambdas
+# ADOT tracing for the Lambda functions
 
-The two Gateway interceptors can run with the AWS Distro for OpenTelemetry (ADOT) Lambda layer. The layer is off by default. Both stacks (`infra/terraform/modules/lambdas` and `infra/cdk/lib/lambdas.ts`) take the layer ARN as a setting and add the same configuration.
+All six Lambda functions (the two Gateway interceptors, the MCP tools, the two human-approval functions and the registry publisher) can run with the AWS Distro for OpenTelemetry (ADOT) Lambda layer. The layer is off by default. Both stacks (`infra/terraform/modules/lambdas` and `modules/lambda-function`, `infra/cdk/lib/lambdas.ts` and `lib/lambda-function.ts`) take the layer ARN as a setting and add the same configuration.
 
 **Status.** The configuration is tested offline (Terraform mock providers and CDK template tests). It has not been deployed, and nobody has measured the start-up cost yet. The layer adds time to every cold start of a function that sits in the path of each tool call, so measure before you leave it on.
 
@@ -12,7 +12,7 @@ The two Gateway interceptors can run with the AWS Distro for OpenTelemetry (ADOT
 
 | | Terraform | CDK (`-c shield=...`) |
 |---|---|---|
-| Create the functions | `create_lambdas = true` | `"createLambdas": true` |
+| Create the functions | `create_lambdas`, `create_hitl`, `create_mcp_tools`, `create_registry_publisher` = `true` | `createLambdas`, `createHitl`, `createMcpTools`, `createRegistryPublisher` = `true` |
 | Layer | `adot_layer_arn = "arn:aws:lambda:...:layer:...:<version>"` | `"adotLayerArn": "arn:aws:lambda:...:layer:...:<version>"` |
 | Architecture | `lambda_architecture = "arm64"` | `"lambdaArchitecture": "arm64"` |
 | Sampling | `adot_sampling_ratio = 0.25` | `"adotSamplingRatio": 0.25` |
@@ -58,5 +58,4 @@ Decide the limit before you measure. The interceptors run on every tool call, an
 
 ## Not covered
 
-- The MCP tool Lambda, the human-approval callback Lambda and the registry publisher are not in the stacks yet, so they have no layer. They need the same packaging and the same settings; see "Next functions" in `infra/terraform/README.md`.
 - No trace has been checked in the X-Ray console, and no service map has been compared with the architecture.

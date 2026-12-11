@@ -69,3 +69,22 @@ output "interceptor_lambdas" {
   description = "Names of the interceptor Lambdas and whether ADOT is attached, or null when they are not created here."
   value       = var.create_lambdas ? { names = module.lambdas[0].function_names, tracing = module.lambdas[0].tracing } : null
 }
+
+output "hitl" {
+  description = "Human approval workflow: state machine, approvals table and the approval API URL, or null when it is not created here."
+  value = var.create_hitl ? {
+    state_machine_arn    = module.hitl[0].state_machine_arn
+    approvals_table_name = module.hitl[0].approvals_table_name
+    api_endpoint         = module.hitl[0].api_endpoint
+  } : null
+}
+
+output "mcp_tools_lambda_arn" {
+  description = "ARN of the MCP tools Lambda, or null when it is not created here."
+  value       = var.create_mcp_tools ? module.mcp_tools[0].lambda_arn : null
+}
+
+output "registry_manifest_bucket" {
+  description = "Bucket of the signed registry manifest, or null when the publisher is not created here."
+  value       = var.create_registry_publisher ? module.registry_publisher[0].bucket_name : null
+}

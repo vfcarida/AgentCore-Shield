@@ -77,6 +77,15 @@ mock_provider "aws" {
   mock_resource "aws_bedrockagentcore_oauth2_credential_provider" {
     defaults = { credential_provider_arn = "arn:aws:bedrock-agentcore:us-east-1:111122223333:token-vault/default/oauth2credentialprovider/shield-obo" }
   }
+  mock_resource "aws_cloudwatch_event_rule" {
+    defaults = { arn = "arn:aws:events:us-east-1:111122223333:rule/shield-registry-publisher" }
+  }
+  mock_resource "aws_sfn_state_machine" {
+    defaults = { arn = "arn:aws:states:us-east-1:111122223333:stateMachine:shield-high-value-disbursement-hitl" }
+  }
+  mock_resource "aws_apigatewayv2_api" {
+    defaults = { execution_arn = "arn:aws:execute-api:us-east-1:111122223333:abc123", api_endpoint = "https://abc123.execute-api.us-east-1.amazonaws.com" }
+  }
 }
 
 mock_provider "awscc" {
@@ -215,4 +224,53 @@ run "needs_the_arns_when_the_lambdas_are_not_created_here" {
     response_interceptor_lambda_arn = null
   }
   expect_failures = [var.request_interceptor_lambda_arn, var.response_interceptor_lambda_arn]
+}
+
+run "creates_hitl_mcp_tools_and_the_publisher_and_wires_them_into_the_gateway_and_the_registry" {
+  command = apply
+  variables {
+    create_hitl               = true
+    create_mcp_tools          = true
+    create_registry_publisher = true
+    registry_manifest_kid     = "shield-card-2026"
+    lambda_package_dir        = "./modules/lambdas/tests/fixtures/package"
+    hitl_state_machine_arn    = null
+    mcp_lambda_targets        = {}
+  }
+  assert {
+    condition     = output.hitl != null && output.hitl.approvals_table_name == "shield-approvals" && startswith(output.hitl.state_machine_arn, "arn:aws:states:")
+    error_message = "The approval workflow is created and exported."
+  }
+  assert {
+    condition     = toset(keys(local.mcp_lambda_targets)) == toset(["customer-db", "finance-tools", "policy-auditor", "private-repo", "public-issue"])
+    error_message = "One Gateway target for each schema that the tools Lambda serves; triage-tools and memory-forensics are pin-only."
+  }
+  assert {
+    condition     = alltrue([for t in values(local.mcp_lambda_targets) : t.lambda_arn == output.mcp_tools_lambda_arn])
+    error_message = "All the targets point at the one tools Lambda."
+  }
+  assert {
+    condition     = output.registry_manifest_bucket != null && module.registry_obs.publisher_rule_arn != null
+    error_message = "The publisher exists and the registry module schedules it."
+  }
+}
+
+run "tools_without_approvals_are_refused" {
+  command = plan
+  variables {
+    create_mcp_tools   = true
+    create_hitl        = false
+    lambda_package_dir = "./modules/lambdas/tests/fixtures/package"
+  }
+  expect_failures = [var.create_mcp_tools]
+}
+
+run "publisher_without_a_key_id_is_refused" {
+  command = plan
+  variables {
+    create_registry_publisher = true
+    registry_manifest_kid     = null
+    lambda_package_dir        = "./modules/lambdas/tests/fixtures/package"
+  }
+  expect_failures = [var.registry_manifest_kid]
 }

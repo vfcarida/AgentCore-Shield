@@ -20,6 +20,10 @@ One stack, `ShieldStack`, with one construct per Terraform module.
 | `registry-obs.ts` | `registry-obs` | The Agent Registry, the persona roles and the publisher schedule. |
 | `org-scps.ts` | `org-scps` | The optional MCP governance service control policy. |
 | `lambdas.ts` | `lambdas` | The two Gateway interceptor Lambdas, their DynamoDB tables, the pin parameter and the optional ADOT layer. Off by default (`createLambdas`); see `docs/ADOT_LAMBDA.md`. |
+| `lambda-function.ts` | `lambda-function` | Helper: one function with log group, role and the optional ADOT layer. Used by the three constructs below. |
+| `hitl.ts` | `hitl` | Approvals table, approval state machine (rendered from the control library), register and callback Lambdas, JWT approval API. Off by default (`createHitl`). |
+| `mcp-tools.ts` | `mcp-tools` | MCP tool Lambda and five tables; the stack adds one Gateway target per served schema. Needs `createHitl` (`createMcpTools`). |
+| `registry-publisher.ts` | `registry-publisher` | Publisher Lambda, private manifest bucket, optional CloudFront policy (`createRegistryPublisher`, `registryManifestKid`). |
 
 ## Use it
 

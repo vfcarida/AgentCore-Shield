@@ -107,7 +107,7 @@ resource "aws_bedrockagentcore_gateway_target" "lambda" {
 # StartExecution and DescribeExecution are enabled; SendTask* and GetExecutionHistory are not,
 # so task tokens never reach an agent (tools/step-functions/gateway-target.hitl-approval.json).
 resource "aws_bedrockagentcore_gateway_target" "hitl" {
-  count              = var.hitl_state_machine_arn == null ? 0 : 1
+  count              = local.hitl_enabled ? 1 : 0
   name               = "hitl-approval"
   description        = "Start a human approval and read its status. Task tokens are never exposed."
   gateway_identifier = aws_bedrockagentcore_gateway.mcp.gateway_id

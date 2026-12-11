@@ -1,0 +1,257 @@
+// McpTools, Hitl and RegistryPublisher: the same assertions as the Terraform module tests
+// (infra/terraform/modules/{mcp-tools,hitl,registry-publisher}/tests), against the same fixture packages.
+import { resolve } from "node:path";
+import { App, Stack } from "aws-cdk-lib";
+import { Match, Template } from "aws-cdk-lib/assertions";
+import { describe, expect, it } from "vitest";
+import { loadConfig } from "../lib/config.js";
+import { ControlLibrary } from "../lib/control-renderer.js";
+import { Hitl, type HitlProps } from "../lib/hitl.js";
+import { McpTools, type McpToolsProps } from "../lib/mcp-tools.js";
+import { RegistryPublisher, type RegistryPublisherProps } from "../lib/registry-publisher.js";
+import { CONTROL_LIBRARY_DIR, ShieldStack } from "../lib/shield-stack.js";
+
+const PACKAGE = resolve(__dirname, "..", "..", "terraform", "modules", "lambdas", "tests", "fixtures", "package");
+const PACKAGE_X86 = resolve(__dirname, "..", "..", "terraform", "modules", "lambdas", "tests", "fixtures", "package-x86");
+const KEY = "arn:aws:kms:us-east-1:111122223333:key/11111111-2222-3333-4444-555555555555";
+const SIGN_KEY = "arn:aws:kms:us-east-1:111122223333:key/99999999-2222-3333-4444-555555555555";
+const TOPIC = "arn:aws:sns:us-east-1:111122223333:shield-approvals";
+const ADOT = "arn:aws:lambda:us-east-1:901920570463:layer:aws-otel-python-arm64-ver-1-25-0:1";
+const REGISTRY_ARN = "arn:aws:agent-registry:us-east-1:111122223333:registry/shieldregistry01";
+const APPROVALS_ARN = "arn:aws:dynamodb:us-east-1:111122223333:table/shield-approvals";
+const env = { account: "111122223333", region: "us-east-1" };
+
+type Resource = { Properties: Record<string, any> };
+type Statement = Record<string, any>;
+
+function build<P>(make: (stack: Stack) => void): Template {
+  const stack = new Stack(new App(), "t", { env });
+  make(stack);
+  return Template.fromStack(stack);
+}
+const fn = (t: Template, name: string): Record<string, any> =>
+  (Object.values(t.findResources("AWS::Lambda::Function")) as Resource[]).find((r) => r.Properties.FunctionName === name)?.Properties ?? {};
+const vars = (t: Template, name: string): Record<string, string> => fn(t, name)["Environment"]["Variables"];
+const statements = (t: Template, role: string, policy?: string): Statement[] => {
+  const found = (Object.values(t.findResources("AWS::IAM::Role")) as Resource[]).find((r) => r.Properties.RoleName === role);
+  const policies = found?.Properties.Policies as Array<{ PolicyName: string; PolicyDocument: { Statement: Statement[] } }>;
+  return policies.filter((p) => policy === undefined || p.PolicyName === policy).flatMap((p) => p.PolicyDocument.Statement);
+};
+const sid = (all: Statement[], name: string): Statement => all.find((s) => s["Sid"] === name) as Statement;
+
+// ---- McpTools ------------------------------------------------------------------------------------------
+const tools = (extra: Partial<McpToolsProps> = {}): Template =>
+  build((s) => new McpTools(s, "Tools", { namePrefix: "shield", packageDir: PACKAGE, kmsKeyArn: KEY, approvalsTableName: "shield-approvals", approvalsTableArn: APPROVALS_ARN, ...extra }));
+
+describe("McpTools", () => {
+  const t = tools();
+
+  it("creates five encrypted tables with the keys the code uses", () => {
+    const expected: Record<string, string> = { customers: "customerId", orders: "orderId", claims: "claimId", issues: "issueId", repo: "repoPath" };
+    t.resourceCountIs("AWS::DynamoDB::Table", 5);
+    for (const [name, key] of Object.entries(expected)) {
+      t.hasResourceProperties("AWS::DynamoDB::Table", {
+        TableName: `shield-tools-${name}`, BillingMode: "PAY_PER_REQUEST", KeySchema: [{ AttributeName: key, KeyType: "HASH" }],
+        SSESpecification: { SSEEnabled: true, SSEType: "KMS", KMSMasterKeyId: KEY }, PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true },
+      });
+    }
+  });
+
+  it("names every table in the environment, with the approvals table", () => {
+    expect(vars(t, "shield-mcp-tools")).toEqual({
+      CUSTOMERS_TABLE: "shield-tools-customers", ORDERS_TABLE: "shield-tools-orders", CLAIMS_TABLE: "shield-tools-claims",
+      ISSUES_TABLE: "shield-tools-issues", REPO_TABLE: "shield-tools-repo", APPROVALS_TABLE: "shield-approvals",
+    });
+    expect(fn(t, "shield-mcp-tools")["Handler"]).toBe("shield_mcp_lambdas.handler.lambda_handler");
+  });
+
+  it("gives the role least privilege by table and no wildcard", () => {
+    const all = statements(t, "shield-mcp-tools", "tools");
+    expect(sid(all, "ReadCustomersAndIssues")["Action"]).toEqual(["dynamodb:GetItem"]);
+    expect(sid(all, "WriteRepoFiles")["Action"]).toEqual(["dynamodb:PutItem"]);
+    expect(sid(all, "FindApprovalByTokenHash")["Resource"]).toBe(`${APPROVALS_ARN}/index/token-hash-index`);
+    expect(all.some((s) => [s["Resource"]].flat().includes("*") || [s["Action"]].flat().some((a: string) => a.endsWith("*")))).toBe(false);
+  });
+
+  it("serves the adversarial fixtures, and takes ADOT, only when asked", () => {
+    const on = tools({ enableAdversarialFixtures: true, adotLayerArn: ADOT });
+    expect(vars(on, "shield-mcp-tools")).toMatchObject({ ADVERSARIAL_FIXTURES: "enabled", AWS_LAMBDA_EXEC_WRAPPER: "/opt/otel-instrument", OTEL_SERVICE_NAME: "shield-mcp-tools" });
+    expect(Object.keys(vars(t, "shield-mcp-tools"))).not.toContain("ADVERSARIAL_FIXTURES");
+  });
+
+  it.each([
+    [{ packageDir: PACKAGE_X86 }, /built for x86_64/],
+    [{ adotLayerArn: "not-an-arn" }, /layer version ARN/],
+    [{ architecture: "mips" as never }, /architecture/],
+  ] as Array<[Partial<McpToolsProps>, RegExp]>)("rejects %j", (extra, message) => {
+    expect(() => tools(extra)).toThrow(message);
+  });
+});
+
+// ---- Hitl ----------------------------------------------------------------------------------------------
+const hitl = (extra: Partial<HitlProps> = {}): Template =>
+  build((s) => new Hitl(s, "Hitl", {
+    namePrefix: "shield", packageDir: PACKAGE, controls: new ControlLibrary(CONTROL_LIBRARY_DIR), kmsKeyArn: KEY, approvalTopicArn: TOPIC,
+    jwtIssuer: "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_EXAMPLE", jwtAudience: ["example-client-id"], ...extra,
+  }));
+
+describe("Hitl", () => {
+  const t = hitl();
+
+  it("keeps approvals in a protected table with the two indexes the code queries", () => {
+    t.hasResourceProperties("AWS::DynamoDB::Table", {
+      TableName: "shield-approvals", DeletionProtectionEnabled: true, PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true },
+      SSESpecification: { SSEEnabled: true, SSEType: "KMS", KMSMasterKeyId: KEY },
+      KeySchema: [{ AttributeName: "approvalRequestId", KeyType: "HASH" }],
+    });
+    const table = (Object.values(t.findResources("AWS::DynamoDB::Table")) as Resource[])[0] as Resource;
+    const indexes = table.Properties["GlobalSecondaryIndexes"] as Array<Record<string, any>>;
+    expect(indexes.map((i) => i["IndexName"]).sort()).toEqual(["tenant-status-index", "token-hash-index"]);
+    for (const i of indexes) expect(i["Projection"]["NonKeyAttributes"]).not.toEqual(expect.arrayContaining(["approvalToken"]));
+  });
+
+  it("renders the workflow from the control library with every token replaced", () => {
+    const machines = Object.values(t.findResources("AWS::StepFunctions::StateMachine")) as Resource[];
+    expect(machines).toHaveLength(1);
+    const props = machines[0]?.Properties as Record<string, any>;
+    expect(props["StateMachineType"]).toBe("STANDARD");
+    expect(props["StateMachineName"]).toBe("shield-high-value-disbursement-hitl");
+    const definition = JSON.stringify(props["DefinitionString"]);
+    expect(definition).not.toContain("<<");
+    expect(definition).toContain("shield-approvals");
+    expect(definition).toContain("Fn::GetAtt");
+  });
+
+  it("logs errors only and never the execution data", () => {
+    t.hasResourceProperties("AWS::StepFunctions::StateMachine", { LoggingConfiguration: Match.objectLike({ Level: "ERROR", IncludeExecutionData: false }) });
+    t.hasResourceProperties("AWS::Logs::LogGroup", { LogGroupName: "/aws/vendedlogs/states/shield-high-value-disbursement-hitl", KmsKeyId: KEY });
+  });
+
+  it("limits the roles: the machine invokes one function; the callback answers tasks; the register only stores", () => {
+    const machine = statements(t, "shield-high-value-disbursement-hitl");
+    expect(sid(machine, "MarkExpired")["Action"]).toEqual(["dynamodb:UpdateItem"]);
+    const callback = statements(t, "shield-hitl-callback", "callback");
+    expect(sid(callback, "ReadAndDecideApprovals")["Action"]).toEqual(["dynamodb:GetItem", "dynamodb:UpdateItem"]);
+    expect(sid(callback, "AnswerTheWaitingTask")["Action"]).toEqual(["states:SendTaskSuccess", "states:SendTaskFailure", "states:SendTaskHeartbeat"]);
+    expect(callback.filter((s) => [s["Resource"]].flat().includes("*")).map((s) => s["Sid"])).toEqual(["AnswerTheWaitingTask"]); // ADR 0001
+    const register = statements(t, "shield-hitl-register", "register");
+    expect(sid(register, "StoreApproval")["Action"]).toEqual(["dynamodb:PutItem"]);
+    expect(sid(register, "NotifyApprovers")["Resource"]).toBe(TOPIC);
+    expect(vars(t, "shield-hitl-register")).toEqual({ APPROVALS_TABLE: "shield-approvals", APPROVAL_TOPIC_ARN: TOPIC });
+    expect(vars(t, "shield-hitl-callback")).toEqual({ APPROVALS_TABLE: "shield-approvals", TENANT_CLAIM: "tenant_id" });
+  });
+
+  it("requires the JWT and the resource-server-prefixed approver scope on every route", () => {
+    t.hasResourceProperties("AWS::ApiGatewayV2::Api", { ProtocolType: "HTTP" });
+    t.hasResourceProperties("AWS::ApiGatewayV2::Authorizer", {
+      AuthorizerType: "JWT", JwtConfiguration: { Issuer: "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_EXAMPLE", Audience: ["example-client-id"] },
+    });
+    const routes = Object.values(t.findResources("AWS::ApiGatewayV2::Route")) as Resource[];
+    expect(routes.map((r) => r.Properties["RouteKey"]).sort()).toEqual(["GET /approvals/pending", "POST /approvals/{approvalRequestId}/decision", "POST /approvals/{approvalRequestId}/heartbeat"]);
+    for (const r of routes) {
+      expect(r.Properties["AuthorizationType"]).toBe("JWT");
+      expect(r.Properties["AuthorizationScopes"]).toEqual(["agentcore-shield/hitl:approve"]); // Cognito issues the prefixed name
+    }
+    t.hasResourceProperties("AWS::Lambda::Permission", { Principal: "apigateway.amazonaws.com" });
+  });
+
+  it("turns on ADOT in both functions and tracing on the machine", () => {
+    const on = hitl({ adotLayerArn: ADOT });
+    for (const name of ["shield-hitl-register", "shield-hitl-callback"]) expect(vars(on, name)["AWS_LAMBDA_EXEC_WRAPPER"]).toBe("/opt/otel-instrument");
+    on.hasResourceProperties("AWS::StepFunctions::StateMachine", { TracingConfiguration: { Enabled: true } });
+  });
+
+  it.each([
+    [{ jwtAudience: [] }, /jwtAudience/],
+    [{ packageDir: PACKAGE_X86 }, /built for x86_64/],
+    [{ logRetentionDays: 31 }, /logRetentionDays/],
+  ] as Array<[Partial<HitlProps>, RegExp]>)("rejects %j", (extra, message) => {
+    expect(() => hitl(extra)).toThrow(message);
+  });
+});
+
+// ---- RegistryPublisher ---------------------------------------------------------------------------------
+const publisher = (extra: Partial<RegistryPublisherProps> = {}): Template =>
+  build((s) => new RegistryPublisher(s, "Publisher", {
+    namePrefix: "shield", packageDir: PACKAGE, kmsKeyArn: KEY, registryId: "shieldregistry01", registryArn: REGISTRY_ARN,
+    cardSigningKeyArn: SIGN_KEY, manifestKid: "shield-card-2026", ...extra,
+  }));
+
+describe("RegistryPublisher", () => {
+  const t = publisher();
+
+  it("keeps the bucket private, versioned and encrypted, and TLS only", () => {
+    t.hasResourceProperties("AWS::S3::Bucket", {
+      BucketName: "shield-registry-manifests-111122223333-us-east-1",
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true },
+      VersioningConfiguration: { Status: "Enabled" },
+      BucketEncryption: { ServerSideEncryptionConfiguration: [Match.objectLike({ ServerSideEncryptionByDefault: { SSEAlgorithm: "aws:kms", KMSMasterKeyID: KEY } })] },
+    });
+    const policy = (Object.values(t.findResources("AWS::S3::BucketPolicy")) as Resource[])[0] as Resource;
+    const all = policy.Properties["PolicyDocument"]["Statement"] as Statement[];
+    expect(all.map((s) => s["Sid"])).toEqual(["DenyInsecureTransport"]);
+  });
+
+  it("gives the function the Consumer reads, the card key signature and the manifests prefix only", () => {
+    const all = statements(t, "shield-registry-publisher", "publisher");
+    expect(sid(all, "ReadApprovedRecords")["Action"]).toEqual([
+      "agent-registry:SearchDiscoverableRegistryRecords", "agent-registry:ListDiscoverableRegistryRecords", "agent-registry:BatchGetDiscoverableRegistryRecord",
+    ]);
+    expect(sid(all, "SignCards")).toMatchObject({ Action: ["kms:Sign", "kms:GetPublicKey"], Resource: SIGN_KEY });
+    expect(JSON.stringify(sid(all, "ReadAndWriteManifests")["Resource"])).toContain("/manifests/*");
+    expect(all.some((s) => [s["Resource"]].flat().includes("*"))).toBe(false);
+  });
+
+  it("sets what the handler requires", () => {
+    const v = vars(t, "shield-registry-publisher");
+    expect(v).toMatchObject({ REGISTRY_ID: "shieldregistry01", CARD_KMS_KEY_ID: SIGN_KEY, MANIFEST_KID: "shield-card-2026", S3_KMS_KEY_ID: KEY });
+    expect(v["MANIFEST_BUCKET"]).toBeDefined();
+    expect(Object.keys(v)).not.toContain("CLOUDFRONT_DISTRIBUTION_ID");
+  });
+
+  it("adds the invalidation and the origin access control policy with a distribution", () => {
+    const cdn = publisher({ cloudfrontDistributionId: "E1EXAMPLE" });
+    expect(vars(cdn, "shield-registry-publisher")["CLOUDFRONT_DISTRIBUTION_ID"]).toBe("E1EXAMPLE");
+    expect(JSON.stringify(sid(statements(cdn, "shield-registry-publisher", "publisher"), "InvalidateCache")["Resource"])).toContain(":cloudfront::111122223333:distribution/E1EXAMPLE");
+    const policy = (Object.values(cdn.findResources("AWS::S3::BucketPolicy")) as Resource[])[0] as Resource;
+    expect((policy.Properties["PolicyDocument"]["Statement"] as Statement[]).map((s) => s["Sid"])).toContain("AllowCloudFrontRead");
+  });
+
+  it.each([
+    [{ manifestKid: " " }, /manifestKid/],
+    [{ maxDropFraction: 2 }, /maxDropFraction/],
+    [{ packageDir: PACKAGE_X86 }, /built for x86_64/],
+  ] as Array<[Partial<RegistryPublisherProps>, RegExp]>)("rejects %j", (extra, message) => {
+    expect(() => publisher(extra)).toThrow(message);
+  });
+});
+
+// ---- the whole stack -----------------------------------------------------------------------------------
+describe("the whole stack", () => {
+  const shield = (settings: object): Template => Template.fromStack(new ShieldStack(new App(), "s", { config: loadConfig(settings), env }));
+  const all = { createHitl: true, createMcpTools: true, createRegistryPublisher: true, registryManifestKid: "shield-card-2026", lambdaPackageDir: PACKAGE };
+
+  it("wires the state machine, the tools Lambda and the publisher into the Gateway and the registry", () => {
+    const t = shield(all);
+    t.resourceCountIs("AWS::StepFunctions::StateMachine", 1);
+    const targets = (Object.values(t.findResources("AWS::BedrockAgentCore::GatewayTarget")) as Resource[]).map((r) => r.Properties["Name"] as string);
+    for (const name of ["customer-db", "finance-tools", "policy-auditor", "private-repo", "public-issue", "hitl-approval"]) expect(targets).toContain(name);
+    for (const name of ["triage-tools", "memory-forensics"]) expect(targets).not.toContain(name); // pin-only schemas
+    t.hasResourceProperties("AWS::Events::Rule", { Name: "shield-registry-publisher" });
+    t.hasResourceProperties("AWS::S3::Bucket", { BucketName: "shield-registry-manifests-111122223333-us-east-1" });
+  });
+
+  it("lets the approver scope be issued", () => {
+    shield({}).hasResourceProperties("AWS::Cognito::UserPoolResourceServer", { Scopes: Match.arrayWith([Match.objectLike({ ScopeName: "hitl:approve" })]) });
+  });
+
+  it("refuses the tools without the approvals table", () => {
+    expect(() => shield({ createMcpTools: true, lambdaPackageDir: PACKAGE })).toThrow(/createHitl/);
+  });
+
+  it("creates none of it by default", () => {
+    const t = shield({});
+    t.resourceCountIs("AWS::StepFunctions::StateMachine", 0);
+    t.resourceCountIs("AWS::Lambda::Function", 0);
+  });
+});

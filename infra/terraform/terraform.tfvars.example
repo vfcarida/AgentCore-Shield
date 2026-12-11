@@ -18,6 +18,11 @@ monthly_budget_usd    = 50
 # create_lambdas      = true
 # lambda_architecture = "arm64"
 # adot_layer_arn      = "arn:aws:lambda:us-east-1:<account>:layer:<name>:<version>"  # from the AWS documentation
+# The other three function groups (build the packages first; each needs the one before it where noted):
+# create_hitl               = true   # approvals table, state machine, approval API (replaces hitl_state_machine_arn)
+# create_mcp_tools          = true   # tool Lambda, tables, one Gateway target per schema (needs create_hitl)
+# create_registry_publisher = true   # publisher Lambda, manifest bucket, schedule
+# registry_manifest_kid     = "shield-card-2026"
 # gateway-policy: Lambdas built from interceptors/ and tools/mcp-lambdas/ (spec 04)
 request_interceptor_lambda_arn  = "arn:aws:lambda:us-east-1:000000000000:function:shield-request-pipeline"
 response_interceptor_lambda_arn = "arn:aws:lambda:us-east-1:000000000000:function:shield-response-pii-scrubber"
