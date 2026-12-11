@@ -83,8 +83,8 @@ resource "aws_iam_role_policy" "persona" {
   policy   = data.aws_iam_policy_document.persona[each.key].json
 }
 
-# Registry publisher: rebuilds and signs the manifest on a schedule. The Lambda is built and
-# deployed with the tools (spec 04); this module wires the trigger.
+# Registry publisher: rebuilds and signs the manifest on a schedule. The Lambda comes from modules/registry-publisher
+# (create_registry_publisher) or from one you deployed yourself; this module wires the trigger.
 locals {
   # Must be known at plan time, even when the Lambda is created in the same apply.
   publisher_enabled = var.enable_publisher == null ? var.publisher_lambda_arn != null : var.enable_publisher

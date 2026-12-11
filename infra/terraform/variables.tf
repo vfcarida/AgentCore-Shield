@@ -90,7 +90,7 @@ variable "response_interceptor_lambda_arn" {
 }
 
 variable "mcp_lambda_targets" {
-  description = "MCP Lambda tools by target name. schema names a file in tools/mcp-lambdas/schemas/ (defaults to the target name)."
+  description = "Extra MCP Lambda tools by target name, for functions you deployed yourself. schema names a file in tools/mcp-lambdas/schemas/ (defaults to the target name). With create_mcp_tools the stack adds the targets for its own tools lambda and these are merged in."
   type = map(object({
     lambda_arn  = string
     schema      = optional(string)
@@ -100,7 +100,7 @@ variable "mcp_lambda_targets" {
 }
 
 variable "hitl_state_machine_arn" {
-  description = "Pinned ARN of tools/step-functions/high-value-disbursement-hitl. Null skips the HITL target."
+  description = "Pinned ARN of a state machine you deployed yourself (the workflow is control-library/workflows/high-value-disbursement-hitl.asl.json). Null skips the HITL target. Leave it null when create_hitl is true: the stack creates the state machine."
   type        = string
   default     = null
 }
@@ -185,7 +185,7 @@ variable "registry_persona_principals" {
 }
 
 variable "registry_publisher_lambda_arn" {
-  description = "ARN of the deployed tools/registry-publisher Lambda. Null skips the schedule."
+  description = "ARN of a tools/registry-publisher Lambda you deployed yourself. Null skips the schedule. Leave it null when create_registry_publisher is true: the stack creates the function."
   type        = string
   default     = null
 }

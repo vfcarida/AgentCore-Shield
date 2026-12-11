@@ -2,7 +2,7 @@
 
 Status: Proposed (needs an owner's approval)
 Date: 2026-12-04
-Scope: `infra/terraform/` (and the matching CDK stack when it exists)
+Scope: `infra/terraform/` and the matching CDK stack, `infra/cdk/`
 
 ## Context
 

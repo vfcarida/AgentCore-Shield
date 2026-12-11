@@ -103,3 +103,24 @@ def test_the_settings_the_stacks_give_the_workload_functions_are_the_ones_the_ha
     for name in names:
         assert name in code, f"no handler reads {name}"
         assert name in tf and name in cdk, f"a stack does not set {name}"
+
+ADOT_FILES = (
+    "infra/terraform/modules/lambdas/main.tf",
+    "infra/terraform/modules/lambda-function/main.tf",
+    "infra/cdk/lib/lambdas.ts",
+    "infra/cdk/lib/lambda-function.ts",
+)
+
+
+@pytest.mark.parametrize("path", ADOT_FILES)
+def test_every_adot_implementation_sets_the_same_opentelemetry_configuration(path):
+    """The interceptors and the shared function module configure ADOT separately. They must not drift apart."""
+    text = (REPO / path).read_text(encoding="utf-8")
+    for needed in (
+        "AWS_LAMBDA_EXEC_WRAPPER", "/opt/otel-instrument", "OTEL_SERVICE_NAME", "tracecontext,baggage,xray",
+        "parentbased_traceidratio", "OTEL_TRACES_SAMPLER_ARG", "OTEL_METRICS_EXPORTER", "OTEL_LOGS_EXPORTER",
+        "xray:PutTraceSegments", "xray:PutTelemetryRecords",
+    ):
+        assert needed in text, f"{path} does not set {needed}"
+    # `xray` is not a valid trace exporter: the layer's own collector sends the traces (docs/ADOT_LAMBDA.md).
+    assert not re.search(r"^\s*OTEL_TRACES_EXPORTER\s*[=:]", text, re.MULTILINE), f"{path} sets OTEL_TRACES_EXPORTER"

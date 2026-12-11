@@ -31,12 +31,12 @@ export interface ShieldConfig {
   readonly approvedMcpServicePrincipal: string;
   readonly orgTargetIds: readonly string[];
   readonly createAutomatedReasoningPolicy: boolean;
-  /** Interceptor Lambdas. Packaging them is not part of this stack (same as the Terraform stack). */
+  /** ARNs of interceptor Lambdas you deployed yourself. Ignored when createLambdas is true (the stack creates them). */
   readonly requestInterceptorLambdaArn: string;
   readonly responseInterceptorLambdaArn: string;
-  /** MCP Lambda tool targets: name to Lambda ARN and the tool schema file. Empty by default. */
+  /** Extra MCP Lambda tool targets for functions you deployed yourself: name to Lambda ARN and the tool schema file. With createMcpTools the stack adds the targets of its own tools Lambda and these are merged in. */
   readonly mcpLambdaTargets: Readonly<Record<string, { lambdaArn: string; toolSchemaFile: string; description?: string }>>;
-  /** Pinned Step Functions state machine for human approvals. Empty disables the HITL target. */
+  /** Pinned ARN of a state machine you deployed yourself. Empty disables the HITL target. Ignored when createHitl is true. */
   readonly hitlStateMachineArn: string;
   readonly createHttpGateway: boolean;
   /** Create the two interceptor Lambdas here (scripts/build_lambdas.py builds the packages). When false, the two ARNs above are used. */
@@ -79,7 +79,7 @@ export interface ShieldConfig {
   readonly obo?: OboConfig;
   /** Principals per registry persona (Admin, Publisher, Curator, Consumer). */
   readonly registryPersonaPrincipals: Readonly<Record<string, readonly string[]>>;
-  /** ARN of the deployed registry publisher Lambda. Empty skips the schedule. */
+  /** ARN of a registry publisher Lambda you deployed yourself. Empty skips the schedule. Ignored when createRegistryPublisher is true. */
   readonly registryPublisherLambdaArn: string;
 }
 

@@ -83,8 +83,8 @@ export class RegistryObs extends Construct {
     }
     this.personaRoles = roles;
 
-    // Registry publisher: rebuilds and signs the manifest on a schedule. The Lambda is built and deployed with the
-    // tools (spec 04); this construct wires the trigger.
+    // Registry publisher: rebuilds and signs the manifest on a schedule. The Lambda comes from the registry-publisher
+    // construct (createRegistryPublisher) or from one you deployed yourself; this construct wires the trigger.
     if (props.publisherLambdaArn !== undefined) {
       this.publisherRule = new events.CfnRule(this, "PublisherRule", {
         name: `${props.namePrefix}-registry-publisher`,

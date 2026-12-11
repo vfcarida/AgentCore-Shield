@@ -76,7 +76,7 @@ terraform apply -var create_lambdas=true
 
 All of them take `adot_layer_arn`, `adot_sampling_ratio` and `lambda_architecture` like the interceptors. The ARN variables (`mcp_lambda_targets`, `hitl_state_machine_arn`, `registry_publisher_lambda_arn`) still work when you deploy these functions yourself.
 
-The SLO dashboard and burn-rate alarms for the Gateway (modules/slo, on by default; create_slo = false to skip) are described in [docs/SLO.md](../../docs/SLO.md).
+The SLO dashboard and burn-rate alarms for the Gateway (`modules/slo`, on by default; `create_slo = false` to skip) are described in [docs/SLO.md](../../docs/SLO.md).
 
 Daily drift detection (real resources against the state) is described in [docs/DRIFT_DETECTION.md](../../docs/DRIFT_DETECTION.md). It stays skipped until you configure a state backend and an AWS role.
 
