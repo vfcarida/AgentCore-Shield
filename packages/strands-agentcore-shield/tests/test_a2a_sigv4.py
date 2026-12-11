@@ -1,7 +1,6 @@
 import httpx
 import pytest
 from botocore.credentials import Credentials
-
 from strands_agentcore_shield.a2a_sigv4 import (
     SESSION_HEADER,
     SigV4A2AAuth,
@@ -119,9 +118,8 @@ def test_redirect_hop_is_blocked_by_request_hook_when_redirects_are_enabled():
         auth=auth,
         follow_redirects=True,
         event_hooks={"request": [auth.request_hook]},
-    ) as client:
-        with pytest.raises(EndpointNotAllowedError):
-            client.post(build_runtime_url(ARN, REGION), content=b"{}")
+    ) as client, pytest.raises(EndpointNotAllowedError):
+        client.post(build_runtime_url(ARN, REGION), content=b"{}")
 
 
 def test_redirect_response_is_an_error_when_redirects_are_disabled():

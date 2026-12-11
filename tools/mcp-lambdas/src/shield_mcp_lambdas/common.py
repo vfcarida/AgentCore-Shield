@@ -12,8 +12,8 @@ from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-HITL_THRESHOLD_USD = Decimal("250")
-MAX_AMOUNT_USD = Decimal("1000000")
+HITL_THRESHOLD_USD = Decimal(250)
+MAX_AMOUNT_USD = Decimal(1000000)
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 
 

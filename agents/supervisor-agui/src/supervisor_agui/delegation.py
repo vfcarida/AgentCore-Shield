@@ -13,7 +13,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from strands import tool
-
 from strands_agentcore_shield.a2a_server import OBO_HEADER
 from strands_agentcore_shield.errors import ShieldError
 from strands_agentcore_shield.obo_identity import AgentCoreOBOClient

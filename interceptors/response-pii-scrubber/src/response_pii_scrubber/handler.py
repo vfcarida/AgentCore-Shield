@@ -12,7 +12,12 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from strands_agentcore_shield.gateway_interceptor import GatewayEvent, GatewayResponse, response_output, run_response_transform
+from strands_agentcore_shield.gateway_interceptor import (
+    GatewayEvent,
+    GatewayResponse,
+    response_output,
+    run_response_transform,
+)
 
 from .scrubber import scrub_body
 

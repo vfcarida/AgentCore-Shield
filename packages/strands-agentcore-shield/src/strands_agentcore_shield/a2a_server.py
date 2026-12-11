@@ -122,7 +122,7 @@ def build_specialist_app(
 
     server = A2AServer(
         agent,
-        host="0.0.0.0",  # noqa: S104 - container listens on all interfaces; the Runtime fronts it
+        host="0.0.0.0",
         port=port,
         http_url=public_url,
         serve_at_root=True,

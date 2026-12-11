@@ -2,7 +2,6 @@ import asyncio
 import copy
 
 import pytest
-
 from strands_agentcore_shield.a2ui_strands_adapter import (
     DEFAULT_CATALOG,
     ShieldA2UIStrandsAgent,

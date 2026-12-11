@@ -17,7 +17,6 @@ from typing import Any
 
 from mcp_schema_pin_guard.handler import guard as schema_pin_guard
 from memory_poisoning_guard.handler import guard as memory_guard
-
 from strands_agentcore_shield.gateway_interceptor import run_request_chain
 
 GUARDS = (schema_pin_guard, memory_guard)

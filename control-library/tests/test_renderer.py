@@ -5,8 +5,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import renderer  # noqa: E402
-from renderer import RenderError, render  # noqa: E402
+import renderer
+from renderer import RenderError, render
 
 GW = "arn:aws:bedrock-agentcore:us-east-1:123456789012:gateway/gw-1"
 

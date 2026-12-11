@@ -14,7 +14,6 @@ from collections.abc import Mapping
 from typing import Any
 
 import boto3
-
 from strands_agentcore_shield.a2a_card_jws import JWSAgentCardSigner, KmsES256Signer
 from strands_agentcore_shield.errors import SecurityConfigurationError
 

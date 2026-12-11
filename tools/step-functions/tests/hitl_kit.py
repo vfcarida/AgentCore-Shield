@@ -8,7 +8,6 @@ from typing import Any
 
 import boto3
 from botocore.exceptions import ClientError
-
 from shield_hitl.approvals_store import ApprovalStore, table_definition
 
 APPROVAL_ID = "0f9c3a1e-1b2d-4c3e-8f4a-5b6c7d8e9f01"

@@ -13,7 +13,6 @@ from typing import Any
 
 from a2a.types import AgentSkill
 from strands import tool
-
 from strands_agentcore_shield.a2a_server import request_state
 from strands_agentcore_shield.errors import ShieldError
 from strands_agentcore_shield.specialist_runtime import SpecialistDefinition, ToolContext, tool_text

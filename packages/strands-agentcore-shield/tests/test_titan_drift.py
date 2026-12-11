@@ -3,7 +3,6 @@ import json
 import math
 
 import pytest
-
 from strands_agentcore_shield.errors import DriftScoringError
 from strands_agentcore_shield.titan_drift import (
     DIMENSIONS,

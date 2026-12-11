@@ -10,7 +10,6 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from boto3.dynamodb.conditions import Key
-
 from strands_agentcore_shield.alerts import SnsAlertSink  # noqa: F401 - re-exported
 from strands_agentcore_shield.titan_drift import DIMENSIONS, write_rate_signal
 

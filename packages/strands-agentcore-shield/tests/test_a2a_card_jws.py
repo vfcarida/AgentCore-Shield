@@ -6,7 +6,6 @@ import httpx
 import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
-
 from strands_agentcore_shield.a2a_card_jws import (
     JWSAgentCardSigner,
     JWSAgentCardVerifier,
@@ -15,7 +14,11 @@ from strands_agentcore_shield.a2a_card_jws import (
     fetch_verified_card,
     raw_to_der,
 )
-from strands_agentcore_shield.errors import AgentCardVerificationError, CanonicalizationError, EndpointNotAllowedError
+from strands_agentcore_shield.errors import (
+    AgentCardVerificationError,
+    CanonicalizationError,
+    EndpointNotAllowedError,
+)
 from strands_agentcore_shield.jcs import canonicalize
 from strands_agentcore_shield.safe_input import DnsCache
 

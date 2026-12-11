@@ -16,7 +16,6 @@ from typing import Any
 
 import httpx
 from botocore.credentials import Credentials, ReadOnlyCredentials
-
 from strands_agentcore_shield.a2a_sigv4 import SigV4A2AAuth
 from strands_agentcore_shield.errors import ShieldError
 

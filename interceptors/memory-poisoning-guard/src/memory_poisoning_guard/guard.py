@@ -31,8 +31,18 @@ from strands_agentcore_shield.gateway_interceptor import (
     bind_identity,
     identity_from_headers,
 )
-from strands_agentcore_shield.memory_namespace import quarantine_namespace, resolve_namespace, validate_value
-from strands_agentcore_shield.titan_drift import MAX_INPUT_CHARS, Decision, DriftResult, MemoryWrite, TitanV2DriftScorer
+from strands_agentcore_shield.memory_namespace import (
+    quarantine_namespace,
+    resolve_namespace,
+    validate_value,
+)
+from strands_agentcore_shield.titan_drift import (
+    MAX_INPUT_CHARS,
+    Decision,
+    DriftResult,
+    MemoryWrite,
+    TitanV2DriftScorer,
+)
 
 from .config import MemoryGuardConfig
 from .stores import BaselineStore, SnsAlertSink

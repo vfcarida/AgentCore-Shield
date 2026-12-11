@@ -10,11 +10,11 @@ from botocore.stub import ANY, Stubber
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 
-import enable_transaction_search as ts  # noqa: E402
-import registry_governance as rg  # noqa: E402
-import seed_s3_vectors  # noqa: E402
-import verify_direct_write_blocked as vdw  # noqa: E402
-from rag_corpus import all_documents, owasp_playbooks  # noqa: E402
+import enable_transaction_search as ts
+import registry_governance as rg
+import seed_s3_vectors
+import verify_direct_write_blocked as vdw
+from rag_corpus import all_documents, owasp_playbooks
 
 NOW = datetime(2026, 12, 1, tzinfo=UTC)
 ACCOUNT, REGION = "123456789012", "us-east-1"

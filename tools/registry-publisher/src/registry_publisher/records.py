@@ -21,7 +21,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from jsonschema import Draft202012Validator
-
 from strands_agentcore_shield.jcs import canonicalize
 from strands_agentcore_shield.safe_input import UnsafeInputError, validate_safe_url
 

@@ -2,10 +2,9 @@ import json
 from decimal import Decimal
 
 import pytest
+from hitl_kit import APPROVAL_ID, OTHER_ID, TASK_TOKEN, Clock, make_store, register
 from moto import mock_aws
 from pydantic import ValidationError
-
-from hitl_kit import APPROVAL_ID, OTHER_ID, TASK_TOKEN, Clock, make_store, register
 from shield_hitl import hitl_register
 from shield_hitl.approvals_store import ApprovalError, hash_token
 
@@ -27,7 +26,7 @@ def test_register_then_public_reads_never_show_a_token():
     _, store, _ = make_store()
     register(store)
     public = store.get_public(APPROVAL_ID, "tenant-a")
-    assert public["status"] == "PENDING" and public["subjectId"] == "order-3002" and public["amountUsd"] == Decimal("900")
+    assert public["status"] == "PENDING" and public["subjectId"] == "order-3002" and public["amountUsd"] == Decimal(900)
     assert "taskToken" not in public and "requesterSub" not in public
     assert store.get_public(APPROVAL_ID, "tenant-b") is None and store.get_public(OTHER_ID, "tenant-a") is None
 
@@ -93,7 +92,7 @@ def test_a_token_works_once_for_the_exact_subject_amount_and_tenant():
     token = approve(store).approval_token
     assert store.consume_token(token, "tenant-a", "order-3002", Decimal("900.00")) == APPROVAL_ID
     with pytest.raises(ApprovalError) as exc:
-        store.consume_token(token, "tenant-a", "order-3002", Decimal("900"))
+        store.consume_token(token, "tenant-a", "order-3002", Decimal(900))
     assert exc.value.code == "invalid_approval"
 
 
@@ -108,7 +107,7 @@ def test_a_token_does_not_work_for_another_tenant_subject_or_amount_and_is_not_b
     token = approve(store).approval_token
     with pytest.raises(ApprovalError):
         store.consume_token(token, tenant, subject, Decimal(amount))
-    assert store.consume_token(token, "tenant-a", "order-3002", Decimal("900")) == APPROVAL_ID
+    assert store.consume_token(token, "tenant-a", "order-3002", Decimal(900)) == APPROVAL_ID
 
 
 @mock_aws
@@ -118,7 +117,7 @@ def test_guessed_or_malformed_tokens_are_refused(token):
     register(store)
     approve(store)
     with pytest.raises(ApprovalError):
-        store.consume_token(token, "tenant-a", "order-3002", Decimal("900"))
+        store.consume_token(token, "tenant-a", "order-3002", Decimal(900))
 
 
 @mock_aws
@@ -128,7 +127,7 @@ def test_expired_rejected_and_reverted_approvals_give_no_usable_token():
     token = approve(store).approval_token
     clock.now += 901  # the approval token lives 15 minutes
     with pytest.raises(ApprovalError):
-        store.consume_token(token, "tenant-a", "order-3002", Decimal("900"))
+        store.consume_token(token, "tenant-a", "order-3002", Decimal(900))
 
 
 
@@ -139,7 +138,7 @@ def test_mark_expired_and_revert_remove_the_token():
     token = approve(store).approval_token
     store.mark_expired(APPROVAL_ID)
     with pytest.raises(ApprovalError):
-        store.consume_token(token, "tenant-a", "order-3002", Decimal("900"))
+        store.consume_token(token, "tenant-a", "order-3002", Decimal(900))
 
 
 @mock_aws
@@ -147,7 +146,7 @@ def test_a_consumed_approval_cannot_be_expired_or_reverted():
     db, store, _ = make_store()
     register(store)
     token = approve(store).approval_token
-    store.consume_token(token, "tenant-a", "order-3002", Decimal("900"))
+    store.consume_token(token, "tenant-a", "order-3002", Decimal(900))
     store.mark_expired(APPROVAL_ID)
     store.revert_decision(APPROVAL_ID, "approver-1")
     assert db.Table("approvals").get_item(Key={"approvalRequestId": APPROVAL_ID})["Item"]["status"] == "APPROVED"

@@ -4,7 +4,6 @@ import logging
 import signal
 
 import pytest
-
 from strands_agentcore_shield.errors import SecurityConfigurationError
 from strands_agentcore_shield.runtime_support import (
     JsonFormatter,
@@ -51,9 +50,8 @@ def test_ping_timestamp_changes_only_on_status_flip():
 
 def test_ping_recovers_when_the_invocation_raises():
     ping = PingState(Clock())
-    with pytest.raises(RuntimeError):
-        with ping.track():
-            raise RuntimeError("x")
+    with pytest.raises(RuntimeError), ping.track():
+        raise RuntimeError("x")
     assert ping.snapshot()["status"] == "Healthy"
 
 

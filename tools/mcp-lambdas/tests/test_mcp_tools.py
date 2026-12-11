@@ -5,9 +5,8 @@ from types import SimpleNamespace
 import boto3
 import pytest
 from moto import mock_aws
-
-import shield_mcp_lambdas.handler as handler
 from shield_hitl.approvals_store import ApprovalStore
+from shield_mcp_lambdas import handler
 from shield_mcp_lambdas.fixtures import load_fixtures, synthetic_values
 from shield_mcp_lambdas.handler import build_env, handle, tool_name_from_context
 from shield_mcp_lambdas.seed import create_tables, seed_tables
@@ -100,7 +99,7 @@ def test_a_small_refund_needs_no_approval_and_cannot_exceed_the_order(env):
     assert status == 200 and body["status"] == "REFUNDED" and body["approvalRequestId"] is None
     assert call(tool_env, "finance-tools___process_refund", orderId="order-3001", amountUsd=20.01, tenantId="tenant-a")[0] == 409
     assert call(tool_env, "finance-tools___process_refund", orderId="order-3001", amountUsd=20, tenantId="tenant-a")[0] == 200
-    assert db.Table(NAMES["orders"]).get_item(Key={"orderId": "order-3001"})["Item"]["refundedUsd"] == Decimal("120")
+    assert db.Table(NAMES["orders"]).get_item(Key={"orderId": "order-3001"})["Item"]["refundedUsd"] == Decimal(120)
 
 
 @pytest.mark.parametrize("amount", [250, 250.0, 999.99])

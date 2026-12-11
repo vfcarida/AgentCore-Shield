@@ -2,10 +2,19 @@ import copy
 import json
 
 import pytest
-
 from mcp_schema_pin_guard.fingerprints import tool_fingerprint
 from mcp_schema_pin_guard.manifest_cli import manifest_from_schema_dir
-from pin_kit import REFUND, RUGPULL, SCHEMAS, RecordingSns, call_event, copy_schemas, jwt, make_guard, response_of
+from pin_kit import (
+    REFUND,
+    RUGPULL,
+    SCHEMAS,
+    RecordingSns,
+    call_event,
+    copy_schemas,
+    jwt,
+    make_guard,
+    response_of,
+)
 from strands_agentcore_shield.gateway_interceptor import run_request_chain
 
 GOOD_ARGS = {"orderId": "order-3001", "amountUsd": 120}

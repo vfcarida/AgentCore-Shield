@@ -22,7 +22,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from botocore.exceptions import ClientError
-
 from strands_agentcore_shield.a2a_card_jws import JWSAgentCardSigner
 from strands_agentcore_shield.errors import ShieldError
 from strands_agentcore_shield.jcs import canonicalize

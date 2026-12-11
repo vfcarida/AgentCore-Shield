@@ -17,7 +17,6 @@ from typing import Annotated, Any
 
 import boto3
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-
 from strands_agentcore_shield.errors import SecurityConfigurationError
 
 from .approvals_store import ApprovalStore
@@ -37,7 +36,7 @@ class RegisterEvent(BaseModel):
     tenantId: Identifier
     requesterSub: Annotated[str, StringConstraints(min_length=1, max_length=256)]
     subjectId: Identifier
-    amountUsd: Decimal = Field(gt=0, le=Decimal("10000000"), max_digits=12, decimal_places=2)
+    amountUsd: Decimal = Field(gt=0, le=Decimal(10000000), max_digits=12, decimal_places=2)
     reason: Annotated[str, StringConstraints(max_length=1000)] = ""
 
 

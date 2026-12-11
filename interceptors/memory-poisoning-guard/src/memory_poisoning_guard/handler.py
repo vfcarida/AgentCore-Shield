@@ -7,8 +7,11 @@ from collections.abc import Mapping
 from typing import Any
 
 import boto3
-
-from strands_agentcore_shield.gateway_interceptor import GuardResult, RequestContext, run_request_chain
+from strands_agentcore_shield.gateway_interceptor import (
+    GuardResult,
+    RequestContext,
+    run_request_chain,
+)
 from strands_agentcore_shield.titan_drift import TitanV2DriftScorer
 
 from .config import MemoryGuardConfig

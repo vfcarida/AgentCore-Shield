@@ -2,7 +2,6 @@ import asyncio
 import json
 
 import pytest
-
 from policy_auditor_a2a.definition import APPROVE_TOOL, DEFINITION, findings_are_compliant
 from strands_agentcore_shield.errors import ShieldError
 from strands_agentcore_shield.specialist_runtime import ToolContext

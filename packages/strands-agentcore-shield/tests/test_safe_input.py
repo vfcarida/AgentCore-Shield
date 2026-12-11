@@ -1,6 +1,9 @@
 import pytest
-
-from strands_agentcore_shield.safe_input import UnsafeInputError, has_shell_metacharacters, validate_safe_url
+from strands_agentcore_shield.safe_input import (
+    UnsafeInputError,
+    has_shell_metacharacters,
+    validate_safe_url,
+)
 
 GOOD = [
     "https://idp.example.com/oauth2/authorize",

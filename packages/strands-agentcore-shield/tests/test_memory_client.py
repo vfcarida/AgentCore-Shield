@@ -7,8 +7,7 @@ import boto3
 import httpx
 import pytest
 from botocore.stub import Stubber
-
-import strands_agentcore_shield.memory_client as memory_client
+from strands_agentcore_shield import memory_client
 from strands_agentcore_shield.errors import GatewayError, NamespaceError, SecurityConfigurationError
 from strands_agentcore_shield.memory_client import (
     EPISODES_TEMPLATE,

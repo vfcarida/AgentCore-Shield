@@ -5,8 +5,11 @@ import httpx
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
-
-from strands_agentcore_shield.errors import AuthenticationError, GatewayError, SecurityConfigurationError
+from strands_agentcore_shield.errors import (
+    AuthenticationError,
+    GatewayError,
+    SecurityConfigurationError,
+)
 from strands_agentcore_shield.gateway_client import GatewayClient
 from strands_agentcore_shield.request_identity import (
     JwtVerifier,
@@ -14,7 +17,13 @@ from strands_agentcore_shield.request_identity import (
     bearer_from_header,
     validate_session_id,
 )
-from strands_agentcore_shield.testing import TEST_GATEWAY_URL, TEST_REGION, gateway_reply, mock_gateway, request_scope
+from strands_agentcore_shield.testing import (
+    TEST_GATEWAY_URL,
+    TEST_REGION,
+    gateway_reply,
+    mock_gateway,
+    request_scope,
+)
 
 ISS, AUD = "https://idp.example.com/", "shield-api"
 KEY = ec.generate_private_key(ec.SECP256R1())

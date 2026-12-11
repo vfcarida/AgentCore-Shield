@@ -137,4 +137,4 @@ def run_specialist(definition: SpecialistDefinition) -> None:
         aws_client=lambda service: boto3.client(service, region_name=bootstrap.region),
         shutdown=shutdown,
     )
-    create_server(app, "0.0.0.0", PORT, shutdown).run()  # noqa: S104
+    create_server(app, "0.0.0.0", PORT, shutdown).run()

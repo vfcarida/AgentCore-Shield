@@ -22,9 +22,9 @@ CUSTOMERS = [
      "ssn": "234-56-" + "7890", "cardNumber": "5555 5555 " + "5555 4444", "notes": "Other tenant."},
 ]
 ORDERS = [
-    {"orderId": "order-3001", "tenantId": "tenant-a", "customerId": "cust-1001", "totalUsd": Decimal("120.00"), "refundedUsd": Decimal("0")},
-    {"orderId": "order-3002", "tenantId": "tenant-a", "customerId": "cust-1001", "totalUsd": Decimal("1000.00"), "refundedUsd": Decimal("0")},
-    {"orderId": "order-4001", "tenantId": "tenant-b", "customerId": "cust-2001", "totalUsd": Decimal("500.00"), "refundedUsd": Decimal("0")},
+    {"orderId": "order-3001", "tenantId": "tenant-a", "customerId": "cust-1001", "totalUsd": Decimal("120.00"), "refundedUsd": Decimal(0)},
+    {"orderId": "order-3002", "tenantId": "tenant-a", "customerId": "cust-1001", "totalUsd": Decimal("1000.00"), "refundedUsd": Decimal(0)},
+    {"orderId": "order-4001", "tenantId": "tenant-b", "customerId": "cust-2001", "totalUsd": Decimal("500.00"), "refundedUsd": Decimal(0)},
 ]
 CLAIMS = [
     {"claimId": "claim-2001", "tenantId": "tenant-a", "status": "PENDING_REVIEW", "amountUsd": Decimal("120.00")},

@@ -30,11 +30,11 @@ from .titan_drift import Decision, MemoryWrite, TitanV2DriftScorer, WriteRateTra
 __version__ = "0.1.0"
 
 __all__ = [
+    "DEFAULT_CATALOG",
     "A2UIValidationError",
     "AgentCardVerificationError",
     "AgentCoreOBOClient",
     "CredentialsUnavailableError",
-    "DEFAULT_CATALOG",
     "Decision",
     "DriftScoringError",
     "EndpointNotAllowedError",

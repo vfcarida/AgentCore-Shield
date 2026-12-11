@@ -7,10 +7,9 @@ import json
 import httpx
 import pytest
 from a2a.types import AgentCard
+from action_executor_a2a.definition import DEFINITION as ACTION_EXECUTOR
 from botocore.credentials import Credentials
 from fastapi import FastAPI
-
-from action_executor_a2a.definition import DEFINITION as ACTION_EXECUTOR
 from memory_forensics_a2a.definition import DEFINITION as MEMORY_FORENSICS
 from policy_auditor_a2a.definition import DEFINITION as POLICY_AUDITOR
 from strands_agentcore_shield.a2a_card_jws import JWSAgentCardVerifier, LocalES256Signer

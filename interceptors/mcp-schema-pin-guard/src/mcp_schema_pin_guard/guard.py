@@ -21,7 +21,6 @@ from collections.abc import Callable
 from typing import Any
 
 from pydantic import ValidationError
-
 from strands_agentcore_shield.alerts import SnsAlertSink
 from strands_agentcore_shield.errors import AuthenticationError
 from strands_agentcore_shield.gateway_interceptor import (

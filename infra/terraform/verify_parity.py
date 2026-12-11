@@ -56,12 +56,12 @@ CDK_CONSTRUCTS: dict[tuple[str, str], tuple[str, ...]] = {
 }
 
 ARTIFACT_LIST = re.compile(
-    r'(?:\bartifact_ids\s*=|variable\s+"policy_artifact_ids"\s*\{.*?\bdefault\s*=)\s*\[(.*?)\]', re.S
+    r'(?:\bartifact_ids\s*=|variable\s+"policy_artifact_ids"\s*\{.*?\bdefault\s*=)\s*\[(.*?)\]', re.DOTALL
 )
 QUOTED = re.compile(r'"([^"]+)"')
-PARAMS_BLOCK = re.compile(r"\bparams\s*=\s*\{(.*?)\}", re.S)
-PARAM_KEY = re.compile(r"^\s*([a-z][a-z0-9_]*)\s*=", re.M)
-RESOURCE = re.compile(r'^\s*resource\s+"([a-z0-9_]+)"\s+"[A-Za-z0-9_-]+"\s*\{', re.M)
+PARAMS_BLOCK = re.compile(r"\bparams\s*=\s*\{(.*?)\}", re.DOTALL)
+PARAM_KEY = re.compile(r"^\s*([a-z][a-z0-9_]*)\s*=", re.MULTILINE)
+RESOURCE = re.compile(r'^\s*resource\s+"([a-z0-9_]+)"\s+"[A-Za-z0-9_-]+"\s*\{', re.MULTILINE)
 MODULE_SOURCE = re.compile(r'source\s*=\s*"\./modules/([A-Za-z0-9_-]+)"')
 SKIP_DIRS = {".terraform", "node_modules", "cdk.out", "fixtures"}
 

@@ -73,9 +73,9 @@ def test_the_detector_count_is_at_least_fifteen_new_patterns():
 
 
 def test_existing_detectors_are_unchanged_and_still_first_for_their_shapes():
-    out, counts = scrub_one("AKIA" + "IOSFODNN7" + "EXAMPLE and 123-45-" + "6789")
+    _, counts = scrub_one("AKIA" + "IOSFODNN7" + "EXAMPLE and 123-45-" + "6789")
     assert counts == {"AWS_ACCESS_KEY_ID": 1, "US_SSN": 1}
-    out, counts = scrub_one("eyJhbGciOiJSUzI1NiJ9" + "." + "eyJzdWIiOiJ1c2VyIn0" + "." + "c2lnbmF0dXJlc2ln")
+    _, counts = scrub_one("eyJhbGciOiJSUzI1NiJ9" + "." + "eyJzdWIiOiJ1c2VyIn0" + "." + "c2lnbmF0dXJlc2ln")
     assert counts == {"JWT": 1}
 
 
@@ -136,7 +136,7 @@ def test_nested_fields_and_lists_are_reached():
 
 def test_values_that_are_not_credentials_are_left_alone():
     benign = {"password": {"type": "string", "description": "the user's password"}, "secret": "", "api_key": "[REDACTED:JWT]", "token": "short", "tokens_used": 1532,
-              "nextToken": "page-2-cursor-abcdefghijklmnop", "token_count": "12", "password_required": True, "secret": None, "api_key_name": "billing"}
+              "nextToken": "page-2-cursor-abcdefghijklmnop", "token_count": "12", "password_required": True, "client_secret": None, "api_key_name": "billing"}
     clean, counts = scrub_body(body(benign))
     assert clean["result"]["structuredContent"] == benign and not counts and "_meta" not in clean["result"]
 

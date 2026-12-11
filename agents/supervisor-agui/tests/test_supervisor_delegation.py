@@ -4,7 +4,6 @@ import json
 import time
 
 import pytest
-
 from strands_agentcore_shield.obo_identity import AgentCoreOBOClient, OBOConfig
 from strands_agentcore_shield.request_identity import SESSION_HEADER, SecurityContext
 from strands_agentcore_shield.session_lock import SessionConcurrencyManager

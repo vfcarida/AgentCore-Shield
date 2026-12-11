@@ -1,10 +1,9 @@
 import pytest
-from moto import mock_aws
-
-import memory_poisoning_guard.handler as handler
 from memory_kit import BASE, FAR, TOPIC, Clock, call_event, make_tables, vec
+from memory_poisoning_guard import handler
 from memory_poisoning_guard.config import MemoryGuardConfig
 from memory_poisoning_guard.stores import BaselineStore, DynamoWriteRateTracker
+from moto import mock_aws
 from strands_agentcore_shield.errors import SecurityConfigurationError
 
 ENV = {"BASELINE_TABLE": "baselines", "RATE_TABLE": "rate", "ALERT_TOPIC_ARN": TOPIC}

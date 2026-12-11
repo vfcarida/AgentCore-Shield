@@ -12,7 +12,6 @@ from dataclasses import dataclass
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-
 from strands_agentcore_shield.errors import SecurityConfigurationError
 
 REQUIRED_KEYS = (

@@ -2,7 +2,6 @@ import asyncio
 import json
 
 import pytest
-
 from strands_agentcore_shield.errors import GatewayError
 from strands_agentcore_shield.specialist_runtime import ToolContext
 from strands_agentcore_shield.testing import TEST_REGION, gateway_reply, mock_gateway, request_scope

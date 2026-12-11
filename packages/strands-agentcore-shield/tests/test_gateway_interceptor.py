@@ -2,7 +2,6 @@ import base64
 import json
 
 import pytest
-
 from strands_agentcore_shield.errors import AuthenticationError
 from strands_agentcore_shield.gateway_interceptor import (
     Allow,

@@ -109,7 +109,7 @@ class CallbackHandler:
         """Route and answer one request. Never raises: unexpected errors become a generic 500."""
         try:
             return self._handle(event)
-        except Exception as exc:  # no detail to the caller, no token in the log
+        except Exception as exc:  # noqa: BLE001 - fail closed: no detail to the caller, no token in the log
             LOG.error("callback failed", extra={"event": "callback_error", "error_type": type(exc).__name__})
             return _response(500, {"error": "internal_error"})
 
@@ -213,6 +213,6 @@ def lambda_handler(event: dict[str, Any], context: Any, _build: Callable[..., Ca
     try:
         if _HANDLER is None:
             _HANDLER = _build(os.environ)
-    except Exception:  # a misconfigured deployment answers 503, with no detail
+    except Exception:  # noqa: BLE001 - fail closed: a misconfigured deployment answers 503, with no detail
         return _response(503, {"error": "unavailable"})
     return _HANDLER.handle(event)

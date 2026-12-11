@@ -2,7 +2,6 @@ import asyncio
 
 import pytest
 from ag_ui.core import CustomEvent, RunFinishedEvent, RunStartedEvent
-
 from strands_agentcore_shield.a2ui_strands_adapter import ShieldA2UIStrandsAgent
 from supervisor_agui.verified_data import server_data
 from supervisor_testkit import Clock, FakeInner, client_for, headers, make_deps, parse_sse, run_body

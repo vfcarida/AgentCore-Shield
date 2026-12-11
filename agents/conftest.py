@@ -4,7 +4,7 @@ import socket
 
 import pytest
 
-_LOCAL = {"127.0.0.1", "::1", "localhost", "0.0.0.0"}  # noqa: S104 - allow-list of local addresses
+_LOCAL = {"127.0.0.1", "::1", "localhost", "0.0.0.0"}
 
 
 def _guard(original):

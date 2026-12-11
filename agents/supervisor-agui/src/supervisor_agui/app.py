@@ -21,7 +21,6 @@ from ag_ui.encoder import EventEncoder
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import TypeAdapter, ValidationError
-
 from strands_agentcore_shield.errors import AuthenticationError
 from strands_agentcore_shield.request_identity import (
     SESSION_HEADER,
@@ -30,8 +29,12 @@ from strands_agentcore_shield.request_identity import (
     bearer_from_header,
     validate_session_id,
 )
-from strands_agentcore_shield.runtime_support import ModeProvider, PingState, ShieldMode, ShutdownCoordinator
-
+from strands_agentcore_shield.runtime_support import (
+    ModeProvider,
+    PingState,
+    ShieldMode,
+    ShutdownCoordinator,
+)
 from strands_agentcore_shield.trace_context import PROPAGATED_HEADERS, session_scope
 
 from .delegation import security_context_var

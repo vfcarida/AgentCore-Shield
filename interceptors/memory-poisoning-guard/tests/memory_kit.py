@@ -9,7 +9,6 @@ import math
 from typing import Any
 
 import boto3
-
 from memory_poisoning_guard.config import MemoryGuardConfig
 from memory_poisoning_guard.guard import MemoryPoisoningGuard
 from memory_poisoning_guard.stores import BaselineStore, DynamoWriteRateTracker
@@ -95,7 +94,7 @@ def make_tables(region: str = "us-east-1") -> Any:
 
 
 def config(**over: Any) -> MemoryGuardConfig:
-    base = dict(baseline_table="baselines", rate_table="rate", alert_topic_arn=TOPIC, write_tools=frozenset({TOOL}))
+    base = {"baseline_table": "baselines", "rate_table": "rate", "alert_topic_arn": TOPIC, "write_tools": frozenset({TOOL})}
     base.update(over)
     return MemoryGuardConfig(**base)
 

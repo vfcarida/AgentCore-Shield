@@ -12,10 +12,13 @@ from collections.abc import Mapping
 from typing import Any
 
 import boto3
-
 from strands_agentcore_shield.alerts import SnsAlertSink
 from strands_agentcore_shield.errors import SecurityConfigurationError
-from strands_agentcore_shield.gateway_interceptor import GuardResult, RequestContext, run_request_chain
+from strands_agentcore_shield.gateway_interceptor import (
+    GuardResult,
+    RequestContext,
+    run_request_chain,
+)
 
 from .guard import SchemaPinGuard
 from .pins import PinStore, dynamodb_loader, ssm_loader

@@ -10,7 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 sys.path.insert(0, str(REPO / "control-library"))
-import renderer  # noqa: E402
+import renderer
 
 PARAMS = {
     "hitl_register_function_arn": "arn:aws:lambda:us-east-1:123456789012:function:hitl-register",

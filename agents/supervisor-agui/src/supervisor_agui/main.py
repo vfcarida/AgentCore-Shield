@@ -8,7 +8,6 @@ import boto3
 import httpx
 from a2a.client import ClientConfig
 from strands.agent.a2a_agent import A2AAgent
-
 from strands_agentcore_shield.a2a_card_jws import JWSAgentCardVerifier
 from strands_agentcore_shield.a2a_client import VerifiedA2AAgent
 from strands_agentcore_shield.a2a_sigv4 import SigV4A2AAuth, build_runtime_url, runtime_host
@@ -86,7 +85,7 @@ def main() -> None:
     values = load_ssm_config(ssm, bootstrap.ssm_prefix, REQUIRED_KEYS, OPTIONAL_KEYS)
     cfg = SupervisorConfig.from_ssm(values, bootstrap.region)
     deps = build_deps(cfg, ssm)
-    server = create_server(create_app(deps), "0.0.0.0", PORT, deps.shutdown)  # noqa: S104
+    server = create_server(create_app(deps), "0.0.0.0", PORT, deps.shutdown)
     server.run()
 
 

@@ -2,7 +2,6 @@ import base64
 import json
 
 import pytest
-
 from strands_agentcore_shield.errors import (
     OBOExchangeError,
     ScopeEscalationError,

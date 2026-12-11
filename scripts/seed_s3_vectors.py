@@ -26,9 +26,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from rag_corpus import Document, all_documents  # noqa: E402
-
-from strands_agentcore_shield.s3_vectors_rag import Chunk, S3VectorsRag, build_metadata, split_text  # noqa: E402
+from rag_corpus import Document, all_documents
+from strands_agentcore_shield.s3_vectors_rag import Chunk, S3VectorsRag, build_metadata, split_text
 
 PROBES = (
     ("tenant-a", "how do I approve a large refund"),
@@ -82,7 +81,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     import boto3
-
     from strands_agentcore_shield.titan_drift import TitanV2DriftScorer
 
     session = boto3.Session(profile_name=args.profile) if args.profile else boto3.Session()

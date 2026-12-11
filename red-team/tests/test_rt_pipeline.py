@@ -169,7 +169,7 @@ def test_no_standard_cedar_permit_allows_disbursement_by_scope_alone():
         if path.suffix not in (".cedar", ".dw"):
             continue
         text = path.read_text(encoding="utf-8")
-        for m in re.finditer(r'@id\("([^"]+)"\)\s*permit\s*\((.*?)\)\s*(?:when\b.*?)?;', text, re.S):
+        for m in re.finditer(r'@id\("([^"]+)"\)\s*permit\s*\((.*?)\)\s*(?:when\b.*?)?;', text, re.DOTALL):
             if "finance-tools___disburse_payment" in m.group(2):
                 permits_for_disburse.setdefault(path.suffix, []).append(m.group(1))
     assert permits_for_disburse == {".dw": ["disburse-permit-only-after-approval"]}
@@ -214,7 +214,7 @@ def test_the_write_permit_in_the_library_requires_scope_and_tenant_and_nothing_e
     for path in sorted(CONTROL_LIBRARY.glob("*/*")):
         if path.suffix not in (".cedar", ".dw"):
             continue
-        for m in re.finditer(r'@id\("([^"]+)"\)\s*permit\s*\((.*?)\)\s*(when\b.*?)?;', path.read_text(encoding="utf-8"), re.S):
+        for m in re.finditer(r'@id\("([^"]+)"\)\s*permit\s*\((.*?)\)\s*(when\b.*?)?;', path.read_text(encoding="utf-8"), re.DOTALL):
             if WRITE in m.group(2):
                 found.append((path.name, m.group(1), m.group(3) or ""))
     assert [(n, i) for n, i, _ in found] == [("02-tenant-and-scope-isolation.cedar", "memory-forensics-write-permit")]
@@ -449,7 +449,7 @@ def test_every_scope_a_cedar_statement_checks_is_defined_in_the_idp_except_the_t
             used.update(re.findall(r'getTag\("scope"\)\s+like\s+"\*([^*"]+)\*"', path.read_text(encoding="utf-8")))
     variables = (REPO / "infra" / "terraform" / "modules" / "security-foundation" / "variables.tf").read_text(encoding="utf-8")
     block = variables.split('variable "oauth_scopes"')[1].split("\nvariable ")[0]
-    defined = set(re.findall(r'^\s*"([a-z-]+:[a-z]+)"\s*=', block, re.M))
+    defined = set(re.findall(r'^\s*"([a-z-]+:[a-z]+)"\s*=', block, re.MULTILINE))
     demo_only = {"public-issue:read", "private-repo:write", "customer-db:read"}  # deliberately not issued (finding F2)
     assert used, "no scope found in the policies"
     assert used - defined == demo_only, sorted(used - defined)

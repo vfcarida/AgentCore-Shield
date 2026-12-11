@@ -18,7 +18,6 @@ from ag_ui.core import (
     TextMessageStartEvent,
 )
 from cryptography.hazmat.primitives.asymmetric import ec
-
 from strands_agentcore_shield.request_identity import JwtVerifier
 from strands_agentcore_shield.runtime_support import ModeProvider, PingState, ShutdownCoordinator
 from supervisor_agui.app import SupervisorDeps, create_app

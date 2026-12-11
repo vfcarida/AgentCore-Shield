@@ -5,13 +5,16 @@ import httpx
 import pytest
 from botocore.credentials import Credentials
 from moto import mock_aws
-
 from registry_publisher.adapters import A2AAdapter, AdapterRegistry, NormalizedAgent, detect_version
 from registry_publisher.handler import build_publisher
 from registry_publisher.publisher import ManifestPublisher, PublishConfig, PublishRefused
 from registry_publisher.records import RecordRejected, to_entry
 from registry_publisher.registry_client import RegistryError, RegistryMcpClient, registry_endpoint
-from strands_agentcore_shield.a2a_card_jws import JWSAgentCardSigner, JWSAgentCardVerifier, LocalES256Signer
+from strands_agentcore_shield.a2a_card_jws import (
+    JWSAgentCardSigner,
+    JWSAgentCardVerifier,
+    LocalES256Signer,
+)
 from strands_agentcore_shield.errors import SecurityConfigurationError
 
 REGION, REGISTRY = "us-east-1", "reg-1"

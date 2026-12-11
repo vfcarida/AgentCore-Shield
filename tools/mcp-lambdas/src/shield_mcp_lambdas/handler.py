@@ -15,7 +15,6 @@ from collections.abc import Mapping
 from typing import Any
 
 import boto3
-
 from shield_hitl.approvals_store import ApprovalStore
 
 from .common import ToolError, failure, ok
@@ -64,7 +63,7 @@ def handle(event: Any, tool_name: str, env: ToolEnv) -> dict[str, Any]:
         return ok(func(event, env))
     except ToolError as error:
         return failure(error)
-    except Exception as exc:  # no internal detail to the caller
+    except Exception as exc:  # noqa: BLE001 - fail closed: log the type, give the caller no internal detail
         LOG.error("tool failed", extra={"event": "tool_error", "tool": tool_name, "error_type": type(exc).__name__})
         return failure(ToolError(500, "internal_error", "the tool failed"))
 
@@ -75,6 +74,6 @@ def lambda_handler(event: Any, context: Any) -> dict[str, Any]:
     if _ENV is None:
         try:
             _ENV = build_env(os.environ)
-        except Exception:
+        except Exception:  # noqa: BLE001 - fail closed: any configuration error means "not configured"
             return failure(ToolError(503, "unavailable", "the tool is not configured"))
     return handle(event, tool_name_from_context(context), _ENV)

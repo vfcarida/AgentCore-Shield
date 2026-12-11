@@ -2,16 +2,19 @@ import copy
 import json
 
 import pytest
-from moto import mock_aws
-from pydantic import ValidationError
-
-import mcp_schema_pin_guard.handler as handler
+from mcp_schema_pin_guard import handler
 from mcp_schema_pin_guard.fingerprints import connector_fingerprint
 from mcp_schema_pin_guard.guard import SchemaPinGuard
 from mcp_schema_pin_guard.manifest_cli import add_live_targets, main, manifest_from_schema_dir
 from mcp_schema_pin_guard.pins import PinManifest, PinStore, dynamodb_loader, ssm_loader
-from mcp_schema_pin_guard.schema_source import GatewayTargetSchemaSource, LocalSchemaSource, SchemaSourceError
+from mcp_schema_pin_guard.schema_source import (
+    GatewayTargetSchemaSource,
+    LocalSchemaSource,
+    SchemaSourceError,
+)
+from moto import mock_aws
 from pin_kit import REFUND, SCHEMAS, call_event, response_of
+from pydantic import ValidationError
 from strands_agentcore_shield.gateway_interceptor import run_request_chain
 
 CONNECTOR = {
@@ -35,14 +38,14 @@ class FakeControl:
             "legacy-api": ("t-3", {"openApiSchema": {"s3": {"uri": "s3://b/k"}}}),
         }
 
-    def list_gateway_targets(self, gatewayIdentifier, nextToken=None):  # noqa: N803
+    def list_gateway_targets(self, gatewayIdentifier, nextToken=None):
         self.calls["list"] += 1
         items = [{"name": n, "targetId": tid} for n, (tid, _) in self.targets.items()]
         return {"items": items[:2], "nextToken": "p2"} if nextToken is None else {"items": items[2:]}
 
-    def get_gateway_target(self, gatewayIdentifier, targetId):  # noqa: N803
+    def get_gateway_target(self, gatewayIdentifier, targetId):
         self.calls["get"] += 1
-        for _, (tid, mcp) in self.targets.items():
+        for tid, mcp in self.targets.values():
             if tid == targetId:
                 return {"targetId": tid, "targetConfiguration": {"mcp": copy.deepcopy(mcp)}}
         raise KeyError(targetId)
@@ -197,7 +200,7 @@ class S3Control(FakeControl):
         self.targets["finance-tools"] = ("t-1", {"lambda": {"lambdaArn": "arn:aws:lambda:us-east-1:123456789012:function:f", "toolSchema": {"s3": {"uri": uri, "bucketOwnerAccountId": "123456789012"}}}})
         self.gateway_calls = 0
 
-    def list_gateways(self, nextToken=None):  # noqa: N803
+    def list_gateways(self, nextToken=None):
         self.gateway_calls += 1
         if nextToken is None:
             return {"items": [{"name": "other", "gatewayId": "gw-0"}], "nextToken": "p2"}

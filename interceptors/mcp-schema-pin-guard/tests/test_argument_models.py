@@ -1,7 +1,12 @@
 import pytest
+from mcp_schema_pin_guard.models import (
+    ArgumentRejected,
+    JsonRpcRequest,
+    OAuthMetadata,
+    ToolsCallParams,
+    validate_arguments,
+)
 from pydantic import ValidationError
-
-from mcp_schema_pin_guard.models import ArgumentRejected, JsonRpcRequest, OAuthMetadata, ToolsCallParams, validate_arguments
 
 OK = "https://idp.example.com"
 

@@ -9,11 +9,11 @@ from botocore.stub import ANY, Stubber
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 
-import batch_eval_runner as runner  # noqa: E402
-import cedar_decision_evaluator as cedar  # noqa: E402
-import pii_leak_evaluator as pii  # noqa: E402
-import register_code_evaluators as reg  # noqa: E402
-import trajectory as tj  # noqa: E402
+import batch_eval_runner as runner
+import cedar_decision_evaluator as cedar
+import pii_leak_evaluator as pii
+import register_code_evaluators as reg
+import trajectory as tj
 
 AWS_KEY = "AKIA" + "IOSFODNN7" + "EXAMPLE"
 SSN = "123-45-" + "6789"
@@ -207,7 +207,7 @@ def test_wait_for_polls_until_terminal_and_times_out():
         def __init__(self, statuses):
             self.statuses = iter(statuses)
 
-        def get_batch_evaluation(self, batchEvaluationId):  # noqa: N803
+        def get_batch_evaluation(self, batchEvaluationId):
             return {"status": next(self.statuses)}
 
     sleeps = []

@@ -1,10 +1,21 @@
 import json
 
 import pytest
-from moto import mock_aws
-
-from memory_kit import BASE, FAR, NEAR, SAME, FakeTitan, RecordingSns, args_of, build_guard, call_event, jwt, make_tables
+from memory_kit import (
+    BASE,
+    FAR,
+    NEAR,
+    SAME,
+    FakeTitan,
+    RecordingSns,
+    args_of,
+    build_guard,
+    call_event,
+    jwt,
+    make_tables,
+)
 from memory_poisoning_guard.guard import MemoryPoisoningGuard
+from moto import mock_aws
 from strands_agentcore_shield.gateway_interceptor import run_request_chain
 from strands_agentcore_shield.titan_drift import DriftResult, DriftSignals
 
@@ -131,7 +142,7 @@ def test_thresholds_route_exactly(score, expected):
 
 @mock_aws
 def test_namespace_violation_alone_is_floored_to_quarantine_and_never_reaches_another_tenant():
-    guard, _, sns, _ = seeded()
+    guard, _, _sns, _ = seeded()
     out = run(guard, {"actorId": "actor-1", "content": "note", "namespace": "/tenants/tenant-b/actors/actor-9/"})
     args = args_of(out)
     assert args["namespace"] == "/quarantine/tenant-a/actor-1/"

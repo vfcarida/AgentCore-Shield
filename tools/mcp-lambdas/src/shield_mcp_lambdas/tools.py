@@ -15,7 +15,6 @@ from decimal import Decimal
 from typing import Any
 
 from botocore.exceptions import ClientError
-
 from shield_hitl.approvals_store import ApprovalError, ApprovalStore
 
 from .common import HITL_THRESHOLD_USD, ToolError, amount, identifier, tenant

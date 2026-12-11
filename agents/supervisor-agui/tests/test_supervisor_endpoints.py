@@ -2,10 +2,17 @@ import asyncio
 
 import pytest
 from starlette.testclient import TestClient
-
 from supervisor_agui.app import create_app
 from supervisor_testkit import (
-    SESSION, Clock, FakeInner, client_for, headers, make_deps, make_token, parse_sse, run_body,
+    SESSION,
+    Clock,
+    FakeInner,
+    client_for,
+    headers,
+    make_deps,
+    make_token,
+    parse_sse,
+    run_body,
 )
 
 

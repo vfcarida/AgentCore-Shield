@@ -25,7 +25,11 @@ import jwt as pyjwt
 from cryptography.hazmat.primitives.asymmetric import ec
 from mcp_schema_pin_guard.models import ArgumentRejected, validate_arguments
 from response_pii_scrubber.scrubber import scrub_body
-from strands_agentcore_shield.a2a_card_jws import JWSAgentCardVerifier, LocalES256Signer, fetch_verified_card
+from strands_agentcore_shield.a2a_card_jws import (
+    JWSAgentCardVerifier,
+    LocalES256Signer,
+    fetch_verified_card,
+)
 from strands_agentcore_shield.a2a_sigv4 import build_runtime_url
 from strands_agentcore_shield.errors import (
     AgentCardVerificationError,

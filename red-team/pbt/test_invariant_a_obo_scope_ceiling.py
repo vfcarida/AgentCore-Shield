@@ -8,7 +8,6 @@ import json
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-
 from strands_agentcore_shield.errors import OBOExchangeError, ScopeEscalationError
 from strands_agentcore_shield.obo_identity import AgentCoreOBOClient, OBOConfig, narrow_scopes
 

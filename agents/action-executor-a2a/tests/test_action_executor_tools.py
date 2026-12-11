@@ -3,7 +3,6 @@ import json
 import math
 
 import pytest
-
 from action_executor_a2a.definition import (
     CHECK_APPROVAL_TOOL,
     DEFINITION,
@@ -14,7 +13,6 @@ from action_executor_a2a.definition import (
 from strands_agentcore_shield.errors import ShieldError
 from strands_agentcore_shield.specialist_runtime import ToolContext
 from strands_agentcore_shield.testing import TEST_REGION, gateway_reply, mock_gateway, request_scope
-
 
 ARN = "arn:aws:states:us-east-1:111122223333:execution:shield-hitl:0f0e0d0c-aaaa-bbbb-cccc-111122223333"
 OTHER_ARN = "arn:aws:states:us-east-1:111122223333:execution:shield-hitl:99999999-aaaa-bbbb-cccc-111122223333"

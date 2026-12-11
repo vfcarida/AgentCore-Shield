@@ -2,14 +2,18 @@ import json
 
 import boto3
 import pytest
+from ag_ui_strands import StrandsAgent
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
-from ag_ui_strands import StrandsAgent
-
 from strands_agentcore_shield.a2ui_strands_adapter import ShieldA2UIStrandsAgent
 from strands_agentcore_shield.errors import SecurityConfigurationError
 from supervisor_agui.agent_factory import build_bedrock_model
-from supervisor_agui.config import OPTIONAL_KEYS, REQUIRED_KEYS, SupervisorConfig, parse_trusted_keys
+from supervisor_agui.config import (
+    OPTIONAL_KEYS,
+    REQUIRED_KEYS,
+    SupervisorConfig,
+    parse_trusted_keys,
+)
 from supervisor_agui.main import build_deps
 
 
@@ -73,7 +77,7 @@ def test_build_deps_wires_blue_and_red_agents_without_network(monkeypatch):
     cfg = SupervisorConfig.from_ssm(values(red_mode_enabled="true"), "us-east-1")
 
     class Ssm:
-        def get_parameter(self, Name):  # noqa: N803
+        def get_parameter(self, Name):
             assert Name == "/shield/dev/mode"
             return {"Parameter": {"Value": "red"}}
 

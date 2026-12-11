@@ -13,7 +13,6 @@ from typing import Any
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
-
 from strands_agentcore_shield.a2a_card_jws import (
     JWSAgentCardSigner,
     JWSAgentCardVerifier,

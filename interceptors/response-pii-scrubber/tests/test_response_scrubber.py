@@ -2,8 +2,7 @@ import copy
 import json
 
 import pytest
-
-import response_pii_scrubber.handler as handler
+from response_pii_scrubber import handler
 from response_pii_scrubber.patterns import card_number_valid, luhn_valid
 from response_pii_scrubber.scrubber import ScrubError, scrub_body, scrub_text
 
@@ -120,7 +119,7 @@ def test_a_clean_response_gets_no_marker_and_keeps_status_and_headers():
 
 
 def test_scrubbing_twice_changes_nothing():
-    once, counts = scrub_body(tool_result(f"{SSN} {AWS_KEY}"))
+    once, _ = scrub_body(tool_result(f"{SSN} {AWS_KEY}"))
     twice, again = scrub_body(once)
     assert twice == once and again == {}
 

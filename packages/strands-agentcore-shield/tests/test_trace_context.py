@@ -1,7 +1,6 @@
 import pytest
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
-
 from strands_agentcore_shield.trace_context import (
     current_session_id,
     current_trace_id,
@@ -52,9 +51,8 @@ def test_session_attribute_is_set_on_the_entry_span():
 
 @pytest.mark.parametrize("bad", ["", "a b", "a;b", "a,b=c", "x" * 300, None])
 def test_unsafe_session_ids_are_refused(bad):
-    with pytest.raises(ValueError):
-        with session_scope(bad):  # type: ignore[arg-type]
-            pass
+    with pytest.raises(ValueError), session_scope(bad):  # type: ignore[arg-type]
+        pass
 
 
 def test_scope_is_restored_and_header_names_are_case_insensitive():

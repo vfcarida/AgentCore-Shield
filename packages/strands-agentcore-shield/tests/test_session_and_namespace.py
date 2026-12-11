@@ -1,7 +1,6 @@
 import asyncio
 
 import pytest
-
 from strands_agentcore_shield.errors import NamespaceError
 from strands_agentcore_shield.memory_namespace import is_within, resolve_namespace
 from strands_agentcore_shield.session_lock import (

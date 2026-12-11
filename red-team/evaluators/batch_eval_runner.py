@@ -41,8 +41,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import cedar_decision_evaluator  # noqa: E402
-import trajectory  # noqa: E402
+import cedar_decision_evaluator
+import trajectory
 
 TERMINAL = ("COMPLETED", "COMPLETED_WITH_ERRORS", "FAILED", "STOPPED")
 _NAME = re.compile(r"[^a-zA-Z0-9_]")

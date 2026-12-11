@@ -4,7 +4,6 @@ from datetime import UTC, datetime
 import boto3
 import pytest
 from botocore.stub import ANY, Stubber
-
 from strands_agentcore_shield.s3_vectors_rag import (
     DIMENSION,
     MAX_TOTAL_METADATA_BYTES,

@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / "control-library"
 CATALOG = LIB / "catalog.yaml"
 sys.path.insert(0, str(LIB))
-import renderer  # noqa: E402  (single source of truth for the token grammar)
+import renderer
 
 LIBRARY_SUFFIXES = {".cedar", ".dw", ".json", ".yaml", ".yml"}
 POLICY_TARGETS = {"definition.cedar", "definition.policy"}

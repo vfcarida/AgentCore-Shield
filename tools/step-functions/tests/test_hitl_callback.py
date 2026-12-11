@@ -2,10 +2,20 @@ import base64
 import json
 
 import pytest
-from moto import mock_aws
-
 import shield_hitl.hitl_callback as callback
-from hitl_kit import APPROVAL_ID, DECISION, HEARTBEAT, OTHER_ID, PENDING, TASK_TOKEN, FakeSfn, api_event, make_store, register
+from hitl_kit import (
+    APPROVAL_ID,
+    DECISION,
+    HEARTBEAT,
+    OTHER_ID,
+    PENDING,
+    TASK_TOKEN,
+    FakeSfn,
+    api_event,
+    make_store,
+    register,
+)
+from moto import mock_aws
 from shield_hitl.approvals_store import hash_token
 from shield_hitl.hitl_callback import CallbackHandler
 
@@ -34,7 +44,7 @@ def assert_no_secret(response, *extra):
 @mock_aws
 def test_approve_sends_task_success_with_an_approval_token_and_hides_the_task_token():
     sfn = FakeSfn()
-    handler, store, db, clock = setup(sfn)
+    handler, _, db, _ = setup(sfn)
     response = handler.handle(api_event(DECISION, APPROVAL_ID, {"decision": "APPROVE", "reason": "looks fine"}))
     assert response["statusCode"] == 200 and body_of(response) == {"approvalRequestId": APPROVAL_ID, "status": "APPROVED"}
     name, kwargs = sfn.calls[0]
@@ -223,7 +233,7 @@ def test_the_pending_list_shows_only_what_the_caller_may_decide_and_no_secrets()
 
 @mock_aws
 def test_unknown_routes_and_unexpected_errors():
-    handler, store, *_ = setup()
+    handler, *_ = setup()
     assert handler.handle(api_event("POST /approvals/{approvalRequestId}/delete", APPROVAL_ID, {}))["statusCode"] == 404
 
     class Broken:
