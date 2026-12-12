@@ -43,6 +43,15 @@ export interface SloProps {
   readonly policyDenyThreshold?: number;
   /** Name of the drift alarm of security-foundation. The security alarm includes it; that alarm also notifies on its own. */
   readonly driftAlarmName?: string;
+  /**
+   * Show the AgentCore Runtime, Memory and Policy widgets (default true). They search the namespace by metric name and
+   * by the stack prefix, so they do not depend on the dimension sets.
+   */
+  readonly includeAgentcoreLayers?: boolean;
+  /** Alarm when the Gateway has no requests, or its metrics do not arrive with the Resource dimension. Off by default. */
+  readonly alarmOnNoTraffic?: boolean;
+  /** Minutes without a request before the no-traffic alarm fires: a multiple of 5, from 5 to 1440. */
+  readonly noTrafficMinutes?: number;
 }
 
 /** Rounded to 3 decimals: 100 - 99.9 is 0.10000000000000142 in floating point. */
@@ -55,6 +64,8 @@ export class Slo extends Construct {
   readonly alarms: { readonly errorBurnFast: cloudwatch.CfnCompositeAlarm; readonly errorBurnSlow: cloudwatch.CfnCompositeAlarm; readonly latency: cloudwatch.CfnAlarm };
   /** Composite security alarm (policy denials or drift). Undefined when neither is configured. */
   readonly securityAlarm?: cloudwatch.CfnCompositeAlarm;
+  /** Alarm for a Gateway without requests. Undefined when alarmOnNoTraffic is off. */
+  readonly noTrafficAlarm?: cloudwatch.CfnAlarm;
   readonly errorBudgetPct: number;
 
   constructor(scope: Construct, id: string, props: SloProps) {
@@ -68,6 +79,8 @@ export class Slo extends Construct {
     const functions = props.functionNames ?? [];
     if (!(target > 90 && target < 100)) throw new Error("availabilityTargetPct must be above 90 and below 100.");
     if (!(latencyMs > 0)) throw new Error("latencySloMs must be positive.");
+    const noTrafficMinutes = props.noTrafficMinutes ?? 60;
+    if (!(noTrafficMinutes >= 5 && noTrafficMinutes <= 1440 && noTrafficMinutes % 5 === 0)) throw new Error("noTrafficMinutes must be a multiple of 5, from 5 to 1440.");
     const denyThreshold = props.policyDenyThreshold ?? 10;
     if (!(denyThreshold > 0)) throw new Error("policyDenyThreshold must be positive.");
     if (props.includeHitl && (!props.stateMachineArn || !props.approvalApiId)) throw new Error("includeHitl needs stateMachineArn and approvalApiId.");
@@ -174,12 +187,42 @@ export class Slo extends Construct {
       if (policyDeny) this.securityAlarm.addDependency(policyDeny);
     }
 
+    // ---- stopped reporting ---------------------------------------------------------------------------
+    // Off by default: with no traffic there is no data, and that is not an outage. Turn it on when the Gateway has
+    // steady traffic. It also catches the case in which the metrics are published with other dimensions than the
+    // dashboard reads.
+    if (props.alarmOnNoTraffic) {
+      this.noTrafficAlarm = new cloudwatch.CfnAlarm(this, "NoTraffic", {
+        alarmName: `${prefix}-slo-no-traffic`,
+        alarmDescription: `The Gateway has had no requests for ${noTrafficMinutes} minutes, or its metrics are not reaching CloudWatch with the Resource dimension that the SLO alarms read.`,
+        namespace: NS,
+        metricName: "Invocations",
+        dimensions: [{ name: "Resource", value: props.gatewayArn }],
+        statistic: "Sum",
+        period: 300,
+        evaluationPeriods: noTrafficMinutes / 5,
+        datapointsToAlarm: noTrafficMinutes / 5,
+        threshold: 1,
+        comparisonOperator: "LessThanThreshold",
+        treatMissingData: "breaching",
+        alarmActions: [props.alarmTopicArn],
+      });
+    }
+
     // ---- dashboard ---------------------------------------------------------------------------------
+    // A list of rows of two widgets. Each row gets its own y, so a row that is left out leaves no gap.
     const gw = (name: string, opts: Record<string, unknown> = {}): unknown[] => [NS, name, "Resource", props.gatewayArn, opts];
-    const widgets: Widget[] = [
-      {
-        type: "metric", x: 0, y: 0, width: 12, height: 6,
-        properties: {
+    const half = (x: 0 | 12, properties: Record<string, unknown>, type = "metric"): Widget => ({ type, x, width: 12, height: 6, properties });
+    // AgentCore publishes Runtime, Memory and Policy metrics in this namespace. The search matches the namespace, the
+    // metric name and the dimension values, so it needs no dimension names (docs/SLO.md).
+    const search = (kind: string, metric: string, stat: string): string => `SEARCH(' Namespace="${NS}" ${kind} ${prefix} MetricName="${metric}" ', '${stat}', 300)`;
+    const policySearch = (metric: string, stat: string): string => `SEARCH(' Namespace="${NS}" ${prefix} MetricName="${metric}" ', '${stat}', 300)`;
+    const expr = (expression: string, id: string, label: string, right = false): unknown[] => [{ expression, id, label, ...(right ? { yAxis: "right" } : {}) }];
+    const alarmArns = [errorBurnFast.attrArn, errorBurnSlow.attrArn, latency.attrArn, ...(this.securityAlarm ? [this.securityAlarm.attrArn] : []), ...(this.noTrafficAlarm ? [this.noTrafficAlarm.attrArn] : [])];
+
+    const rows: Widget[][] = [
+      [
+        half(0, {
           title: `Availability SLO (target ${target}%)`, region, view: "timeSeries", period: 300,
           metrics: [
             gw("Invocations", { id: "requests", stat: "Sum", visible: false }),
@@ -188,11 +231,8 @@ export class Slo extends Construct {
           ],
           yAxis: { left: { min: 90, max: 100 } },
           annotations: { horizontal: [{ label: `SLO ${target}%`, value: target }] },
-        },
-      },
-      {
-        type: "metric", x: 12, y: 0, width: 12, height: 6,
-        properties: {
+        }),
+        half(12, {
           title: `Error rate (budget ${budget}%; fast burn ${fastThreshold}%)`, region, view: "timeSeries", period: 300,
           metrics: [
             gw("Invocations", { id: "requests", stat: "Sum", visible: false }),
@@ -201,81 +241,92 @@ export class Slo extends Construct {
           ],
           yAxis: { left: { min: 0 } },
           annotations: { horizontal: [{ label: "Budget", value: budget }, { label: "Fast burn", value: fastThreshold }] },
-        },
-      },
-      {
-        type: "metric", x: 0, y: 6, width: 12, height: 6,
-        properties: {
+        }),
+      ],
+      [
+        half(0, {
           title: `Request duration, p50 and p99 (target p99 < ${latencyMs} ms)`, region, view: "timeSeries", period: 300,
           metrics: [gw("Duration", { stat: "p50", label: "p50" }), gw("Duration", { stat: "p99", label: "p99" })],
           yAxis: { left: { min: 0 } },
           annotations: { horizontal: [{ label: "SLO", value: latencyMs }] },
-        },
-      },
-      {
-        type: "metric", x: 12, y: 6, width: 12, height: 6,
-        properties: {
+        }),
+        half(12, {
           title: "Where the time goes: first byte vs target (p99, ms)", region, view: "timeSeries", period: 300,
           metrics: [gw("Latency", { stat: "p99", label: "Time to first byte" }), gw("TargetExecutionTime", { stat: "p99", label: "Target (Lambda) execution" })],
-        },
-      },
+        }),
+      ],
     ];
     if (functions.length > 0) {
-      widgets.push(
-        {
-          type: "metric", x: 0, y: 12, width: 12, height: 6,
-          properties: {
-            title: "Functions: p99 duration (ms)", region, view: "timeSeries", period: 300,
-            metrics: functions.map((n) => ["AWS/Lambda", "Duration", "FunctionName", n, { stat: "p99", label: n }]),
-          },
-        },
-        {
-          type: "metric", x: 12, y: 12, width: 12, height: 6,
-          properties: {
-            title: "Functions: errors and throttles", region, view: "timeSeries", period: 300, stat: "Sum",
+      rows.push([
+        half(0, {
+          title: "Functions: p99 duration (ms)", region, view: "timeSeries", period: 300,
+          metrics: functions.map((n) => ["AWS/Lambda", "Duration", "FunctionName", n, { stat: "p99", label: n }]),
+        }),
+        half(12, {
+          title: "Functions: errors and throttles", region, view: "timeSeries", period: 300, stat: "Sum",
+          metrics: [
+            ...functions.map((n) => ["AWS/Lambda", "Errors", "FunctionName", n, { label: `${n} errors` }]),
+            ...functions.map((n) => ["AWS/Lambda", "Throttles", "FunctionName", n, { label: `${n} throttles` }]),
+          ],
+        }),
+      ]);
+    }
+    if (props.includeAgentcoreLayers ?? true) {
+      rows.push(
+        [
+          half(0, {
+            title: "AgentCore Runtime: latency p99 and errors (every runtime of this stack)", region, view: "timeSeries", period: 300,
             metrics: [
-              ...functions.map((n) => ["AWS/Lambda", "Errors", "FunctionName", n, { label: `${n} errors` }]),
-              ...functions.map((n) => ["AWS/Lambda", "Throttles", "FunctionName", n, { label: `${n} throttles` }]),
+              expr(search("runtime", "Latency", "p99"), "rtLatency", "Latency p99 (ms)"),
+              expr(search("runtime", "OverheadLatency", "p99"), "rtOverhead", "Platform overhead p99 (ms)"),
+              expr(search("runtime", "SystemErrors", "Sum"), "rtErrors", "System errors", true),
+              expr(search("runtime", "Throttles", "Sum"), "rtThrottles", "Throttles", true),
             ],
-          },
-        },
+          }),
+          half(12, {
+            title: "AgentCore Memory: latency p99 and errors", region, view: "timeSeries", period: 300,
+            metrics: [
+              expr(search("memory", "Latency", "p99"), "memLatency", "Latency p99 (ms)"),
+              expr(search("memory", "Errors", "Sum"), "memErrors", "Errors", true),
+              expr(search("memory", "Throttles", "Sum"), "memThrottles", "Throttles", true),
+            ],
+          }),
+        ],
+        [
+          half(0, {
+            title: "Policy engine: allowed and denied decisions", region, view: "timeSeries", period: 300,
+            metrics: [expr(policySearch("AllowDecisions", "Sum"), "polAllow", "Allowed"), expr(policySearch("DenyDecisions", "Sum"), "polDeny", "Denied")],
+          }),
+          half(12, {
+            title: "Policy engine: guardrail evaluation time (p99, ms)", region, view: "timeSeries", period: 300,
+            metrics: [expr(policySearch("GuardrailLatency", "p99"), "polGuard", "Guardrail latency p99 (ms)")],
+          }),
+        ],
       );
     }
-    const alarmY = props.includeHitl ? 24 : 18;
     if (props.includeHitl) {
-      widgets.push(
-        {
-          type: "metric", x: 0, y: 18, width: 12, height: 6,
-          properties: {
-            title: "Approval state machine (executions)", region, view: "timeSeries", stat: "Sum", period: 300,
-            metrics: ["ExecutionsStarted", "ExecutionsSucceeded", "ExecutionsFailed", "ExecutionsTimedOut", "ExecutionsAborted"].map((m) => ["AWS/States", m, "StateMachineArn", props.stateMachineArn]),
-          },
-        },
-        {
-          type: "metric", x: 12, y: 18, width: 12, height: 6,
-          properties: {
-            title: "Approval API (5xx and p99 latency)", region, view: "timeSeries", period: 300,
-            metrics: [
-              ["AWS/ApiGateway", "5xx", "ApiId", props.approvalApiId, { stat: "Sum", label: "5xx" }],
-              ["AWS/ApiGateway", "Latency", "ApiId", props.approvalApiId, { stat: "p99", label: "p99 latency (ms)", yAxis: "right" }],
-            ],
-          },
-        },
-      );
+      rows.push([
+        half(0, {
+          title: "Approval state machine (executions)", region, view: "timeSeries", stat: "Sum", period: 300,
+          metrics: ["ExecutionsStarted", "ExecutionsSucceeded", "ExecutionsFailed", "ExecutionsTimedOut", "ExecutionsAborted"].map((m) => ["AWS/States", m, "StateMachineArn", props.stateMachineArn]),
+        }),
+        half(12, {
+          title: "Approval API (5xx and p99 latency)", region, view: "timeSeries", period: 300,
+          metrics: [
+            ["AWS/ApiGateway", "5xx", "ApiId", props.approvalApiId, { stat: "Sum", label: "5xx" }],
+            ["AWS/ApiGateway", "Latency", "ApiId", props.approvalApiId, { stat: "p99", label: "p99 latency (ms)", yAxis: "right" }],
+          ],
+        }),
+      ]);
     }
-    widgets.push(
-      {
-        type: "metric", x: 0, y: alarmY, width: 12, height: 6,
-        properties: {
-          title: "Traffic and failures", region, view: "timeSeries", period: 300, stat: "Sum",
-          metrics: ["Invocations", "SystemErrors", "UserErrors", "Throttles"].map((m) => [NS, m, "Resource", props.gatewayArn]),
-        },
-      },
-      {
-        type: "alarm", x: 12, y: alarmY, width: 12, height: 6,
-        properties: { title: "SLO alarms", alarms: [errorBurnFast.attrArn, errorBurnSlow.attrArn, latency.attrArn, ...(this.securityAlarm ? [this.securityAlarm.attrArn] : [])] },
-      },
-    );
+    rows.push([
+      half(0, {
+        title: "Traffic and failures", region, view: "timeSeries", period: 300, stat: "Sum",
+        metrics: ["Invocations", "SystemErrors", "UserErrors", "Throttles"].map((m) => [NS, m, "Resource", props.gatewayArn]),
+      }),
+      half(12, { title: "SLO alarms", alarms: alarmArns }, "alarm"),
+    ]);
+    const widgets = rows.flatMap((row, i) => row.map((w) => ({ ...w, y: i * 6 })));
     this.dashboard = new cloudwatch.CfnDashboard(this, "Dashboard", {
       dashboardName: `${prefix}-slo`,
       dashboardBody: stack.toJsonString({ widgets }),

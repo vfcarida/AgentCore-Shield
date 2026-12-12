@@ -51,6 +51,7 @@ module "security_foundation" {
   name_prefix                  = var.name_prefix
   tags                         = local.tags
   cognito_domain_prefix        = var.cognito_domain_prefix
+  enable_demo_scopes           = var.enable_demo_scopes
   callback_urls                = var.callback_urls
   logout_urls                  = var.logout_urls
   alert_emails                 = var.alert_emails
@@ -180,14 +181,17 @@ module "slo" {
     var.create_hitl ? ["${var.name_prefix}-hitl-register", "${var.name_prefix}-hitl-callback"] : [],
     var.create_registry_publisher ? ["${var.name_prefix}-registry-publisher"] : [],
   )
-  include_hitl            = var.create_hitl
-  include_policy          = true
-  policy_engine_id        = element(split("/", module.gateway_policy.policy_engine_arn), 1)
-  drift_alarm_name        = "${var.name_prefix}-drift-detected"
-  state_machine_arn       = var.create_hitl ? module.hitl[0].state_machine_arn : null
-  approval_api_id         = var.create_hitl ? module.hitl[0].api_id : null
-  availability_target_pct = var.slo_availability_target_pct
-  latency_slo_ms          = var.slo_latency_ms
+  include_hitl             = var.create_hitl
+  include_policy           = true
+  policy_engine_id         = element(split("/", module.gateway_policy.policy_engine_arn), 1)
+  drift_alarm_name         = "${var.name_prefix}-drift-detected"
+  state_machine_arn        = var.create_hitl ? module.hitl[0].state_machine_arn : null
+  approval_api_id          = var.create_hitl ? module.hitl[0].api_id : null
+  availability_target_pct  = var.slo_availability_target_pct
+  latency_slo_ms           = var.slo_latency_ms
+  include_agentcore_layers = var.slo_include_agentcore_layers
+  alarm_on_no_traffic      = var.slo_alarm_on_no_traffic
+  no_traffic_minutes       = var.slo_no_traffic_minutes
 }
 module "memory_s3vectors" {
   source = "./modules/memory-s3vectors"

@@ -39,7 +39,16 @@ describe("security foundation", () => {
     for (const s of ["public-issue:read", "private-repo:write", "customer-db:read"]) expect(names).not.toContain(s);
   });
 
-  it("encrypts the alerts topic with the data key, denies insecure transport and subscribes the alert emails", () => {
+  it("issues the three demo scopes only when asked, and nothing else changes", () => {
+    const scopeNames = (tpl: Template): string[] => {
+      const [server] = Object.values(tpl.findResources("AWS::Cognito::UserPoolResourceServer")) as Array<{ Properties: { Scopes: Array<{ ScopeName: string }> } }>;
+      return (server?.Properties.Scopes.map((s) => s.ScopeName) ?? []).sort();
+    };
+    const on = synth({ enableDemoScopes: true });
+    expect(scopeNames(on)).toEqual([...scopeNames(t), "customer-db:read", "private-repo:write", "public-issue:read"].sort());
+    const [client] = Object.values(on.findResources("AWS::Cognito::UserPoolClient")) as Array<{ Properties: { AllowedOAuthScopes: unknown[] } }>;
+    expect(JSON.stringify(client?.Properties.AllowedOAuthScopes)).toContain("customer-db:read");
+  });  it("encrypts the alerts topic with the data key, denies insecure transport and subscribes the alert emails", () => {
     t.hasResourceProperties("AWS::SNS::Topic", { TopicName: "shield-alerts", KmsMasterKeyId: Match.anyValue() });
     t.hasResourceProperties("AWS::SNS::TopicPolicy", {
       PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({ Sid: "DenyInsecureTransport", Effect: "Deny" })]) },

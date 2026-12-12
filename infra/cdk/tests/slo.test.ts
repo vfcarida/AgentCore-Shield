@@ -87,7 +87,7 @@ describe("security alarm", () => {
       Dimensions: [{ Name: "OperationName", Value: "AuthorizeAction" }, { Name: "PolicyEngine", Value: engine }],
     });
     expect(alarm(t, "shield-security-policy-denies")["AlarmActions"]).toBeUndefined(); // an input, not a notifier
-    expect(body(t).widgets).toHaveLength(8); // the alarm widget lists it, no widget is added
+    expect(body(t).widgets).toHaveLength(12); // the alarm widget lists it, no widget is added
     expect(body(t).widgets.find((w) => w["type"] === "alarm")?.["properties"]["alarms"]).toHaveLength(4); // two burn rates, latency, security
   });
 
@@ -104,11 +104,59 @@ describe("security alarm", () => {
   });
 });
 
+describe("AgentCore layers", () => {
+  const text = (t: Template): string => JSON.stringify(body(t).widgets);
+
+  it("are searched by metric name and prefix, not by dimension set", () => {
+    const t = slo();
+    const titles = body(t).widgets.map((w) => w["properties"]["title"] as string);
+    expect(titles.filter((x) => /AgentCore Runtime|AgentCore Memory|Policy engine/.test(x))).toHaveLength(4);
+    const s = text(t);
+    expect(s).toContain(`SEARCH(' Namespace=\\"AWS/Bedrock-AgentCore\\" runtime shield MetricName=\\"Latency\\" ', 'p99', 300)`);
+    expect(s).toContain(`SEARCH(' Namespace=\\"AWS/Bedrock-AgentCore\\" memory shield MetricName=\\"Errors\\" ', 'Sum', 300)`);
+    expect(s).toContain('MetricName=\\"DenyDecisions\\"');
+    expect(s).toContain('MetricName=\\"GuardrailLatency\\"');
+    for (const m of s.match(/SEARCH\([^)]*\)/g) ?? []) expect(m.length).toBeLessThan(200);
+  });
+
+  it("can be left out", () => {
+    const t = slo({ includeAgentcoreLayers: false });
+    expect(body(t).widgets).toHaveLength(8);
+    expect(text(t)).not.toContain("SEARCH(");
+  });
+
+  it("leave no gap when a row is left out", () => {
+    const ys = [...new Set(body(slo({ functionNames: [] })).widgets.map((w) => w["y"] as number))].sort((a, b) => a - b);
+    expect(ys).toEqual([0, 6, 12, 18, 24]);
+  });
+});
+
+describe("no-traffic alarm", () => {
+  it("is off by default", () => {
+    expect(alarm(slo(), "shield-slo-no-traffic")).toEqual({});
+  });
+
+  it("watches the Gateway for the given time and counts missing data as no request", () => {
+    const t = slo({ alarmOnNoTraffic: true, noTrafficMinutes: 30 });
+    expect(alarm(t, "shield-slo-no-traffic")).toMatchObject({
+      Namespace: "AWS/Bedrock-AgentCore", MetricName: "Invocations", Statistic: "Sum", Period: 300, EvaluationPeriods: 6, DatapointsToAlarm: 6,
+      Threshold: 1, ComparisonOperator: "LessThanThreshold", TreatMissingData: "breaching", AlarmActions: [TOPIC],
+      Dimensions: [{ Name: "Resource", Value: GATEWAY }],
+    });
+    expect(body(t).widgets.find((w) => w["type"] === "alarm")?.["properties"]["alarms"]).toHaveLength(4);
+  });
+
+  it("rejects a time that is not a multiple of five", () => {
+    expect(() => slo({ alarmOnNoTraffic: true, noTrafficMinutes: 7 })).toThrow(/noTrafficMinutes/);
+    expect(() => slo({ alarmOnNoTraffic: true, noTrafficMinutes: 1445 })).toThrow(/noTrafficMinutes/);
+  });
+});
+
 describe("dashboard", () => {
   it("shows the SLOs with their targets and the functions", () => {
     const t = slo();
     const widgets = body(t).widgets;
-    expect(widgets).toHaveLength(8);
+    expect(widgets).toHaveLength(12);
     const text = JSON.stringify(widgets);
     for (const v of ['"value":99.9', '"value":1000', '"value":0.1']) expect(text).toContain(v);
     expect(text).toContain("shield-request-pipeline");
@@ -119,9 +167,9 @@ describe("dashboard", () => {
 
   it("adds the approval widgets only when asked, and leaves out empty function widgets", () => {
     const hitl = slo({ includeHitl: true, stateMachineArn: "arn:aws:states:us-east-1:111122223333:stateMachine:shield-high-value-disbursement-hitl", approvalApiId: "abc123" });
-    expect(body(hitl).widgets).toHaveLength(10);
+    expect(body(hitl).widgets).toHaveLength(14);
     expect(JSON.stringify(body(hitl).widgets)).toContain("ExecutionsFailed");
-    expect(body(slo({ functionNames: [] })).widgets).toHaveLength(6);
+    expect(body(slo({ functionNames: [] })).widgets).toHaveLength(10);
   });
 
   it.each([

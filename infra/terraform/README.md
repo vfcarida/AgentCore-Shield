@@ -70,9 +70,11 @@ terraform apply -var create_lambdas=true
 
 | Switch | Module | Creates |
 |---|---|---|
-| `create_hitl` | `modules/hitl` | Approvals table, the approval state machine (rendered from `control-library/workflows/`), the register and callback Lambdas, and the JWT-protected approval API. Replaces `hitl_state_machine_arn`. Needs the scope `agentcore-shield/hitl:approve` (created by `security-foundation`). |
+| `create_hitl` | `modules/hitl` | Approvals table, the approval state machine (rendered from `control-library/workflows/`), the register and callback Lambdas, and the JWT-protected approval API. Replaces `hitl_state_machine_arn`. Needs the scope `agentcore-shield/hitl:approve` and the Cognito group `approvers` (both created by `security-foundation`; the group is empty, put the approvers in it). Creates its own SNS topic for the requests unless you give `hitl_approval_topic_arn`; list the addresses in `approver_emails`. See [docs/HITL_APPROVAL.md](../../docs/HITL_APPROVAL.md). |
 | `create_mcp_tools` | `modules/mcp-tools` | The tool Lambda and five DynamoDB tables, plus one Gateway target for each tool schema in `tools/mcp-lambdas/schemas/` that the Lambda serves. Needs `create_hitl`. `enable_adversarial_fixtures` is for a red-team stack only. |
 | `create_registry_publisher` | `modules/registry-publisher` | The publisher Lambda, a private versioned manifest bucket, and the schedule in `registry-obs`. Needs `registry_manifest_kid`; `registry_cloudfront_distribution_id` is optional. |
+
+`enable_demo_scopes = true` also issues the three scopes that the demo tools check (`public-issue:read`, `private-repo:write`, `customer-db:read`; finding F2). They are off by default, so a deployment grants them on purpose.
 
 All of them take `adot_layer_arn`, `adot_sampling_ratio` and `lambda_architecture` like the interceptors. The ARN variables (`mcp_lambda_targets`, `hitl_state_machine_arn`, `registry_publisher_lambda_arn`) still work when you deploy these functions yourself.
 

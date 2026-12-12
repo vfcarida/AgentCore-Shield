@@ -103,6 +103,35 @@ run "the_resource_server_defines_every_role_scope_the_policies_check" {
     error_message = "The three demo scopes (finding F2) are not issued until someone grants them on purpose."
   }
 }
+run "the_demo_scopes_are_issued_only_when_asked_for" {
+  command = apply
+  assert {
+    condition     = alltrue([for s in ["public-issue:read", "private-repo:write", "customer-db:read"] : !contains(aws_cognito_user_pool_client.web.allowed_oauth_scopes, "agentcore-shield/${s}")])
+    error_message = "By default the client cannot ask for the demo scopes."
+  }
+  assert {
+    condition     = contains(aws_cognito_user_pool_client.web.allowed_oauth_scopes, "agentcore-shield/finance:refund")
+    error_message = "The role scopes are still there."
+  }
+}
+run "turning_the_demo_scopes_on_adds_exactly_those_three" {
+  command = apply
+  variables {
+    enable_demo_scopes = true
+  }
+  assert {
+    condition     = alltrue([for s in ["public-issue:read", "private-repo:write", "customer-db:read"] : contains(aws_cognito_user_pool_client.web.allowed_oauth_scopes, "agentcore-shield/${s}")])
+    error_message = "The client can ask for the three demo scopes."
+  }
+  assert {
+    condition     = length(aws_cognito_user_pool_client.web.allowed_oauth_scopes) == length(var.oauth_scopes) + 3 + 2
+    error_message = "Nothing else is added: the role scopes, the three demo scopes, openid and email."
+  }
+  assert {
+    condition     = toset([for s in aws_cognito_resource_server.shield.scope : s.scope_name]) == toset(concat(keys(var.oauth_scopes), ["public-issue:read", "private-repo:write", "customer-db:read"]))
+    error_message = "The resource server defines them too."
+  }
+}
 run "the_approver_group_exists_for_the_approval_api" {
   command = apply
   assert {

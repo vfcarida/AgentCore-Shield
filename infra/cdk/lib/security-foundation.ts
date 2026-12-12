@@ -25,6 +25,13 @@ export const DEFAULT_OAUTH_SCOPES: Readonly<Record<string, string>> = {
   "hitl:approve": "Decide human approvals of payments of 250 USD or more (never your own request)",
 };
 
+/** The three scopes that the demo tools check (finding F2). They are not issued unless you ask for them. */
+export const DEMO_OAUTH_SCOPES: Readonly<Record<string, string>> = {
+  "public-issue:read": "Read public issues (demo tool; its text is untrusted)",
+  "private-repo:write": "Write files to the private repository (demo tool)",
+  "customer-db:read": "Read customer records (demo tool)",
+};
+
 export const DRIFT_NAMESPACE = "AgentCoreShield/Drift";
 export const DRIFT_METRIC = "DriftDetected";
 
@@ -38,6 +45,8 @@ export interface SecurityFoundationProps {
   readonly oauthScopes?: Readonly<Record<string, string>>;
   /** Cognito group of the people who may decide human approvals. The approval API refuses everyone else. */
   readonly approverGroupName?: string;
+  /** Also issue the three scopes that the demo tools check (finding F2). Off by default. */
+  readonly enableDemoScopes?: boolean;
   readonly monthlyBudgetUsd?: number;
   readonly costAllocationTagKey?: string;
   readonly costAllocationTagValue?: string;
@@ -139,7 +148,7 @@ export class SecurityFoundation extends Construct {
     new kms.CfnAlias(this, "CardSigningKeyAlias", { aliasName: `alias/${prefix}-card-signing`, targetKeyId: this.cardSigningKey.ref });
 
     // ---- Cognito ----------------------------------------------------------------------------------
-    this.oauthScopes = props.oauthScopes ?? DEFAULT_OAUTH_SCOPES;
+    this.oauthScopes = { ...(props.oauthScopes ?? DEFAULT_OAUTH_SCOPES), ...(props.enableDemoScopes ? DEMO_OAUTH_SCOPES : {}) };
     const resourceServerId = props.resourceServerIdentifier ?? "agentcore-shield";
     this.userPool = new cognito.CfnUserPool(this, "UserPool", {
       userPoolName: `${prefix}-users`,

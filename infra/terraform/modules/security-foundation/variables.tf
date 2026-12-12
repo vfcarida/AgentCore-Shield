@@ -61,6 +61,12 @@ variable "approver_group_name" {
   }
 }
 
+variable "enable_demo_scopes" {
+  description = "Also issue the three scopes that the demo tools check: public-issue:read, private-repo:write and customer-db:read (finding F2). Off by default, so a deployment grants them on purpose. Turn it on for the Playground demo and the red-team stack."
+  type        = bool
+  default     = false
+}
+
 variable "callback_urls" {
   description = "Hosted UI callback URLs (the Playground /api/auth/callback). https only."
   type        = list(string)

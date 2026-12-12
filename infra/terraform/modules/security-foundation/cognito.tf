@@ -49,13 +49,23 @@ resource "aws_cognito_user_pool_domain" "this" {
   user_pool_id = aws_cognito_user_pool.this.id
 }
 
+locals {
+  # The three scopes that the demo tools check (finding F2). They are not issued unless you ask for them.
+  demo_scopes = {
+    "public-issue:read"  = "Read public issues (demo tool; its text is untrusted)"
+    "private-repo:write" = "Write files to the private repository (demo tool)"
+    "customer-db:read"   = "Read customer records (demo tool)"
+  }
+  scopes = merge(var.oauth_scopes, var.enable_demo_scopes ? local.demo_scopes : {})
+}
+
 resource "aws_cognito_resource_server" "shield" {
   identifier   = var.resource_server_identifier
   name         = "${var.name_prefix}-api"
   user_pool_id = aws_cognito_user_pool.this.id
 
   dynamic "scope" {
-    for_each = var.oauth_scopes
+    for_each = local.scopes
     content {
       scope_name        = scope.key
       scope_description = scope.value
@@ -71,7 +81,7 @@ resource "aws_cognito_user_pool_client" "web" {
   generate_secret                      = false
   allowed_oauth_flows_user_pool_client = true
   allowed_oauth_flows                  = ["code"]
-  allowed_oauth_scopes                 = concat(["openid", "email"], [for s in keys(var.oauth_scopes) : "${var.resource_server_identifier}/${s}"])
+  allowed_oauth_scopes                 = concat(["openid", "email"], [for s in keys(local.scopes) : "${var.resource_server_identifier}/${s}"])
   supported_identity_providers         = ["COGNITO"]
   callback_urls                        = var.callback_urls
   logout_urls                          = var.logout_urls

@@ -21,7 +21,7 @@ One stack, `ShieldStack`, with one construct per Terraform module.
 | `org-scps.ts` | `org-scps` | The optional MCP governance service control policy. |
 | `lambdas.ts` | `lambdas` | The two Gateway interceptor Lambdas, their DynamoDB tables, the pin parameter and the optional ADOT layer. Off by default (`createLambdas`); see `docs/ADOT_LAMBDA.md`. |
 | `lambda-function.ts` | `lambda-function` | Helper: one function with log group, role and the optional ADOT layer. Used by the three constructs below. |
-| `hitl.ts` | `hitl` | Approvals table, approval state machine (rendered from the control library), register and callback Lambdas, JWT approval API. Off by default (`createHitl`). |
+| `hitl.ts` | `hitl` | Approvals table, approval state machine (rendered from the control library), register and callback Lambdas, JWT approval API, and an SNS topic of its own for the requests (`approverEmails`). Off by default (`createHitl`). Who may decide is the Cognito group `approvers`; see `docs/HITL_APPROVAL.md`. |
 | `mcp-tools.ts` | `mcp-tools` | MCP tool Lambda and five tables; the stack adds one Gateway target per served schema. Needs `createHitl` (`createMcpTools`). |
 | `registry-publisher.ts` | `registry-publisher` | Publisher Lambda, private manifest bucket, optional CloudFront policy (`createRegistryPublisher`, `registryManifestKid`). |
 | `slo.ts` | `slo` | SLO dashboard and burn-rate alarms for the Gateway. On by default (`createSlo`); see `docs/SLO.md`. |

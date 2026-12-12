@@ -62,6 +62,7 @@ export class ShieldStack extends Stack {
       callbackUrls: config.callbackUrls,
       logoutUrls: config.logoutUrls,
       cognitoDeletionProtection: config.cognitoDeletionProtection,
+      enableDemoScopes: config.enableDemoScopes,
       alertEmails: config.alertEmails,
     });
 
@@ -244,6 +245,9 @@ export class ShieldStack extends Stack {
         approvalApiId: this.hitl?.api.ref,
         availabilityTargetPct: config.sloAvailabilityTargetPct,
         latencySloMs: config.sloLatencyMs,
+        includeAgentcoreLayers: config.sloIncludeAgentcoreLayers,
+        alarmOnNoTraffic: config.sloAlarmOnNoTraffic,
+        noTrafficMinutes: config.sloNoTrafficMinutes,
         policyEngineId: this.gatewayPolicy.policyEngine.attrPolicyEngineId,
         driftAlarmName: `${prefix}-drift-detected`,
       });

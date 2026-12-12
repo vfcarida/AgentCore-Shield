@@ -32,82 +32,305 @@ locals {
   ])
   policy_deny_dimensions = coalesce(var.policy_deny_dimensions, { OperationName = "AuthorizeAction", PolicyEngine = var.policy_engine_id })
 
-  hitl_rows  = var.include_hitl ? 1 : 0
-  alarm_y    = 18 + 6 * local.hitl_rows
   have_funcs = length(var.function_names) > 0
 
-  hitl_widgets = flatten([for _ in range(var.include_hitl ? 1 : 0) : [
-    {
-      type   = "metric"
-      x      = 0
-      y      = 18
-      width  = 12
-      height = 6
-      properties = {
-        title  = "Approval state machine (executions)"
-        region = local.region
-        view   = "timeSeries"
-        stat   = "Sum"
-        period = 300
-        metrics = [
-          for m in ["ExecutionsStarted", "ExecutionsSucceeded", "ExecutionsFailed", "ExecutionsTimedOut", "ExecutionsAborted"] :
-          ["AWS/States", m, "StateMachineArn", var.state_machine_arn]
-        ]
-      }
-    },
-    {
-      type   = "metric"
-      x      = 12
-      y      = 18
-      width  = 12
-      height = 6
-      properties = {
-        title  = "Approval API (5xx and p99 latency)"
-        region = local.region
-        view   = "timeSeries"
-        period = 300
-        metrics = [
-          ["AWS/ApiGateway", "5xx", "ApiId", var.approval_api_id, { stat = "Sum", label = "5xx" }],
-          ["AWS/ApiGateway", "Latency", "ApiId", var.approval_api_id, { stat = "p99", label = "p99 latency (ms)", yAxis = "right" }],
-        ]
-      }
-    },
-  ]])
+  # A search that does not need the dimension sets: AgentCore publishes Runtime, Memory and Policy metrics in this
+  # namespace, and the Region and resource names carry this stack's prefix. The terms are matched against the
+  # namespace, the metric name and the dimension values (docs/SLO.md).
+  search = {
+    runtime = "Namespace=\"${local.ns}\" runtime ${var.name_prefix}"
+    memory  = "Namespace=\"${local.ns}\" memory ${var.name_prefix}"
+    policy  = "Namespace=\"${local.ns}\" ${var.name_prefix}"
+  }
 
-  lambda_widgets = flatten([for _ in range(local.have_funcs ? 1 : 0) : [
-    {
-      type   = "metric"
-      x      = 0
-      y      = 12
-      width  = 12
-      height = 6
-      properties = {
-        title   = "Functions: p99 duration (ms)"
-        region  = local.region
-        view    = "timeSeries"
-        period  = 300
-        metrics = [for n in var.function_names : ["AWS/Lambda", "Duration", "FunctionName", n, { stat = "p99", label = n }]]
-      }
-    },
-    {
-      type   = "metric"
-      x      = 12
-      y      = 12
-      width  = 12
-      height = 6
-      properties = {
-        title  = "Functions: errors and throttles"
-        region = local.region
-        view   = "timeSeries"
-        period = 300
-        stat   = "Sum"
-        metrics = concat(
-          [for n in var.function_names : ["AWS/Lambda", "Errors", "FunctionName", n, { label = "${n} errors" }]],
-          [for n in var.function_names : ["AWS/Lambda", "Throttles", "FunctionName", n, { label = "${n} throttles" }]],
-        )
-      }
-    },
-  ]])
+  # The dashboard is a list of rows of two widgets. Each row gets its own y, so a row that is left out leaves no gap.
+  lambda_row = [for _ in range(local.have_funcs ? 1 : 0) : {
+    widgets = [
+      {
+        type   = "metric"
+        x      = 0
+        width  = 12
+        height = 6
+        properties = {
+          title   = "Functions: p99 duration (ms)"
+          region  = local.region
+          view    = "timeSeries"
+          period  = 300
+          metrics = [for n in var.function_names : ["AWS/Lambda", "Duration", "FunctionName", n, { stat = "p99", label = n }]]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 12
+        width  = 12
+        height = 6
+        properties = {
+          title  = "Functions: errors and throttles"
+          region = local.region
+          view   = "timeSeries"
+          period = 300
+          stat   = "Sum"
+          metrics = concat(
+            [for n in var.function_names : ["AWS/Lambda", "Errors", "FunctionName", n, { label = "${n} errors" }]],
+            [for n in var.function_names : ["AWS/Lambda", "Throttles", "FunctionName", n, { label = "${n} throttles" }]],
+          )
+        }
+      },
+    ]
+  }]
+
+  runtime_memory_row = [for _ in range(var.include_agentcore_layers ? 1 : 0) : {
+    widgets = [
+      {
+        type   = "metric"
+        x      = 0
+        width  = 12
+        height = 6
+        properties = {
+          title  = "AgentCore Runtime: latency p99 and errors (every runtime of this stack)"
+          region = local.region
+          view   = "timeSeries"
+          period = 300
+          metrics = [
+            [{ expression = "SEARCH(' ${local.search.runtime} MetricName=\"Latency\" ', 'p99', 300)", id = "rtLatency", label = "Latency p99 (ms)" }],
+            [{ expression = "SEARCH(' ${local.search.runtime} MetricName=\"OverheadLatency\" ', 'p99', 300)", id = "rtOverhead", label = "Platform overhead p99 (ms)" }],
+            [{ expression = "SEARCH(' ${local.search.runtime} MetricName=\"SystemErrors\" ', 'Sum', 300)", id = "rtErrors", label = "System errors", yAxis = "right" }],
+            [{ expression = "SEARCH(' ${local.search.runtime} MetricName=\"Throttles\" ', 'Sum', 300)", id = "rtThrottles", label = "Throttles", yAxis = "right" }],
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 12
+        width  = 12
+        height = 6
+        properties = {
+          title  = "AgentCore Memory: latency p99 and errors"
+          region = local.region
+          view   = "timeSeries"
+          period = 300
+          metrics = [
+            [{ expression = "SEARCH(' ${local.search.memory} MetricName=\"Latency\" ', 'p99', 300)", id = "memLatency", label = "Latency p99 (ms)" }],
+            [{ expression = "SEARCH(' ${local.search.memory} MetricName=\"Errors\" ', 'Sum', 300)", id = "memErrors", label = "Errors", yAxis = "right" }],
+            [{ expression = "SEARCH(' ${local.search.memory} MetricName=\"Throttles\" ', 'Sum', 300)", id = "memThrottles", label = "Throttles", yAxis = "right" }],
+          ]
+        }
+      },
+    ]
+  }]
+
+  policy_row = [for _ in range(var.include_agentcore_layers ? 1 : 0) : {
+    widgets = [
+      {
+        type   = "metric"
+        x      = 0
+        width  = 12
+        height = 6
+        properties = {
+          title  = "Policy engine: allowed and denied decisions"
+          region = local.region
+          view   = "timeSeries"
+          period = 300
+          metrics = [
+            [{ expression = "SEARCH(' ${local.search.policy} MetricName=\"AllowDecisions\" ', 'Sum', 300)", id = "polAllow", label = "Allowed" }],
+            [{ expression = "SEARCH(' ${local.search.policy} MetricName=\"DenyDecisions\" ', 'Sum', 300)", id = "polDeny", label = "Denied" }],
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 12
+        width  = 12
+        height = 6
+        properties = {
+          title  = "Policy engine: guardrail evaluation time (p99, ms)"
+          region = local.region
+          view   = "timeSeries"
+          period = 300
+          metrics = [
+            [{ expression = "SEARCH(' ${local.search.policy} MetricName=\"GuardrailLatency\" ', 'p99', 300)", id = "polGuard", label = "Guardrail latency p99 (ms)" }],
+          ]
+        }
+      },
+    ]
+  }]
+
+  hitl_row = [for _ in range(var.include_hitl ? 1 : 0) : {
+    widgets = [
+      {
+        type   = "metric"
+        x      = 0
+        width  = 12
+        height = 6
+        properties = {
+          title  = "Approval state machine (executions)"
+          region = local.region
+          view   = "timeSeries"
+          stat   = "Sum"
+          period = 300
+          metrics = [
+            for m in ["ExecutionsStarted", "ExecutionsSucceeded", "ExecutionsFailed", "ExecutionsTimedOut", "ExecutionsAborted"] :
+            ["AWS/States", m, "StateMachineArn", var.state_machine_arn]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 12
+        width  = 12
+        height = 6
+        properties = {
+          title  = "Approval API (5xx and p99 latency)"
+          region = local.region
+          view   = "timeSeries"
+          period = 300
+          metrics = [
+            ["AWS/ApiGateway", "5xx", "ApiId", var.approval_api_id, { stat = "Sum", label = "5xx" }],
+            ["AWS/ApiGateway", "Latency", "ApiId", var.approval_api_id, { stat = "p99", label = "p99 latency (ms)", yAxis = "right" }],
+          ]
+        }
+      },
+    ]
+  }]
+
+  alarm_arns = concat(
+    [
+      aws_cloudwatch_composite_alarm.error_burn_fast.arn,
+      aws_cloudwatch_composite_alarm.error_burn_slow.arn,
+      aws_cloudwatch_metric_alarm.latency.arn,
+    ],
+    aws_cloudwatch_composite_alarm.security[*].arn,
+    aws_cloudwatch_metric_alarm.no_traffic[*].arn,
+  )
+
+  rows = concat(
+    [
+      {
+        widgets = [
+          {
+            type   = "metric"
+            x      = 0
+            width  = 12
+            height = 6
+            properties = {
+              title  = "Availability SLO (target ${var.availability_target_pct}%)"
+              region = local.region
+              view   = "timeSeries"
+              period = 300
+              metrics = [
+                [local.ns, "Invocations", local.dim[0], local.dim[1], { id = "requests", stat = "Sum", visible = false }],
+                [local.ns, "SystemErrors", local.dim[0], local.dim[1], { id = "errors", stat = "Sum", visible = false }],
+                [{ expression = "100 * (1 - errors / requests)", label = "Availability (%)", id = "availability" }],
+              ]
+              yAxis       = { left = { min = 90, max = 100 } }
+              annotations = { horizontal = [{ label = "SLO ${var.availability_target_pct}%", value = var.availability_target_pct }] }
+            }
+          },
+          {
+            type   = "metric"
+            x      = 12
+            width  = 12
+            height = 6
+            properties = {
+              title  = "Error rate (budget ${local.budget_pct}%; fast burn ${local.fast_threshold}%)"
+              region = local.region
+              view   = "timeSeries"
+              period = 300
+              metrics = [
+                [local.ns, "Invocations", local.dim[0], local.dim[1], { id = "requests", stat = "Sum", visible = false }],
+                [local.ns, "SystemErrors", local.dim[0], local.dim[1], { id = "errors", stat = "Sum", visible = false }],
+                [{ expression = "100 * errors / requests", label = "Error rate (%)", id = "rate" }],
+              ]
+              yAxis = { left = { min = 0 } }
+              annotations = {
+                horizontal = [
+                  { label = "Budget", value = local.budget_pct },
+                  { label = "Fast burn", value = local.fast_threshold },
+                ]
+              }
+            }
+          },
+        ]
+      },
+      {
+        widgets = [
+          {
+            type   = "metric"
+            x      = 0
+            width  = 12
+            height = 6
+            properties = {
+              title  = "Request duration, p50 and p99 (target p99 < ${var.latency_slo_ms} ms)"
+              region = local.region
+              view   = "timeSeries"
+              period = 300
+              metrics = [
+                [local.ns, "Duration", local.dim[0], local.dim[1], { stat = "p50", label = "p50" }],
+                [local.ns, "Duration", local.dim[0], local.dim[1], { stat = "p99", label = "p99" }],
+              ]
+              yAxis       = { left = { min = 0 } }
+              annotations = { horizontal = [{ label = "SLO", value = var.latency_slo_ms }] }
+            }
+          },
+          {
+            type   = "metric"
+            x      = 12
+            width  = 12
+            height = 6
+            properties = {
+              title  = "Where the time goes: first byte vs target (p99, ms)"
+              region = local.region
+              view   = "timeSeries"
+              period = 300
+              metrics = [
+                [local.ns, "Latency", local.dim[0], local.dim[1], { stat = "p99", label = "Time to first byte" }],
+                [local.ns, "TargetExecutionTime", local.dim[0], local.dim[1], { stat = "p99", label = "Target (Lambda) execution" }],
+              ]
+            }
+          },
+        ]
+      },
+    ],
+    local.lambda_row,
+    local.runtime_memory_row,
+    local.policy_row,
+    local.hitl_row,
+    [
+      {
+        widgets = [
+          {
+            type   = "metric"
+            x      = 0
+            width  = 12
+            height = 6
+            properties = {
+              title  = "Traffic and failures"
+              region = local.region
+              view   = "timeSeries"
+              period = 300
+              stat   = "Sum"
+              metrics = [
+                [local.ns, "Invocations", local.dim[0], local.dim[1]],
+                [local.ns, "SystemErrors", local.dim[0], local.dim[1]],
+                [local.ns, "UserErrors", local.dim[0], local.dim[1]],
+                [local.ns, "Throttles", local.dim[0], local.dim[1]],
+              ]
+            }
+          },
+          {
+            type   = "alarm"
+            x      = 12
+            width  = 12
+            height = 6
+            properties = {
+              title  = "SLO alarms"
+              alarms = local.alarm_arns
+            }
+          },
+        ]
+      },
+    ],
+  )
 }
 
 # ---- alarms -----------------------------------------------------------------------------------------
@@ -219,136 +442,31 @@ resource "aws_cloudwatch_composite_alarm" "security" {
   tags              = var.tags
 }
 
-# ---- dashboard --------------------------------------------------------------------------------------
+# ---- stopped reporting --------------------------------------------------------------------------------
+# Off by default: with no traffic there is no data, and that is not an outage. Turn it on when the Gateway has steady
+# traffic. It also catches the case in which the metrics are published with other dimensions than the dashboard reads.
+resource "aws_cloudwatch_metric_alarm" "no_traffic" {
+  count               = var.alarm_on_no_traffic ? 1 : 0
+  alarm_name          = "${var.name_prefix}-slo-no-traffic"
+  alarm_description   = "The Gateway has had no requests for ${var.no_traffic_minutes} minutes, or its metrics are not reaching CloudWatch with the Resource dimension that the SLO alarms read."
+  namespace           = local.ns
+  metric_name         = "Invocations"
+  dimensions          = { Resource = var.gateway_arn }
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = var.no_traffic_minutes / 5
+  datapoints_to_alarm = var.no_traffic_minutes / 5
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+  alarm_actions       = [var.alarm_topic_arn]
+  tags                = var.tags
+}
+
+# ---- dashboard ----------------------------------------------------------------------------------------
 resource "aws_cloudwatch_dashboard" "slo" {
   dashboard_name = "${var.name_prefix}-slo"
   dashboard_body = jsonencode({
-    widgets = concat(
-      [
-        {
-          type   = "metric"
-          x      = 0
-          y      = 0
-          width  = 12
-          height = 6
-          properties = {
-            title  = "Availability SLO (target ${var.availability_target_pct}%)"
-            region = local.region
-            view   = "timeSeries"
-            period = 300
-            metrics = [
-              [local.ns, "Invocations", local.dim[0], local.dim[1], { id = "requests", stat = "Sum", visible = false }],
-              [local.ns, "SystemErrors", local.dim[0], local.dim[1], { id = "errors", stat = "Sum", visible = false }],
-              [{ expression = "100 * (1 - errors / requests)", label = "Availability (%)", id = "availability" }],
-            ]
-            yAxis       = { left = { min = 90, max = 100 } }
-            annotations = { horizontal = [{ label = "SLO ${var.availability_target_pct}%", value = var.availability_target_pct }] }
-          }
-        },
-        {
-          type   = "metric"
-          x      = 12
-          y      = 0
-          width  = 12
-          height = 6
-          properties = {
-            title  = "Error rate (budget ${local.budget_pct}%; fast burn ${local.fast_threshold}%)"
-            region = local.region
-            view   = "timeSeries"
-            period = 300
-            metrics = [
-              [local.ns, "Invocations", local.dim[0], local.dim[1], { id = "requests", stat = "Sum", visible = false }],
-              [local.ns, "SystemErrors", local.dim[0], local.dim[1], { id = "errors", stat = "Sum", visible = false }],
-              [{ expression = "100 * errors / requests", label = "Error rate (%)", id = "rate" }],
-            ]
-            yAxis = { left = { min = 0 } }
-            annotations = {
-              horizontal = [
-                { label = "Budget", value = local.budget_pct },
-                { label = "Fast burn", value = local.fast_threshold },
-              ]
-            }
-          }
-        },
-        {
-          type   = "metric"
-          x      = 0
-          y      = 6
-          width  = 12
-          height = 6
-          properties = {
-            title  = "Request duration, p50 and p99 (target p99 < ${var.latency_slo_ms} ms)"
-            region = local.region
-            view   = "timeSeries"
-            period = 300
-            metrics = [
-              [local.ns, "Duration", local.dim[0], local.dim[1], { stat = "p50", label = "p50" }],
-              [local.ns, "Duration", local.dim[0], local.dim[1], { stat = "p99", label = "p99" }],
-            ]
-            yAxis       = { left = { min = 0 } }
-            annotations = { horizontal = [{ label = "SLO", value = var.latency_slo_ms }] }
-          }
-        },
-        {
-          type   = "metric"
-          x      = 12
-          y      = 6
-          width  = 12
-          height = 6
-          properties = {
-            title  = "Where the time goes: first byte vs target (p99, ms)"
-            region = local.region
-            view   = "timeSeries"
-            period = 300
-            metrics = [
-              [local.ns, "Latency", local.dim[0], local.dim[1], { stat = "p99", label = "Time to first byte" }],
-              [local.ns, "TargetExecutionTime", local.dim[0], local.dim[1], { stat = "p99", label = "Target (Lambda) execution" }],
-            ]
-          }
-        },
-      ],
-      local.lambda_widgets,
-      local.hitl_widgets,
-      [
-        {
-          type   = "metric"
-          x      = 0
-          y      = local.alarm_y
-          width  = 12
-          height = 6
-          properties = {
-            title  = "Traffic and failures"
-            region = local.region
-            view   = "timeSeries"
-            period = 300
-            stat   = "Sum"
-            metrics = [
-              [local.ns, "Invocations", local.dim[0], local.dim[1]],
-              [local.ns, "SystemErrors", local.dim[0], local.dim[1]],
-              [local.ns, "UserErrors", local.dim[0], local.dim[1]],
-              [local.ns, "Throttles", local.dim[0], local.dim[1]],
-            ]
-          }
-        },
-        {
-          type   = "alarm"
-          x      = 12
-          y      = local.alarm_y
-          width  = 12
-          height = 6
-          properties = {
-            title = "SLO alarms"
-            alarms = concat(
-              [
-                aws_cloudwatch_composite_alarm.error_burn_fast.arn,
-                aws_cloudwatch_composite_alarm.error_burn_slow.arn,
-                aws_cloudwatch_metric_alarm.latency.arn,
-              ],
-              aws_cloudwatch_composite_alarm.security[*].arn,
-            )
-          }
-        },
-      ],
-    )
+    widgets = flatten([for i, row in local.rows : [for w in row.widgets : merge(w, { y = i * 6 })]])
   })
 }

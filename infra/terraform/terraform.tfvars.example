@@ -24,6 +24,9 @@ monthly_budget_usd    = 50
 # slo_latency_ms              = 1000
 # The other three function groups (build the packages first; each needs the one before it where noted):
 # create_hitl               = true   # approvals table, state machine, approval API (replaces hitl_state_machine_arn)
+# approver_emails           = ["approver@example.com"]   # told about requests; who may decide is the Cognito group "approvers"
+# enable_demo_scopes        = true   # public-issue:read, private-repo:write, customer-db:read (finding F2); off by default
+# slo_alarm_on_no_traffic   = true   # alarm when the Gateway has no requests; turn on once there is steady traffic
 # create_mcp_tools          = true   # tool Lambda, tables, one Gateway target per schema (needs create_hitl)
 # create_registry_publisher = true   # publisher Lambda, manifest bucket, schedule
 # registry_manifest_kid     = "shield-card-2026"

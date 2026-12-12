@@ -103,3 +103,25 @@ variable "drift_alarm_name" {
   type        = string
   default     = null
 }
+
+variable "include_agentcore_layers" {
+  description = "Show the AgentCore Runtime, Memory and Policy widgets. They search the namespace by metric name and by the stack prefix, so they do not depend on the dimension sets, and they cover every resource of that kind whose name starts with the prefix."
+  type        = bool
+  default     = true
+}
+
+variable "alarm_on_no_traffic" {
+  description = "Alarm when the Gateway has no requests, or its metrics do not arrive with the Resource dimension. Off by default, because a quiet Gateway is not an outage."
+  type        = bool
+  default     = false
+}
+
+variable "no_traffic_minutes" {
+  description = "Minutes without a request before the no-traffic alarm fires. A multiple of 5, from 5 to 1440."
+  type        = number
+  default     = 60
+  validation {
+    condition     = var.no_traffic_minutes >= 5 && var.no_traffic_minutes <= 1440 && var.no_traffic_minutes % 5 == 0
+    error_message = "no_traffic_minutes must be a multiple of 5, from 5 to 1440."
+  }
+}

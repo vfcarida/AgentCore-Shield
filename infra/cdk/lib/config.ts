@@ -44,8 +44,15 @@ export interface ShieldConfig {
   /** Create the human approval workflow here (hitl). It replaces hitlStateMachineArn. */
   /** Create the SLO dashboard and burn-rate alarms for the MCP Gateway (docs/SLO.md). CloudWatch dashboards and alarms are billed. */
   readonly createSlo: boolean;
+  /** Also issue the three scopes that the demo tools check (finding F2). Off by default. */
+  readonly enableDemoScopes: boolean;
   readonly sloAvailabilityTargetPct: number;
   readonly sloLatencyMs: number;
+  /** Show the AgentCore Runtime, Memory and Policy widgets on the SLO dashboard. */
+  readonly sloIncludeAgentcoreLayers: boolean;
+  /** Alarm when the Gateway has no requests, or its metrics do not arrive with the Resource dimension. Off by default. */
+  readonly sloAlarmOnNoTraffic: boolean;
+  readonly sloNoTrafficMinutes: number;
   readonly createHitl: boolean;
   /** SNS topic that notifies approvers, if you already have one. Empty creates a topic of its own for the approvals. */
   readonly hitlApprovalTopicArn: string;
@@ -103,8 +110,12 @@ const DEFAULTS: ShieldConfig = {
   createHttpGateway: true,
   createLambdas: false,
   createSlo: true,
+  enableDemoScopes: false,
   sloAvailabilityTargetPct: 99.9,
   sloLatencyMs: 1000,
+  sloIncludeAgentcoreLayers: true,
+  sloAlarmOnNoTraffic: false,
+  sloNoTrafficMinutes: 60,
   createHitl: false,
   hitlApprovalTopicArn: "",
   approverEmails: [],

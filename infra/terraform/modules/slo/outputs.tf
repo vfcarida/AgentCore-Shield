@@ -11,6 +11,11 @@ output "alarm_arns" {
   }
 }
 
+output "no_traffic_alarm_arn" {
+  description = "Alarm for a Gateway without requests, or null when alarm_on_no_traffic is off."
+  value       = try(aws_cloudwatch_metric_alarm.no_traffic[0].arn, null)
+}
+
 output "security_alarm_arn" {
   description = "Composite security alarm (policy denials or drift), or null when neither is configured."
   value       = try(aws_cloudwatch_composite_alarm.security[0].arn, null)

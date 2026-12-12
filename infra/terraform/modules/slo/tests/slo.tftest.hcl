@@ -93,8 +93,8 @@ run "latency_alarm_needs_a_sustained_p99_breach_of_the_target" {
 run "dashboard_shows_the_slos_with_their_targets_and_the_functions" {
   command = apply
   assert {
-    condition     = length(jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets) == 8
-    error_message = "Availability, error rate, duration, time split, functions (2), traffic and alarms."
+    condition     = length(jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets) == 12
+    error_message = "Availability, error rate, duration, time split, functions (2), Runtime, Memory, Policy (2), traffic and alarms."
   }
   assert {
     condition     = strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "\"value\":99.9") && strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "\"value\":1000") && strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "\"value\":0.1")
@@ -118,7 +118,7 @@ run "approval_widgets_appear_only_when_asked" {
     approval_api_id   = "abc123"
   }
   assert {
-    condition     = length(jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets) == 10 && strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "ExecutionsFailed") && strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "abc123")
+    condition     = length(jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets) == 14 && strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "ExecutionsFailed") && strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "abc123")
     error_message = "Two more widgets: the state machine and the approval API."
   }
 }
@@ -129,7 +129,7 @@ run "without_functions_the_function_widgets_are_left_out" {
     function_names = []
   }
   assert {
-    condition     = length(jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets) == 6
+    condition     = length(jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets) == 10
     error_message = "No empty widgets."
   }
 }
@@ -189,7 +189,7 @@ run "security_alarm_joins_policy_denials_and_drift_with_or" {
     error_message = "More than 10 denials in 5 minutes, twice in a row; the input alarm has no action of its own."
   }
   assert {
-    condition     = strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "arn:aws:cloudwatch:us-east-1:111122223333:alarm:shield-slo-composite") && length(jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets) == 8
+    condition     = strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "arn:aws:cloudwatch:us-east-1:111122223333:alarm:shield-slo-composite") && length(jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets) == 12
     error_message = "The alarm widget lists the security alarm and no widget is added."
   }
 }
@@ -224,4 +224,78 @@ run "rejects_a_non_positive_deny_threshold" {
     policy_deny_threshold = 0
   }
   expect_failures = [var.policy_deny_threshold]
+}
+
+run "the_agentcore_layers_are_searched_by_name_and_prefix_not_by_dimension_set" {
+  command = apply
+  assert {
+    condition     = length([for w in jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets : w if strcontains(w.properties.title, "AgentCore Runtime") || strcontains(w.properties.title, "AgentCore Memory") || strcontains(w.properties.title, "Policy engine")]) == 4
+    error_message = "Runtime, Memory and two Policy widgets."
+  }
+  assert {
+    condition     = strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "SEARCH(' Namespace=\\\"AWS/Bedrock-AgentCore\\\" runtime shield MetricName=\\\"Latency\\\" ', 'p99', 300)") && strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "SEARCH(' Namespace=\\\"AWS/Bedrock-AgentCore\\\" memory shield MetricName=\\\"Errors\\\" ', 'Sum', 300)") && strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "MetricName=\\\"DenyDecisions\\\"") && strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "MetricName=\\\"GuardrailLatency\\\"")
+    error_message = "Each widget searches the namespace by metric name and the stack prefix, and needs no dimension names."
+  }
+  assert {
+    condition     = alltrue([for e in regexall("SEARCH\\(' [^']*'", aws_cloudwatch_dashboard.slo.dashboard_body) : length(e) < 200])
+    error_message = "Each search stays well under the 1024 character limit."
+  }
+}
+
+run "the_layer_widgets_can_be_left_out" {
+  command = apply
+  variables {
+    include_agentcore_layers = false
+  }
+  assert {
+    condition     = length(jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets) == 8 && !strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "SEARCH(")
+    error_message = "Without the layers the dashboard is the 8 widgets of before."
+  }
+}
+
+run "rows_have_their_own_y_so_a_row_left_out_leaves_no_gap" {
+  command = apply
+  variables {
+    function_names = []
+  }
+  assert {
+    condition     = join(",", sort(distinct([for w in jsondecode(aws_cloudwatch_dashboard.slo.dashboard_body).widgets : format("%02d", w.y)]))) == "00,06,12,18,24"
+    error_message = "Five rows of widgets, each 6 high, one after the other."
+  }
+}
+
+run "the_no_traffic_alarm_is_off_by_default_and_breaches_on_missing_data_when_on" {
+  command = apply
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.no_traffic) == 0 && output.no_traffic_alarm_arn == null
+    error_message = "A quiet Gateway is not an outage."
+  }
+}
+
+run "the_no_traffic_alarm_watches_the_gateway_for_the_given_time" {
+  command = apply
+  variables {
+    alarm_on_no_traffic = true
+    no_traffic_minutes  = 30
+  }
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.no_traffic[0].evaluation_periods == 6 && aws_cloudwatch_metric_alarm.no_traffic[0].datapoints_to_alarm == 6 && aws_cloudwatch_metric_alarm.no_traffic[0].threshold == 1 && aws_cloudwatch_metric_alarm.no_traffic[0].comparison_operator == "LessThanThreshold" && aws_cloudwatch_metric_alarm.no_traffic[0].treat_missing_data == "breaching"
+    error_message = "Six 5-minute periods with fewer than one request, and missing data counts as no request."
+  }
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.no_traffic[0].dimensions["Resource"] == var.gateway_arn && aws_cloudwatch_metric_alarm.no_traffic[0].alarm_actions == toset([var.alarm_topic_arn])
+    error_message = "It reads the Invocations of this Gateway and notifies the alerts topic."
+  }
+  assert {
+    condition     = strcontains(aws_cloudwatch_dashboard.slo.dashboard_body, "arn:aws:cloudwatch:us-east-1:111122223333:alarm:shield-slo-metric")
+    error_message = "The alarm widget lists it."
+  }
+}
+
+run "rejects_a_no_traffic_time_that_is_not_a_multiple_of_five" {
+  command = plan
+  variables {
+    no_traffic_minutes = 7
+  }
+  expect_failures = [var.no_traffic_minutes]
 }

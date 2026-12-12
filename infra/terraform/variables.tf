@@ -227,6 +227,10 @@ variable "lambda_architecture" {
   description = "Architecture of the Lambda functions. It must match the build (--arch) and the ADOT layer."
   type        = string
   default     = "arm64"
+  validation {
+    condition     = contains(["arm64", "x86_64"], var.lambda_architecture)
+    error_message = "lambda_architecture must be arm64 or x86_64."
+  }
 }
 
 variable "adot_layer_arn" {
@@ -315,4 +319,28 @@ variable "approver_emails" {
   description = "E-mail addresses that are told about approval requests (the topic that create_hitl creates). Each one has to confirm the first message. Whoever may decide is set by the Cognito group, not by this list."
   type        = list(string)
   default     = []
+}
+
+variable "enable_demo_scopes" {
+  description = "Also issue the three scopes that the demo tools check (public-issue:read, private-repo:write, customer-db:read; finding F2). Off by default. Turn it on for the Playground demo and the red-team stack."
+  type        = bool
+  default     = false
+}
+
+variable "slo_include_agentcore_layers" {
+  description = "Show the AgentCore Runtime, Memory and Policy widgets on the SLO dashboard."
+  type        = bool
+  default     = true
+}
+
+variable "slo_alarm_on_no_traffic" {
+  description = "Alarm when the Gateway has no requests, or its metrics do not arrive with the Resource dimension. Off by default, because a quiet Gateway is not an outage."
+  type        = bool
+  default     = false
+}
+
+variable "slo_no_traffic_minutes" {
+  description = "Minutes without a request before the no-traffic alarm fires. A multiple of 5, from 5 to 1440."
+  type        = number
+  default     = 60
 }
