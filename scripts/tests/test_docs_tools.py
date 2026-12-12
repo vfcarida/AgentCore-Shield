@@ -170,8 +170,8 @@ def test_ci_workflow_has_every_required_step_and_is_locked_down():
     text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     ci = yaml.safe_load(text)
     assert ci["permissions"] == {"contents": "read"}
-    assert set(ci["jobs"]) == {"python", "validate", "terraform", "cdk", "frontend"}
-    for needle in ("pytest red-team/pbt", "validate_controls.py --all", "validate_power_schema.py", "terraform validate", "cdk synth", "pnpm build:static", "--frozen"):
+    assert set(ci["jobs"]) == {"python", "validate", "lambda-packages", "terraform", "cdk", "frontend"}
+    for needle in ("pytest red-team/pbt", "ruff check .", "build_lambdas.py --verify", "diff -r", "validate_controls.py --all", "validate_power_schema.py", "terraform validate", "cdk synth", "pnpm build:static", "--frozen"):
         assert needle in text, needle
     uses = re.findall(r"uses:\s*(\S+)", text)
     assert uses and all(re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", u) for u in uses), uses

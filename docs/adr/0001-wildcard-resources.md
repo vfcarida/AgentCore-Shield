@@ -1,6 +1,6 @@
 # ADR 0001: Wildcard actions and resources in IAM and resource policies
 
-Status: Proposed (needs an owner's approval)
+Status: Accepted (approved by the repository owner on 2026-12-12)
 Date: 2026-12-04
 Scope: `infra/terraform/` and the matching CDK stack, `infra/cdk/`
 

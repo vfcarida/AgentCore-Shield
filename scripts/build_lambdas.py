@@ -147,12 +147,67 @@ def build(arch: str, out: Path = DIST, only: list[str] | None = None) -> dict:
     return manifest
 
 
+def verify(out: Path) -> list[str]:
+    """Check a build directory against its own manifest. Returns the problems found (empty when it is sound).
+
+    Every function of LAMBDAS must be there, its zip must match the SHA-256 and the sizes in the manifest, stay under the
+    Lambda limit, and hold the module of its handler. pins.json must match its hash too.
+    """
+    problems: list[str] = []
+    try:
+        manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [f"manifest.json cannot be read: {type(exc).__name__}"]
+    functions = manifest.get("functions", {})
+    for name in sorted(set(LAMBDAS) - set(functions)):
+        problems.append(f"{name}: not in the manifest")
+    for name, entry in functions.items():
+        if name not in LAMBDAS:
+            problems.append(f"{name}: not a function of this repository")
+            continue
+        zipped = out / entry.get("file", "")
+        if not zipped.is_file():
+            problems.append(f"{name}: {entry.get('file')} is missing")
+            continue
+        if sha256(zipped) != entry.get("sha256"):
+            problems.append(f"{name}: the zip does not match the hash in the manifest")
+        if zipped.stat().st_size != entry.get("zipped_bytes"):
+            problems.append(f"{name}: the zip size does not match the manifest")
+        if entry.get("handler") != LAMBDAS[name]["handler"]:
+            problems.append(f"{name}: the handler in the manifest is not the one in LAMBDAS")
+        module = str(entry.get("handler", "")).rpartition(".")[0].replace(".", "/") + ".py"
+        try:
+            with zipfile.ZipFile(zipped) as archive:
+                names = set(archive.namelist())
+                unzipped = sum(i.file_size for i in archive.infolist())
+        except zipfile.BadZipFile:
+            problems.append(f"{name}: the file is not a zip")
+            continue
+        if module not in names:
+            problems.append(f"{name}: {module} is not in the zip")
+        if unzipped > MAX_UNZIPPED_BYTES:
+            problems.append(f"{name}: {unzipped} bytes unzipped is over the Lambda limit")
+        if unzipped != entry.get("unzipped_bytes"):
+            problems.append(f"{name}: the unzipped size does not match the manifest")
+    pins = out / "pins.json"
+    if not pins.is_file() or sha256(pins) != manifest.get("pins_sha256"):
+        problems.append("pins.json is missing or does not match the manifest")
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--arch", choices=sorted(PLATFORMS), default="arm64", help="must match the architecture of the ADOT layer")
     parser.add_argument("--out", type=Path, default=DIST)
     parser.add_argument("--only", action="append", help="build only this function (repeatable)")
+    parser.add_argument("--verify", type=Path, metavar="DIR", help="do not build: check the build in DIR against its manifest")
     args = parser.parse_args(argv)
+    if args.verify is not None:
+        problems = verify(args.verify)
+        for problem in problems:
+            print(f"verify: {problem}", file=sys.stderr)
+        print(f"{args.verify}: {len(problems)} problem(s)")
+        return 1 if problems else 0
     try:
         manifest = build(args.arch, args.out, args.only)
     except BuildError as exc:

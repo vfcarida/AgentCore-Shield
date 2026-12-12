@@ -128,3 +128,59 @@ def test_the_interceptors_no_longer_carry_their_own_copy_of_the_adot_configurati
     text = (REPO / path).read_text(encoding="utf-8")
     assert "AWS_LAMBDA_EXEC_WRAPPER" not in text and "OTEL_PROPAGATORS" not in text, f"{path} has its own ADOT settings"
     assert "lambda-function" in text, f"{path} does not use the shared function module"
+
+def _fake_build(tmp_path: Path, *, handler_module_present: bool = True) -> Path:
+    """A build directory that holds every function in LAMBDAS, with tiny zips."""
+    out = tmp_path / "dist"
+    out.mkdir()
+    functions = {}
+    for name, spec in build_lambdas.LAMBDAS.items():
+        module = str(spec["handler"]).rpartition(".")[0].replace(".", "/") + ".py"
+        zipped = out / f"{name}.zip"
+        with zipfile.ZipFile(zipped, "w") as archive:
+            archive.writestr(module if handler_module_present else "other.py", "def lambda_handler(event, context):\n    return {}\n")
+        with zipfile.ZipFile(zipped) as archive:
+            unzipped = sum(i.file_size for i in archive.infolist())
+        functions[name] = {"handler": spec["handler"], "file": zipped.name, "sha256": build_lambdas.sha256(zipped), "zipped_bytes": zipped.stat().st_size, "unzipped_bytes": unzipped}
+    pins = out / "pins.json"
+    pins.write_text("{}\n", encoding="utf-8")
+    manifest = {"architecture": "arm64", "python": "3.12", "functions": functions, "pins_sha256": build_lambdas.sha256(pins)}
+    (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return out
+
+
+def test_verify_accepts_a_sound_build(tmp_path):
+    out = _fake_build(tmp_path)
+    assert build_lambdas.verify(out) == []
+    assert build_lambdas.main(["--verify", str(out)]) == 0
+
+
+def test_verify_finds_a_zip_that_changed_after_the_manifest_was_written(tmp_path):
+    out = _fake_build(tmp_path)
+    with zipfile.ZipFile(out / "mcp-tools.zip", "a") as archive:
+        archive.writestr("extra.py", "x = 1\n")
+    problems = build_lambdas.verify(out)
+    assert any("mcp-tools" in p and "hash" in p for p in problems), problems
+
+
+def test_verify_finds_a_zip_without_its_handler_module(tmp_path):
+    problems = build_lambdas.verify(_fake_build(tmp_path, handler_module_present=False))
+    assert len(problems) == len(build_lambdas.LAMBDAS) and all("is not in the zip" in p for p in problems), problems
+
+
+def test_verify_finds_a_missing_function_a_missing_file_and_changed_pins(tmp_path):
+    out = _fake_build(tmp_path)
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    del manifest["functions"]["hitl-callback"]
+    (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (out / "registry-publisher.zip").unlink()
+    (out / "pins.json").write_text('{"changed": true}\n', encoding="utf-8")
+    problems = " | ".join(build_lambdas.verify(out))
+    assert "hitl-callback: not in the manifest" in problems and "registry-publisher.zip is missing" in problems and "pins.json" in problems
+
+
+def test_verify_reports_an_unreadable_manifest_without_raising(tmp_path):
+    assert build_lambdas.verify(tmp_path) == ["manifest.json cannot be read: FileNotFoundError"]
+    (tmp_path / "manifest.json").write_text("{not json", encoding="utf-8")
+    assert build_lambdas.verify(tmp_path)[0].startswith("manifest.json cannot be read")
+    assert build_lambdas.main(["--verify", str(tmp_path)]) == 1

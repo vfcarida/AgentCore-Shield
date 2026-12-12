@@ -6,7 +6,13 @@ All six Lambda functions (the two Gateway interceptors, the MCP tools, the two h
 
 ## Turn it on
 
-1. Find the current ADOT layer ARN for Python in the AWS documentation ("AWS Distro for OpenTelemetry Lambda", Python). The ARN is per Region, per architecture and per version, and the versions change, so the repository does not hard-code one.
+1. Find the current ADOT layer ARN for Python. The ARN is per Region, per architecture and per version, and the versions change, so the repository does not hard-code one. The layer is published by account `901920570463` and is named `aws-otel-python-<amd64|arm64>-ver-<major>-<minor>-<patch>`. The release notes of the ADOT Lambda layers 0.48.0 (checked on 2026-12-12) list `aws-otel-python-<amd64|arm64>-ver-1-32-0`, which carries OpenTelemetry Python 1.32.0 and ADOT Collector 0.48.0, in both architectures for the main commercial Regions ([release notes](https://aws-otel.github.io/docs/ReleaseBlogs/aws-distro-for-opentelemetry-lambda-layer-v0.48.0/)). The number after the last colon of the ARN is the layer version, and the notes do not give it. Read it with your credentials:
+
+   ```bash
+   aws lambda list-layer-versions --region us-east-1 --layer-name arn:aws:lambda:us-east-1:901920570463:layer:aws-otel-python-arm64-ver-1-32-0 --query 'LayerVersions[0].LayerVersionArn' --output text
+   ```
+
+   In the layer name, use `arm64` for the default build and `amd64` (not `x86_64`) when you build with `--arch x86_64`.
 2. Build the packages for the same architecture as the layer: `uv run python scripts/build_lambdas.py --arch arm64` (or `x86_64`).
 3. Set it:
 
