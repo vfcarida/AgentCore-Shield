@@ -130,6 +130,7 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 
 | Document | Contents |
 |---|---|
+| [docs/sdk/index.md](docs/sdk/index.md) | SDK reference generated from the docstrings (MkDocs) and examples that run offline. Build it with `uv run --only-group docs mkdocs build --strict` |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, request path, trust boundaries, what is real and what is modeled |
 | [docs/FINOPS_AND_BUDGET.md](docs/FINOPS_AND_BUDGET.md) | AWS and Kiro credit budgets, unit costs, spend guards |
 | [docs/CONFERENCE_VCR_RUNBOOK.md](docs/CONFERENCE_VCR_RUNBOOK.md) | Running the offline demo on stage with no network |
@@ -161,6 +162,7 @@ uv run python scripts/kiro-hooks/validate_controls.py --all
 uv run python scripts/validate_power_schema.py
 uv run python scripts/docs/generate_visuals.py     # regenerate docs/assets/
 uv run python scripts/docs/check_links.py          # relative Markdown links
+uv run --only-group docs mkdocs build --strict  # SDK docs (docs/sdk) into site/
 pnpm test && pnpm typecheck && pnpm build:static
 ```
 

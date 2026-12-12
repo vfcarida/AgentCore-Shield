@@ -80,6 +80,11 @@ DEFAULT_CATALOG = SecurityCatalog(
     },
     allowed_events=frozenset({"approve", "reject"}),
 )
+"""The catalog a surface is checked against unless you pass another one.
+
+Components: Column, Row, Card, Text, Badge, DiffView and Button, each with its allowed properties and child types.
+Events: approve and reject.
+"""
 
 
 def _fail(code: str, detail: str = "") -> A2UIValidationError:

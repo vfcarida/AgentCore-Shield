@@ -25,3 +25,6 @@ benchmarks/reports/*/scores.csv
 # Local Terraform backend and override files (the drift workflow writes one at run time)
 *_override.tf
 override.tf
+
+# MkDocs output (docs/sdk, mkdocs.yml)
+site/

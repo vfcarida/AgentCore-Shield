@@ -1,0 +1,39 @@
+# SDK documentation (strands-agentcore-shield). Build: `uv run --group docs mkdocs build --strict`.
+# The reference is generated from the docstrings by static analysis; nothing is imported or run.
+site_name: AgentCore Shield SDK
+site_description: Security helpers for Strands agents on Amazon Bedrock AgentCore.
+repo_url: https://github.com/vfcarida/AgentCore-Shield
+docs_dir: docs/sdk
+site_dir: site
+strict: true
+theme:
+  name: readthedocs
+nav:
+  - Home: index.md
+  - Examples: examples.md
+  - Reference:
+      - Agent cards and A2A: reference/a2a.md
+      - Identity: reference/identity.md
+      - Memory and drift: reference/memory.md
+      - Sessions and runtime: reference/sessions.md
+      - Gateway: reference/gateway.md
+      - Input safety: reference/safety.md
+      - UI: reference/ui.md
+      - Errors: reference/errors.md
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [packages/strands-agentcore-shield/src]
+          options:
+            docstring_style: google
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: false
+            heading_level: 3
+            members_order: source
+            filters: ["!^_"]
+            separate_signature: true
+            show_signature_annotations: true
+            merge_init_into_class: true
