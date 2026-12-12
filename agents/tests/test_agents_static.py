@@ -55,7 +55,7 @@ def test_dockerfile_entrypoint_and_otel_environment(agent):
     lines = dockerfile(agent)
     entrypoint = next(line for line in lines if line.startswith("ENTRYPOINT"))
     assert entrypoint == f'ENTRYPOINT ["opentelemetry-instrument", "python", "-m", "{package}.main"]'
-    env = " ".join(line for line in lines if line.startswith("ENV ") or line.startswith("    ")).split()
+    env = " ".join(line for line in lines if line.startswith(("ENV ", "    "))).split()
     pairs = dict(item.split("=", 1) for item in env if re.fullmatch(r"[A-Z_]+=\S+", item))
     for key, value in OTEL_ENV.items():
         assert pairs.get(key) == value, key
@@ -70,7 +70,7 @@ def test_dockerfile_installs_the_pinned_distro_from_the_lock_file(agent):
 
 
 def test_environment_stays_far_below_the_4kb_runtime_limit(agent):
-    env_text = " ".join(line for line in dockerfile(agent) if line.startswith("ENV ") or line.startswith("    "))
+    env_text = " ".join(line for line in dockerfile(agent) if line.startswith(("ENV ", "    ")))
     assert len(env_text.encode()) < 1024
     assert not re.search(r"(SECRET|TOKEN|PASSWORD|KEY)=", env_text)
 

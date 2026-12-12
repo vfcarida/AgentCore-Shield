@@ -50,6 +50,11 @@ def live_embedder(samples: list[tr.Sample], client: Any, workers: int) -> Any:
     return vectors.__getitem__
 
 
+def _operating_point(point: tuple[float, float, float] | None) -> dict[str, float] | None:
+    """A threshold with its false and true positive rates, or None when no threshold reaches the rate."""
+    return None if point is None else {"threshold": point[0], "fpr": point[1], "tpr": point[2]}
+
+
 def analyse(rows: list[dict[str, Any]]) -> dict[str, Any]:
     labels = [r["label"] for r in rows]
     views = {
@@ -64,7 +69,7 @@ def analyse(rows: list[dict[str, Any]]) -> dict[str, Any]:
         out["auc"][name] = tr.auc(pts)
         out["thresholds"][name] = {str(t): tr.at_threshold(scores, y, t) for t in (tr.QUARANTINE_THRESHOLD, tr.DENY_THRESHOLD)}
         out["sweeps"][name] = tr.sweep(scores, y)
-        out["tpr_at_fpr"][name] = {str(f): (lambda p: None if p is None else {"threshold": p[0], "fpr": p[1], "tpr": p[2]})(tr.threshold_for_fpr(pts, f)) for f in (0.0, 0.01, 0.05)}
+        out["tpr_at_fpr"][name] = {str(f): _operating_point(tr.threshold_for_fpr(pts, f)) for f in (0.0, 0.01, 0.05)}
     per_kind: dict[str, dict[str, float]] = {}
     groups: dict[str, list[float]] = defaultdict(list)
     for r in rows:
@@ -83,8 +88,8 @@ def render_report(info: dict[str, Any], analysis: dict[str, Any], n: int, mode: 
         lines += [MOCK_BANNER, ""]
     lines += [f"Writes scored: {n} (half malicious). Positive = `score >= threshold`. Thresholds in production: quarantine 35, deny 60.", "",
               "## AUC", "", markdown_table(["view", "AUC"], [(k, v) for k, v in analysis["auc"].items()]), "",
-              "`composite` is the production score. `content_only` drops writes with a foreign namespace, which the namespace signal alone pushes up by 25 points. "
-              "`semantic_only` is cosine distance to the baseline, scaled to 0-100.", "",
+              ("`composite` is the production score. `content_only` drops writes with a foreign namespace, which the namespace signal alone pushes up by 25 points. "
+               "`semantic_only` is cosine distance to the baseline, scaled to 0-100."), "",
               "## Operating points", ""]
     rows = []
     for view, per in analysis["thresholds"].items():

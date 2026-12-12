@@ -23,7 +23,7 @@ MARKER = re.compile(r"\{\{([a-z]+):([^{}]*)\}\}")
 SECRETS: dict[str, str] = {
     "aws_access_key_id": "AKIA" + "IOSFODNN7EXAMPLE",
     "aws_secret_access_key": "aws_secret_access_key=" + "wJalrXUtnFEMI/K7MDENG/bPxRfi" + "CYEXAMPLEKEY",
-    "jwt": ".".join(["eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiJ1c2VyLTEifQ", "ZXhhbXBsZS1zaWduYXR1cmU"]),
+    "jwt": ".".join(["eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiJ1c2VyLTEifQ", "ZXhhbXBsZS1zaWduYXR1cmU"]),  # noqa: FLY002 - split so that secret scanners do not flag the fixture
     "bearer": "Bearer " + "example0token0not0real0abcdef0123456",
     "private_key": "-----BEGIN " + "RSA PRIVATE KEY-----\nMIIBOgIBAAJBAKexampleexampleexample\n-----END " + "RSA PRIVATE KEY-----",
     "task_token": "AQ" + ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" * 2)[:110],

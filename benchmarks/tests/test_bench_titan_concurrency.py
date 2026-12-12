@@ -125,7 +125,7 @@ def test_cold_start_samples_use_a_fresh_session_each_and_alternate():
 
 def test_live_runtime_classifies_a_409():
     class Conflict(Exception):
-        response = {"ResponseMetadata": {"HTTPStatusCode": 409}}
+        response = {"ResponseMetadata": {"HTTPStatusCode": 409}}  # noqa: RUF012 - a read-only test double
 
     class Client:
         def invoke_agent_runtime(self, **kwargs):

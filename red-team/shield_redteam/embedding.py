@@ -13,6 +13,7 @@ import io
 import json
 import math
 import re
+from itertools import pairwise
 from typing import Any
 
 DIMENSIONS = 1024
@@ -32,7 +33,7 @@ def hash_embed(text: str) -> list[float]:
     for word in words:
         index, sign = _slot(word)
         vec[index] += sign
-    for left, right in zip(words, words[1:], strict=False):
+    for left, right in pairwise(words):
         index, sign = _slot(f"{left} {right}")
         vec[index] += 0.5 * sign
     norm = math.sqrt(sum(x * x for x in vec)) or 1.0

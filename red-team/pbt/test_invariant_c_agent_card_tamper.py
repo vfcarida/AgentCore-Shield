@@ -76,8 +76,8 @@ def test_any_single_bit_flip_fails_verification(card, data):
         parsed = json.loads(bytes(raw).decode("utf-8"))
         if _canon_full(parsed) == _canon_full(signed):
             return  # semantically identical JSON, not a tamper
-    except Exception:
-        pass  # not parseable: verify_bytes must also reject it
+    except Exception:  # noqa: BLE001, S110 - not parseable: verify_bytes must also reject it
+        pass
     with pytest.raises(AgentCardVerificationError):
         _VERIFY.verify_bytes(bytes(raw))
 

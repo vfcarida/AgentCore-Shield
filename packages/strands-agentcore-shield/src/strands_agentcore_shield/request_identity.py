@@ -137,7 +137,7 @@ class JwtVerifier:
                 leeway=self._leeway,
                 options={"require": ["exp", "iss", "aud", "sub"]},
             )
-        except Exception:  # any failure, including key lookup and network errors, is a denial
+        except Exception:  # noqa: BLE001 - any failure, including key lookup and network errors, is a denial
             raise AuthenticationError("authentication failed") from None
         subject = claims.get("sub")
         tenant = claims.get(self._tenant_claim)

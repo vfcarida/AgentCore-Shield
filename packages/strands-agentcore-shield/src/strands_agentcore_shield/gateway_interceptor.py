@@ -229,7 +229,7 @@ def run_request_chain(event: Any, guards: Sequence[RequestGuard]) -> dict[str, A
                 return _block_output(result, request_id)
             body = result.body
         return request_passthrough(body)
-    except Exception as exc:  # fail closed: any error is a block
+    except Exception as exc:  # noqa: BLE001 - fail closed: any error is a block
         LOG.error("request guard failed", extra={"event": "guard_error", "error_type": type(exc).__name__})
         block = Block(503, CODE_UNAVAILABLE, "Request blocked: security check unavailable.", {"requestId": uuid.uuid4().hex})
         return _block_output(block, request_id)
@@ -249,7 +249,7 @@ def run_response_transform(
         if parsed.response is None:
             raise InterceptorContractError("response interceptor received a request event")
         return transform(parsed, parsed.response)
-    except Exception as exc:  # fail closed: never return the original response
+    except Exception as exc:  # noqa: BLE001 - fail closed: never return the original response
         LOG.error("response guard failed", extra={"event": "guard_error", "error_type": type(exc).__name__})
         body = jsonrpc_error(None, CODE_UNAVAILABLE, "Response withheld: security check unavailable.")
         return response_output(body, 502)
@@ -287,7 +287,7 @@ def identity_from_headers(headers: Mapping[str, str], tenant_claim: str = "tenan
         if not isinstance(claims, dict) or not isinstance(subject, str) or not subject or not isinstance(tenant, str):
             raise ValueError("claims")
         validate_value("tenant", tenant)
-    except Exception:  # any parse problem is an authentication failure, without detail
+    except Exception:  # noqa: BLE001 - any parse problem is an authentication failure, without detail
         raise AuthenticationError("authentication failed") from None
     raw_scope = claims.get("scope")
     scopes = frozenset(raw_scope.split()) if isinstance(raw_scope, str) else frozenset()

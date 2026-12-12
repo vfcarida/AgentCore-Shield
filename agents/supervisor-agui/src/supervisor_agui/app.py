@@ -169,7 +169,7 @@ def create_app(deps: SupervisorDeps) -> FastAPI:
                     try:
                         async for event in agent.run(run_input, invocation_state=invocation_state):
                             yield _encode(encoder, event)
-                    except Exception as exc:  # fail closed with a generic message
+                    except Exception as exc:  # noqa: BLE001 - fail closed with a generic message
                         LOG.error("run failed", extra={"request_id": ctx.request_id, "error_type": type(exc).__name__})
                         yield encoder.encode(RunErrorEvent(message="The request could not be completed.", code="agent_error"))
             finally:

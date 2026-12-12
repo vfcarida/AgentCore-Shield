@@ -27,6 +27,6 @@ class SnsAlertSink:
                 MessageAttributes={"severity": {"DataType": "String", "StringValue": str(alert.get("severity", "HIGH"))}},
             )
             return True
-        except Exception as exc:  # the block still applies; the failure is logged
+        except Exception as exc:  # noqa: BLE001 - the block still applies; the failure is logged
             LOG.error("alert publish failed", extra={"event": "alert_failed", "error_type": type(exc).__name__})
             return False

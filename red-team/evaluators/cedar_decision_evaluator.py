@@ -115,5 +115,5 @@ def lambda_handler(event: Mapping[str, Any], context: Any) -> dict[str, Any]:
     """Lambda entry point. Never raises."""
     try:
         return evaluate(event)
-    except Exception as exc:  # the service records the error instead of a score
+    except Exception as exc:  # noqa: BLE001 - the service records the error instead of a score
         return {"errorCode": "EVALUATOR_ERROR", "errorMessage": type(exc).__name__}

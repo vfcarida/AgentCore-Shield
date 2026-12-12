@@ -32,8 +32,8 @@ def render(info: dict, summary: list[dict], risks: list[dict], mode: str, meta: 
     lines = ["# OWASP matrix", ""]
     if mode == "mock":
         lines += [MOCK_BANNER, "",
-                  "**The five models are not compared here.** The mock agent is the same deterministic policy-following stand-in for every model, so identical rows across models are expected. "
-                  "The numbers measure Shield's controls against the scripted cases.", ""]
+                  ("**The five models are not compared here.** The mock agent is the same deterministic policy-following stand-in for every model, so identical rows across models are expected. "
+                   "The numbers measure Shield's controls against the scripted cases."), ""]
     else:
         lines += ["Live model choices, modeled Shield verdicts (`live-model+modeled-shield`). One Converse call per case and model feeds both the Red and the Blue row.", ""]
     if not meta["complete"]:

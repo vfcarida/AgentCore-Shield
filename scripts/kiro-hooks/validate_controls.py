@@ -171,7 +171,7 @@ def main() -> int:
             for err in check_file(path, catalog):
                 print(f"{path.relative_to(ROOT).as_posix()}: {err}", file=sys.stderr)
                 failures += 1
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - report any problem and exit non-zero
         print(f"validate_controls: {exc}", file=sys.stderr)
         return 1
     return 1 if failures else 0

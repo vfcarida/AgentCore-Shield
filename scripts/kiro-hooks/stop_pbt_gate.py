@@ -25,9 +25,10 @@ def main() -> int:
             cwd=ROOT,
             capture_output=True,
             timeout=600,
+            check=False,  # the exit code is read below
         )
         failed = result.returncode not in (0, 5)  # 5 = no tests collected
-    except Exception:
+    except Exception:  # noqa: BLE001 - any failure to run the gate counts as a failure
         failed = True
     if failed:
         sys.stdout.reconfigure(encoding="utf-8")

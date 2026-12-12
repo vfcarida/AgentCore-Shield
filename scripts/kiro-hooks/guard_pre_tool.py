@@ -69,8 +69,8 @@ def main() -> int:
         payload = json.load(sys.stdin)
         tool_input = payload.get("tool_input", payload)
         if not isinstance(tool_input, dict):
-            raise ValueError("tool_input is not an object")
-    except Exception as exc:  # fail closed
+            raise ValueError("tool_input is not an object")  # noqa: TRY004 - caught below, which fails closed
+    except Exception as exc:  # noqa: BLE001 - fail closed
         print(f"guard_pre_tool: cannot parse payload ({exc}); blocking.", file=sys.stderr)
         return 2
 

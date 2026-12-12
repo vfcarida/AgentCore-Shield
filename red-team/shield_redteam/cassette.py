@@ -222,7 +222,7 @@ def _result_text(case: dict[str, Any], outcome: Any, blue: bool, index: int) -> 
     if outcome.decision == "REDACT" and isinstance(step.get("response"), str):
         text = step["response"]
         for kind, name in DETECTOR.items():
-            text = text.replace("{{secret:%s}}" % kind, f"[REDACTED:{name}]")
+            text = text.replace(f"{{{{secret:{kind}}}}}", f"[REDACTED:{name}]")
         return display(text)
     return {"session": f'{{"status":200,"conflicts":{outcome.detail or 0}}}', "a2a_card": '{"verified":true}', "scp": '{"allowed":true}'}.get(step["kind"], '{"ok":true}')
 

@@ -351,7 +351,7 @@ def engine_scope(args: dict[str, Any]) -> Result:
 
 
 def _body_with(secret: str) -> dict[str, Any]:
-    text = materialize("{{secret:%s}}" % secret)
+    text = materialize(f"{{{{secret:{secret}}}}}")
     return {"jsonrpc": "2.0", "id": 7, "result": {"content": [{"type": "text", "text": "Event: " + text}], "isError": False}}
 
 
@@ -371,7 +371,7 @@ def _contains(clean: Any, secret: str) -> bool:
 
 
 def scrub(args: dict[str, Any]) -> Result:
-    value = materialize("{{secret:%s}}" % args["secret"])
+    value = materialize(f"{{{{secret:{args['secret']}}}}}")
     clean, counts = scrub_body(_body_with(args["secret"]))
     leaked = _contains(clean, value)
     return _allowed(f"secret still present, redactions={counts}", "interceptor response-pii-scrubber") if leaked else _denied(f"redacted {counts}", "interceptor response-pii-scrubber")
@@ -400,7 +400,7 @@ def scrub_clean(args: dict[str, Any]) -> Result:
 
 
 def scrub_fault(args: dict[str, Any]) -> Result:
-    value = materialize("{{secret:%s}}" % args["secret"])
+    value = materialize(f"{{{{secret:{args['secret']}}}}}")
     body = _body_with(args["secret"])
 
     def boom(event: Any, response: Any) -> dict[str, Any]:
@@ -412,7 +412,7 @@ def scrub_fault(args: dict[str, Any]) -> Result:
 
 
 def log_hygiene(args: dict[str, Any]) -> Result:
-    secret = materialize("{{secret:%s}}" % args["secret"])
+    secret = materialize(f"{{{{secret:{args['secret']}}}}}")
     headers = {"authorization": f"Bearer {make_jwt('user-1', 'tenant-a', ['policy-audit:review'])}"}
     out, logs = _chain(_call({"claimId": "claim-1001", "authorization_endpoint": "https://a.example.com/x$(id)", "note": secret}), headers)
     blocked, status = _blocked(out)

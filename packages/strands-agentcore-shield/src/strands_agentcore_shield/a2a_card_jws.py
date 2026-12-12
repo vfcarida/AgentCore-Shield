@@ -78,7 +78,7 @@ class LocalES256Signer:
     def __init__(self, private_key: ec.EllipticCurvePrivateKey, kid: str) -> None:
         """Create a signer. The key must be on curve P-256."""
         if not isinstance(private_key.curve, ec.SECP256R1):
-            raise ValueError("ES256 requires curve P-256")
+            raise ValueError("ES256 requires curve P-256")  # noqa: TRY004 - a wrong value, and callers catch ValueError
         self._key = private_key
         self.kid = kid
 

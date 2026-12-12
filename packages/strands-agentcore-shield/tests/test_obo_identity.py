@@ -21,13 +21,13 @@ def jwt(**claims) -> str:
 
 
 def config(**over) -> OBOConfig:
-    base = dict(
-        issuer=ISS,
-        audience=AUD,
-        workload_name="wl",
-        credential_provider_name="prov",
-        allowed_scopes=frozenset({"finance:read", "finance:refund"}),
-    )
+    base = {
+        "issuer": ISS,
+        "audience": AUD,
+        "workload_name": "wl",
+        "credential_provider_name": "prov",
+        "allowed_scopes": frozenset({"finance:read", "finance:refund"}),
+    }
     return OBOConfig(**{**base, **over})
 
 

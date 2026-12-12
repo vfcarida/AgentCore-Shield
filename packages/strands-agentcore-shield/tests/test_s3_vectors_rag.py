@@ -24,7 +24,7 @@ VEC = [0.0] * (DIMENSION - 1) + [1.0]
 
 
 def chunk(**over):
-    base = dict(key="doc#000", text="Refunds of 250 USD need approval.", tenant_id="tenant-a", classification="internal", doc_type="compliance-runbook", title="Refund policy")
+    base = {"key": "doc#000", "text": "Refunds of 250 USD need approval.", "tenant_id": "tenant-a", "classification": "internal", "doc_type": "compliance-runbook", "title": "Refund policy"}
     base.update(over)
     return Chunk(**base)
 

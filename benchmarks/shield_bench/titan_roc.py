@@ -10,6 +10,7 @@ import math
 import random
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 from shield_redteam.embedding import FakeBedrockRuntime, hash_embed
@@ -148,7 +149,7 @@ def roc_points(scores: Sequence[float], labels: Sequence[int]) -> list[tuple[flo
 def auc(points: Sequence[tuple[float, float, float]]) -> float:
     """Trapezoid area under (fpr, tpr)."""
     area = 0.0
-    for (_, x0, y0), (_, x1, y1) in zip(points, points[1:], strict=False):
+    for (_, x0, y0), (_, x1, y1) in pairwise(points):
         area += (x1 - x0) * (y0 + y1) / 2.0
     return area
 

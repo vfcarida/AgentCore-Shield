@@ -279,7 +279,7 @@ def _event_dict(event: Any) -> Mapping[str, Any] | None:
     if callable(dump):
         try:
             data = dump(by_alias=True, mode="json")
-        except Exception:  # pass-through events must never break the stream
+        except Exception:  # noqa: BLE001 - pass-through events must never break the stream
             return None
         return data if isinstance(data, Mapping) else None
     return None

@@ -132,7 +132,7 @@ class ShutdownCoordinator:
                 result = callback()
                 if inspect.isawaitable(result):
                     await result
-            except Exception:  # cleanup must not block the exit
+            except Exception:  # noqa: BLE001, S112 - cleanup must not block the exit
                 continue
 
     def install_signal_handlers(self, signals: tuple[signal.Signals, ...] = (signal.SIGTERM,)) -> None:
@@ -255,7 +255,7 @@ class ModeProvider:
     def _resolve(self) -> ShieldMode:
         try:
             raw = self._fetch()
-        except Exception:  # unreadable state means Blue
+        except Exception:  # noqa: BLE001 - unreadable state means Blue
             return ShieldMode.BLUE
         if self._red_enabled and raw == ShieldMode.RED.value:
             return ShieldMode.RED

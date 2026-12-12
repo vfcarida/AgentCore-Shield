@@ -123,9 +123,8 @@ def test_redirect_hop_is_blocked_by_request_hook_when_redirects_are_enabled():
 
 
 def test_redirect_response_is_an_error_when_redirects_are_disabled():
-    with httpx.Client(transport=httpx.MockTransport(_redirecting_handler), auth=make_auth()) as client:
-        with pytest.raises(EndpointNotAllowedError):
-            client.post(build_runtime_url(ARN, REGION), content=b"{}")
+    with httpx.Client(transport=httpx.MockTransport(_redirecting_handler), auth=make_auth()) as client, pytest.raises(EndpointNotAllowedError):
+        client.post(build_runtime_url(ARN, REGION), content=b"{}")
 
 
 def test_create_async_client_blocks_redirects_and_rejects_overrides():
