@@ -249,7 +249,7 @@ variable "create_hitl" {
 }
 
 variable "hitl_approval_topic_arn" {
-  description = "SNS topic that notifies approvers. Null uses the alerts topic."
+  description = "SNS topic that notifies approvers, if you already have one. Null creates a topic of its own for the approvals (the message carries the amount and the reason, so it is kept apart from the operational alerts)."
   type        = string
   default     = null
 }
@@ -309,4 +309,10 @@ variable "slo_latency_ms" {
   description = "Latency SLO: p99 of the Gateway request duration, in milliseconds."
   type        = number
   default     = 1000
+}
+
+variable "approver_emails" {
+  description = "E-mail addresses that are told about approval requests (the topic that create_hitl creates). Each one has to confirm the first message. Whoever may decide is set by the Cognito group, not by this list."
+  type        = list(string)
+  default     = []
 }

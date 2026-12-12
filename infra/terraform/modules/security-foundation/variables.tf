@@ -51,6 +51,16 @@ variable "oauth_scopes" {
   }
 }
 
+variable "approver_group_name" {
+  description = "Cognito group for the people who may decide human approvals. Put users in it on purpose; the approval API refuses everyone else."
+  type        = string
+  default     = "approvers"
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_.-]{1,128}$", var.approver_group_name))
+    error_message = "approver_group_name must be a Cognito group name without white space."
+  }
+}
+
 variable "callback_urls" {
   description = "Hosted UI callback URLs (the Playground /api/auth/callback). https only."
   type        = list(string)

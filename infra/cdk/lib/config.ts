@@ -47,8 +47,10 @@ export interface ShieldConfig {
   readonly sloAvailabilityTargetPct: number;
   readonly sloLatencyMs: number;
   readonly createHitl: boolean;
-  /** SNS topic that notifies approvers. Empty uses the alerts topic. */
+  /** SNS topic that notifies approvers, if you already have one. Empty creates a topic of its own for the approvals. */
   readonly hitlApprovalTopicArn: string;
+  /** E-mail addresses told about approval requests (the topic that createHitl creates). Whoever may decide is set by the Cognito group. */
+  readonly approverEmails: readonly string[];
   /** Create the MCP tools Lambda and a Gateway target for each tool schema it serves. Needs createHitl. */
   readonly createMcpTools: boolean;
   /** Serve the red-team adversarial tool outputs. Only for a red-team stack. */
@@ -105,6 +107,7 @@ const DEFAULTS: ShieldConfig = {
   sloLatencyMs: 1000,
   createHitl: false,
   hitlApprovalTopicArn: "",
+  approverEmails: [],
   createMcpTools: false,
   enableAdversarialFixtures: false,
   createRegistryPublisher: false,

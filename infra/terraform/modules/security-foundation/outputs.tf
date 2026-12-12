@@ -47,3 +47,8 @@ output "alerts_topic_arn" {
   description = "SNS topic for operational alerts (interceptor ALERT_TOPIC_ARN, drift detection, CloudWatch alarms)."
   value       = aws_sns_topic.alerts.arn
 }
+
+output "approver_group_name" {
+  description = "Cognito group of the people who may decide human approvals."
+  value       = aws_cognito_user_group.approvers.name
+}

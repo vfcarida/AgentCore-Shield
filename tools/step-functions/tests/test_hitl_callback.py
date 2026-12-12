@@ -96,6 +96,12 @@ def test_another_tenants_approval_looks_missing():
         ({"tenant": None}, 401),
         ({"scope": None}, 403),
         ({"scope": "hitl:read"}, 403),
+        ({"groups": None}, 403),
+        ({"groups": "[viewers]"}, 403),
+        ({"groups": "[approvers-extra]"}, 403),
+        ({"groups": "[xapprovers]"}, 403),
+        ({"groups": ""}, 403),
+        ({"groups": 7}, 403),
     ],
 )
 def test_authentication_and_scope_fail_closed(event_kwargs, status):
@@ -276,3 +282,59 @@ def test_the_approver_scope_is_accepted_with_a_resource_server_prefix_and_nothin
     from shield_hitl.hitl_callback import has_approver_scope
 
     assert has_approver_scope(frozenset(scope.split())) is allowed
+
+
+@mock_aws
+@pytest.mark.parametrize("groups", ["[approvers]", "[admins approvers]", "approvers", "[approvers,admins]", ["admins", "approvers"]])
+def test_the_approver_group_is_read_from_the_claim_in_the_forms_api_gateway_sends(groups):
+    sfn = FakeSfn()
+    handler, *_ = setup(sfn)
+    assert handler.handle(api_event(DECISION, APPROVAL_ID, {"decision": "APPROVE"}, groups=groups))["statusCode"] == 200
+    assert len(sfn.calls) == 1
+
+
+@mock_aws
+def test_the_scope_alone_is_not_enough_to_list_or_decide_or_keep_alive():
+    sfn = FakeSfn()
+    handler, *_ = setup(sfn)
+    for route, approval_id, body in ((PENDING, None, None), (HEARTBEAT, APPROVAL_ID, {}), (DECISION, APPROVAL_ID, {"decision": "APPROVE"})):
+        assert handler.handle(api_event(route, approval_id, body, groups=None))["statusCode"] == 403
+    assert sfn.calls == []
+
+
+@mock_aws
+def test_another_group_name_can_be_configured_and_the_default_is_then_refused():
+    _, store, _ = make_store()
+    register(store)
+    handler = CallbackHandler(store, FakeSfn(), approver_group="payment-approvers")
+    assert handler.handle(api_event(DECISION, APPROVAL_ID, {"decision": "APPROVE"}, groups="[approvers]"))["statusCode"] == 403
+    assert handler.handle(api_event(DECISION, APPROVAL_ID, {"decision": "APPROVE"}, groups="[payment-approvers]"))["statusCode"] == 200
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("[a b]", {"a", "b"}), ("a,b", {"a", "b"}), (" [a , b] ", {"a", "b"}), ("", set()), ("[]", set()),
+        (["a", 3, "", "b"], {"a", "b"}), (None, set()), (5, set()), ({"a": 1}, set()),
+    ],
+)
+def test_parse_groups(raw, expected):
+    assert callback.parse_groups(raw) == frozenset(expected)
+
+
+def test_a_blank_required_group_never_matches():
+    assert callback.has_approver_group(frozenset({"approvers"}), "approvers")
+    assert not callback.has_approver_group(frozenset({"approvers"}), "")
+    assert not callback.has_approver_group(frozenset({""}), "")
+
+
+def test_the_handler_is_not_built_with_a_blank_approver_group():
+    with pytest.raises(RuntimeError, match="APPROVER_GROUP"):
+        callback.build_handler({"APPROVALS_TABLE": "approvals", "APPROVER_GROUP": "  "}, dynamodb=object(), sfn=object())
+    handler = callback.build_handler({"APPROVALS_TABLE": "approvals"}, dynamodb=_FakeDb(), sfn=object())
+    assert handler._approver_group == "approvers"
+
+
+class _FakeDb:
+    def Table(self, name):
+        return object()

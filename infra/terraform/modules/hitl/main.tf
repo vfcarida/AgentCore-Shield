@@ -16,6 +16,9 @@ locals {
   build     = jsondecode(file("${var.package_dir}/manifest.json"))
 
   machine_name = "${var.name_prefix}-high-value-disbursement-hitl"
+
+  create_topic = var.approval_topic_arn == null
+  topic_arn    = local.create_topic ? aws_sns_topic.approvals[0].arn : var.approval_topic_arn
   # Cognito carries a custom scope as <resource server>/<scope>.
   api_scope = "${var.resource_server_identifier}/${var.approver_scope}"
 }
@@ -83,6 +86,48 @@ resource "aws_dynamodb_table" "approvals" {
   tags                        = var.tags
 }
 
+# ---- the topic that tells approvers about a request ---------------------------------------------------------
+# Its own topic: the message carries the amount and the reason, and the operational alerts go to other people.
+resource "aws_sns_topic" "approvals" {
+  count             = local.create_topic ? 1 : 0
+  name              = "${var.name_prefix}-approvals"
+  kms_master_key_id = var.kms_key_arn
+  tags              = var.tags
+}
+
+data "aws_iam_policy_document" "approvals_topic" {
+  count = local.create_topic ? 1 : 0
+  statement {
+    sid       = "DenyInsecureTransport"
+    effect    = "Deny"
+    actions   = ["sns:Publish", "sns:Subscribe"]
+    resources = [aws_sns_topic.approvals[0].arn]
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
+}
+
+resource "aws_sns_topic_policy" "approvals" {
+  count  = local.create_topic ? 1 : 0
+  arn    = aws_sns_topic.approvals[0].arn
+  policy = data.aws_iam_policy_document.approvals_topic[0].json
+}
+
+# Each address has to confirm the first message.
+resource "aws_sns_topic_subscription" "approvers" {
+  for_each  = local.create_topic ? toset(var.approver_emails) : toset([])
+  topic_arn = aws_sns_topic.approvals[0].arn
+  protocol  = "email"
+  endpoint  = each.value
+}
+
 # ---- the register Lambda: the task the state machine waits on --------------------------------
 data "aws_iam_policy_document" "register" {
   statement {
@@ -93,7 +138,7 @@ data "aws_iam_policy_document" "register" {
   statement {
     sid       = "NotifyApprovers"
     actions   = ["sns:Publish"]
-    resources = [var.approval_topic_arn]
+    resources = [local.topic_arn]
   }
   statement {
     sid       = "UseDataKey"
@@ -124,7 +169,7 @@ module "register" {
   adot_sampling_ratio = var.adot_sampling_ratio
   environment = {
     APPROVALS_TABLE    = aws_dynamodb_table.approvals.name
-    APPROVAL_TOPIC_ARN = var.approval_topic_arn
+    APPROVAL_TOPIC_ARN = local.topic_arn
   }
   role_policies = { register = data.aws_iam_policy_document.register.json }
 }
@@ -264,7 +309,7 @@ module "callback" {
   source = "../lambda-function"
 
   name                = "${var.name_prefix}-hitl-callback"
-  description         = "API of the approval card: lists pending approvals and records a decision. Enforces tenant, scope and not-the-requester."
+  description         = "API of the approval card: lists pending approvals and records a decision. Enforces tenant, scope, approver group and not-the-requester."
   tags                = var.tags
   package_file        = "${var.package_dir}/${local.build.functions["hitl-callback"].file}"
   handler             = local.build.functions["hitl-callback"].handler
@@ -278,6 +323,7 @@ module "callback" {
   environment = {
     APPROVALS_TABLE = aws_dynamodb_table.approvals.name
     TENANT_CLAIM    = var.tenant_claim
+    APPROVER_GROUP  = var.approver_group
   }
   role_policies = { callback = data.aws_iam_policy_document.callback.json }
 }

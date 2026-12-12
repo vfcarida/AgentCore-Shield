@@ -43,6 +43,7 @@ mock_provider "aws" {
   }
   mock_resource "aws_cognito_user_pool" {
     defaults = {
+      id       = "us-east-1_Example"
       arn      = "arn:aws:cognito-idp:us-east-1:111122223333:userpool/us-east-1_Example"
       endpoint = "cognito-idp.us-east-1.amazonaws.com/us-east-1_Example"
     }

@@ -52,8 +52,29 @@ variable "adot_sampling_ratio" {
 }
 
 variable "approval_topic_arn" {
-  description = "SNS topic that notifies approvers."
+  description = "SNS topic that notifies approvers, when you have one. Null creates a topic of its own, encrypted with kms_key_arn, so approval details (amount, reason) do not go to the operational alerts."
   type        = string
+  default     = null
+}
+
+variable "approver_emails" {
+  description = "E-mail addresses subscribed to the topic that this module creates. Each one has to confirm the first message. Ignored when approval_topic_arn is given."
+  type        = list(string)
+  default     = []
+  validation {
+    condition     = alltrue([for e in var.approver_emails : can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", e))])
+    error_message = "approver_emails must be e-mail addresses."
+  }
+}
+
+variable "approver_group" {
+  description = "Cognito group whose members may decide approvals. The callback checks it besides the scope, because a Cognito scope belongs to the app client, not to a user."
+  type        = string
+  default     = "approvers"
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_.-]{1,128}$", var.approver_group))
+    error_message = "approver_group must be a Cognito group name without white space."
+  }
 }
 
 variable "approval_topic_kms_key_arn" {

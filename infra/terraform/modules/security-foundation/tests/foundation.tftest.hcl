@@ -14,7 +14,7 @@ mock_provider "aws" {
     defaults = { json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}" }
   }
   mock_resource "aws_cognito_user_pool" {
-    defaults = { endpoint = "cognito-idp.us-east-1.amazonaws.com/us-east-1_Example" }
+    defaults = { id = "us-east-1_Example", endpoint = "cognito-idp.us-east-1.amazonaws.com/us-east-1_Example" }
   }
   mock_resource "aws_sns_topic" {
     defaults = { arn = "arn:aws:sns:us-east-1:111122223333:shield-alerts" }
@@ -102,6 +102,20 @@ run "the_resource_server_defines_every_role_scope_the_policies_check" {
     condition     = !contains(keys(var.oauth_scopes), "public-issue:read") && !contains(keys(var.oauth_scopes), "private-repo:write") && !contains(keys(var.oauth_scopes), "customer-db:read")
     error_message = "The three demo scopes (finding F2) are not issued until someone grants them on purpose."
   }
+}
+run "the_approver_group_exists_for_the_approval_api" {
+  command = apply
+  assert {
+    condition     = aws_cognito_user_group.approvers.name == "approvers" && output.approver_group_name == "approvers"
+    error_message = "The approval API checks this group besides the scope hitl:approve."
+  }
+}
+run "rejects_a_group_name_with_white_space" {
+  command = plan
+  variables {
+    approver_group_name = "two words"
+  }
+  expect_failures = [var.approver_group_name]
 }
 run "user_pool_password_policy_and_mfa" {
   command = apply

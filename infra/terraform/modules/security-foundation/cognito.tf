@@ -36,6 +36,14 @@ resource "aws_cognito_user_pool" "this" {
   tags = var.tags
 }
 
+# The approval API checks this group besides the scope hitl:approve. A scope belongs to the app client, so every user
+# of the client could ask for it; the group is what separates an approver from other users.
+resource "aws_cognito_user_group" "approvers" {
+  name         = var.approver_group_name
+  user_pool_id = aws_cognito_user_pool.this.id
+  description  = "May decide human approvals of payments of 250 USD or more. Never the person who asked."
+}
+
 resource "aws_cognito_user_pool_domain" "this" {
   domain       = var.cognito_domain_prefix
   user_pool_id = aws_cognito_user_pool.this.id

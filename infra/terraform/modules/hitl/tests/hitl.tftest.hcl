@@ -24,6 +24,9 @@ mock_provider "aws" {
   mock_resource "aws_lambda_function" {
     defaults = { arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-hitl-register" }
   }
+  mock_resource "aws_sns_topic" {
+    defaults = { arn = "arn:aws:sns:us-east-1:111122223333:shield-approvals" }
+  }
   mock_resource "aws_apigatewayv2_api" {
     defaults = { execution_arn = "arn:aws:execute-api:us-east-1:111122223333:abc123", api_endpoint = "https://abc123.execute-api.us-east-1.amazonaws.com" }
   }
@@ -128,6 +131,55 @@ run "api_requires_the_jwt_and_the_approver_scope_on_every_route" {
     condition     = aws_lambda_permission.api.principal == "apigateway.amazonaws.com"
     error_message = "Only API Gateway may invoke the callback."
   }
+}
+
+run "the_callback_knows_the_approver_group" {
+  command = apply
+  assert {
+    condition     = module.callback.environment["APPROVER_GROUP"] == "approvers"
+    error_message = "The callback checks the Cognito group of the caller besides the scope."
+  }
+}
+
+run "a_given_topic_is_used_as_it_is_and_no_topic_is_created" {
+  command = apply
+  assert {
+    condition     = length(aws_sns_topic.approvals) == 0 && length(aws_sns_topic_subscription.approvers) == 0 && output.approval_topic_arn == var.approval_topic_arn
+    error_message = "With approval_topic_arn the module creates no topic and no subscription."
+  }
+}
+
+run "without_a_topic_the_module_creates_an_encrypted_one_of_its_own" {
+  command = apply
+  variables {
+    approval_topic_arn = null
+    approver_emails    = ["approver@example.com", "second@example.com"]
+  }
+  assert {
+    condition     = aws_sns_topic.approvals[0].name == "shield-approvals" && aws_sns_topic.approvals[0].kms_master_key_id == var.kms_key_arn
+    error_message = "A topic of its own, encrypted with the project key."
+  }
+  assert {
+    condition     = module.register.environment["APPROVAL_TOPIC_ARN"] == "arn:aws:sns:us-east-1:111122223333:shield-approvals" && [for s in data.aws_iam_policy_document.register.statement : s if s.sid == "NotifyApprovers"][0].resources == toset(["arn:aws:sns:us-east-1:111122223333:shield-approvals"])
+    error_message = "The register function publishes to that topic and no other."
+  }
+  assert {
+    condition     = toset([for s in aws_sns_topic_subscription.approvers : s.endpoint]) == toset(["approver@example.com", "second@example.com"]) && alltrue([for s in aws_sns_topic_subscription.approvers : s.protocol == "email"])
+    error_message = "One e-mail subscription for each approver."
+  }
+  assert {
+    condition     = [for s in data.aws_iam_policy_document.approvals_topic[0].statement : s.effect if s.sid == "DenyInsecureTransport"] == ["Deny"]
+    error_message = "The topic refuses plain-text transport."
+  }
+}
+
+run "rejects_a_bad_email_and_a_bad_group_name" {
+  command = plan
+  variables {
+    approver_emails = ["not-an-email"]
+    approver_group  = "has space"
+  }
+  expect_failures = [var.approver_emails, var.approver_group]
 }
 
 run "adot_reaches_both_functions_and_turns_on_machine_tracing" {

@@ -138,7 +138,7 @@ describe("Hitl", () => {
     expect(sid(register, "StoreApproval")["Action"]).toEqual(["dynamodb:PutItem"]);
     expect(sid(register, "NotifyApprovers")["Resource"]).toBe(TOPIC);
     expect(vars(t, "shield-hitl-register")).toEqual({ APPROVALS_TABLE: "shield-approvals", APPROVAL_TOPIC_ARN: TOPIC });
-    expect(vars(t, "shield-hitl-callback")).toEqual({ APPROVALS_TABLE: "shield-approvals", TENANT_CLAIM: "tenant_id" });
+    expect(vars(t, "shield-hitl-callback")).toEqual({ APPROVALS_TABLE: "shield-approvals", TENANT_CLAIM: "tenant_id", APPROVER_GROUP: "approvers" });
   });
 
   it("requires the JWT and the resource-server-prefixed approver scope on every route", () => {
@@ -155,6 +155,29 @@ describe("Hitl", () => {
     t.hasResourceProperties("AWS::Lambda::Permission", { Principal: "apigateway.amazonaws.com" });
   });
 
+  it("knows the approver group, and the group name is checked", () => {
+    expect(vars(t, "shield-hitl-callback")["APPROVER_GROUP"]).toBe("approvers");
+    expect(vars(hitl({ approverGroup: "payment-approvers" }), "shield-hitl-callback")["APPROVER_GROUP"]).toBe("payment-approvers");
+    expect(() => hitl({ approverGroup: "has space" })).toThrow(/approverGroup/);
+  });
+
+  it("uses a topic you give as it is and creates none", () => {
+    expect(Object.keys(t.findResources("AWS::SNS::Topic"))).toHaveLength(0);
+    expect(Object.keys(t.findResources("AWS::SNS::Subscription"))).toHaveLength(0);
+  });
+
+  it("creates an encrypted topic of its own, with the approvers subscribed, when none is given", () => {
+    const own = hitl({ approvalTopicArn: undefined, approverEmails: ["approver@example.com", "second@example.com"] });
+    own.hasResourceProperties("AWS::SNS::Topic", { TopicName: "shield-approvals", KmsMasterKeyId: KEY });
+    const subs = Object.values(own.findResources("AWS::SNS::Subscription")) as Resource[];
+    expect(subs.map((s) => s.Properties["Endpoint"]).sort()).toEqual(["approver@example.com", "second@example.com"]);
+    for (const s of subs) expect(s.Properties["Protocol"]).toBe("email");
+    const policy = (Object.values(own.findResources("AWS::SNS::TopicPolicy")) as Resource[])[0] as Resource;
+    expect((policy.Properties["PolicyDocument"]["Statement"] as Statement[]).map((s) => [s["Sid"], s["Effect"]])).toEqual([["DenyInsecureTransport", "Deny"]]);
+    expect(JSON.stringify(vars(own, "shield-hitl-register")["APPROVAL_TOPIC_ARN"])).toContain("ApprovalsTopic");
+    expect(JSON.stringify(sid(statements(own, "shield-hitl-register", "register"), "NotifyApprovers")["Resource"])).toContain("ApprovalsTopic");
+  });
+
   it("turns on ADOT in both functions and tracing on the machine", () => {
     const on = hitl({ adotLayerArn: ADOT });
     for (const name of ["shield-hitl-register", "shield-hitl-callback"]) expect(vars(on, name)["AWS_LAMBDA_EXEC_WRAPPER"]).toBe("/opt/otel-instrument");
@@ -163,6 +186,7 @@ describe("Hitl", () => {
 
   it.each([
     [{ jwtAudience: [] }, /jwtAudience/],
+    [{ approverEmails: ["not-an-email"], approvalTopicArn: undefined }, /approverEmails/],
     [{ packageDir: PACKAGE_X86 }, /built for x86_64/],
     [{ logRetentionDays: 31 }, /logRetentionDays/],
   ] as Array<[Partial<HitlProps>, RegExp]>)("rejects %j", (extra, message) => {

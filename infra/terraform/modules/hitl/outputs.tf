@@ -22,6 +22,11 @@ output "callback_arn" {
   value = module.callback.arn
 }
 
+output "approval_topic_arn" {
+  description = "The topic that tells approvers about a request: the one this module created, or the one you gave."
+  value       = local.topic_arn
+}
+
 output "api_id" {
   value = aws_apigatewayv2_api.approvals.id
 }

@@ -61,7 +61,7 @@ class FakeSfn:
         return self._call("send_task_heartbeat", kw)
 
 
-def api_event(route: str, approval_id: str | None = None, body: Any = None, sub: str | None = "approver-1", tenant: str | None = "tenant-a", scope: str | None = "hitl:approve", raw_body: str | None = None, with_auth: bool = True) -> dict[str, Any]:
+def api_event(route: str, approval_id: str | None = None, body: Any = None, sub: str | None = "approver-1", tenant: str | None = "tenant-a", scope: str | None = "hitl:approve", raw_body: str | None = None, with_auth: bool = True, groups: Any = "[approvers]") -> dict[str, Any]:
     claims: dict[str, Any] = {}
     if sub is not None:
         claims["sub"] = sub
@@ -69,6 +69,8 @@ def api_event(route: str, approval_id: str | None = None, body: Any = None, sub:
         claims["tenant_id"] = tenant
     if scope is not None:
         claims["scope"] = scope
+    if groups is not None:
+        claims["cognito:groups"] = groups
     event: dict[str, Any] = {"routeKey": route, "pathParameters": {"approvalRequestId": approval_id} if approval_id else {}}
     if with_auth:
         event["requestContext"] = {"authorizer": {"jwt": {"claims": claims}}}

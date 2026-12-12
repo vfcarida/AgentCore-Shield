@@ -47,6 +47,10 @@ describe("security foundation", () => {
     t.hasResourceProperties("AWS::SNS::Subscription", { Protocol: "email", Endpoint: "ops@example.com" });
   });
 
+  it("creates the group of the people who may decide approvals", () => {
+    t.hasResourceProperties("AWS::Cognito::UserPoolGroup", { GroupName: "approvers" });
+  });
+
   it("raises one alarm for drift and one for a check that stopped reporting", () => {
     t.hasResourceProperties("AWS::CloudWatch::Alarm", {
       AlarmName: "shield-drift-detected", Namespace: "AgentCoreShield/Drift", MetricName: "DriftDetected", Statistic: "Maximum",

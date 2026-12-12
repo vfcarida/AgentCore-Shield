@@ -107,7 +107,9 @@ module "hitl" {
   package_dir         = local.lambda_package_dir
   control_library_dir = local.control_library_dir
   kms_key_arn         = module.security_foundation.data_kms_key_arn
-  approval_topic_arn  = coalesce(var.hitl_approval_topic_arn, module.security_foundation.alerts_topic_arn)
+  approval_topic_arn  = var.hitl_approval_topic_arn
+  approver_emails     = var.approver_emails
+  approver_group      = module.security_foundation.approver_group_name
   jwt_issuer          = module.security_foundation.issuer
   jwt_audience        = [module.security_foundation.web_client_id]
   architecture        = var.lambda_architecture

@@ -161,7 +161,9 @@ export class ShieldStack extends Stack {
         namePrefix: config.namePrefix,
         controls: this.controls,
         kmsKeyArn: this.securityFoundation.dataKey.attrArn,
-        approvalTopicArn: config.hitlApprovalTopicArn === "" ? this.securityFoundation.alertsTopic.ref : config.hitlApprovalTopicArn,
+        approvalTopicArn: config.hitlApprovalTopicArn === "" ? undefined : config.hitlApprovalTopicArn,
+        approverEmails: config.approverEmails,
+        approverGroup: this.securityFoundation.approverGroupName,
         jwtIssuer: this.securityFoundation.issuer,
         jwtAudience: [this.securityFoundation.webClient.ref],
       });

@@ -14,6 +14,7 @@ import {
   aws_iam as iam,
   aws_lambda as lambda,
   aws_logs as logs,
+  aws_sns as sns,
   aws_stepfunctions as sfn,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
@@ -25,10 +26,20 @@ export interface HitlProps extends FunctionSettings {
   readonly packageDir: string;
   readonly controls: ControlLibrary;
   readonly kmsKeyArn: string;
-  /** SNS topic that notifies approvers. */
-  readonly approvalTopicArn: string;
+  /**
+   * SNS topic that notifies approvers, if you already have one. Undefined creates a topic of its own, encrypted with
+   * kmsKeyArn, so approval details (amount, reason) do not go to the operational alerts.
+   */
+  readonly approvalTopicArn?: string;
   /** Key of the topic when it differs from kmsKeyArn. */
   readonly approvalTopicKmsKeyArn?: string;
+  /** E-mail addresses subscribed to the topic that this construct creates. Each one has to confirm the first message. */
+  readonly approverEmails?: readonly string[];
+  /**
+   * Cognito group whose members may decide approvals. The callback checks it besides the scope, because a Cognito
+   * scope belongs to the app client, not to a user.
+   */
+  readonly approverGroup?: string;
   readonly jwtIssuer: string;
   /** Client IDs the API accepts. */
   readonly jwtAudience: readonly string[];
@@ -53,6 +64,9 @@ export class Hitl extends Construct {
   readonly callback: LambdaFunction;
   readonly api: apigw.CfnApi;
   readonly approvalsTableName: string;
+  /** The topic that tells approvers about a request: the one this construct created, or the one you gave. */
+  readonly approvalTopicArn: string;
+  readonly approvalTopic?: sns.CfnTopic;
 
   constructor(scope: Construct, id: string, props: HitlProps) {
     super(scope, id);
@@ -68,6 +82,10 @@ export class Hitl extends Construct {
       if (!found) throw new Error(`manifest.json has no function ${key}.`);
       return found;
     };
+    const approverGroup = props.approverGroup ?? "approvers";
+    if (!/^[A-Za-z0-9_.-]{1,128}$/.test(approverGroup)) throw new Error("approverGroup must be a Cognito group name without white space.");
+    const emails = props.approverEmails ?? [];
+    if (emails.some((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) throw new Error("approverEmails must be e-mail addresses.");
     const tenantClaim = props.tenantClaim ?? "tenant_id";
     const apiScope = `${props.resourceServerIdentifier ?? "agentcore-shield"}/${props.approverScope ?? "hitl:approve"}`;
     const machineName = `${prefix}-high-value-disbursement-hitl`;
@@ -99,6 +117,26 @@ export class Hitl extends Construct {
     });
     const tableArn = this.approvalsTable.attrArn;
 
+    // ---- the topic that tells approvers about a request ----------------------------------------------------
+    // Its own topic: the message carries the amount and the reason, and the operational alerts go to other people.
+    if (props.approvalTopicArn === undefined) {
+      this.approvalTopic = new sns.CfnTopic(this, "ApprovalsTopic", { topicName: `${prefix}-approvals`, kmsMasterKeyId: props.kmsKeyArn });
+      new sns.CfnTopicPolicy(this, "ApprovalsTopicPolicy", {
+        topics: [this.approvalTopic.ref],
+        policyDocument: {
+          Version: "2012-10-17",
+          Statement: [{
+            Sid: "DenyInsecureTransport", Effect: "Deny", Principal: "*", Action: ["sns:Publish", "sns:Subscribe"], Resource: this.approvalTopic.ref,
+            Condition: { Bool: { "aws:SecureTransport": "false" } },
+          }],
+        },
+      });
+      // Each address has to confirm the first message.
+      emails.forEach((email, i) => new sns.CfnSubscription(this, `Approver${i}`, { topicArn: this.approvalTopic?.ref as string, protocol: "email", endpoint: email }));
+    }
+    const topicArn = this.approvalTopic ? this.approvalTopic.ref : (props.approvalTopicArn as string);
+    this.approvalTopicArn = topicArn;
+
     // ---- the register Lambda: the task the state machine waits on ------------------------------------
     const registerEntry = entry("hitl-register");
     this.register = new LambdaFunction(this, "Register", {
@@ -108,13 +146,13 @@ export class Hitl extends Construct {
       packageFile: join(props.packageDir, registerEntry.file),
       handler: registerEntry.handler,
       timeoutSeconds: 10,
-      environment: { APPROVALS_TABLE: this.approvalsTableName, APPROVAL_TOPIC_ARN: props.approvalTopicArn },
+      environment: { APPROVALS_TABLE: this.approvalsTableName, APPROVAL_TOPIC_ARN: topicArn },
       rolePolicies: {
         register: {
           Version: "2012-10-17",
           Statement: [
             { Sid: "StoreApproval", Effect: "Allow", Action: ["dynamodb:PutItem"], Resource: tableArn },
-            { Sid: "NotifyApprovers", Effect: "Allow", Action: ["sns:Publish"], Resource: props.approvalTopicArn },
+            { Sid: "NotifyApprovers", Effect: "Allow", Action: ["sns:Publish"], Resource: topicArn },
             {
               Sid: "UseDataKey", Effect: "Allow", Action: ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"],
               Resource: [...new Set([props.kmsKeyArn, props.approvalTopicKmsKeyArn ?? props.kmsKeyArn])],
@@ -191,11 +229,11 @@ export class Hitl extends Construct {
     this.callback = new LambdaFunction(this, "Callback", {
       ...props,
       name: `${prefix}-hitl-callback`,
-      description: "API of the approval card: lists pending approvals and records a decision. Enforces tenant, scope and not-the-requester.",
+      description: "API of the approval card: lists pending approvals and records a decision. Enforces tenant, scope, approver group and not-the-requester.",
       packageFile: join(props.packageDir, callbackEntry.file),
       handler: callbackEntry.handler,
       timeoutSeconds: 10,
-      environment: { APPROVALS_TABLE: this.approvalsTableName, TENANT_CLAIM: tenantClaim },
+      environment: { APPROVALS_TABLE: this.approvalsTableName, TENANT_CLAIM: tenantClaim, APPROVER_GROUP: approverGroup },
       rolePolicies: {
         callback: {
           Version: "2012-10-17",

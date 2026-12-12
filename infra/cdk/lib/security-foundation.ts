@@ -36,6 +36,8 @@ export interface SecurityFoundationProps {
   readonly cognitoDeletionProtection?: boolean;
   readonly resourceServerIdentifier?: string;
   readonly oauthScopes?: Readonly<Record<string, string>>;
+  /** Cognito group of the people who may decide human approvals. The approval API refuses everyone else. */
+  readonly approverGroupName?: string;
   readonly monthlyBudgetUsd?: number;
   readonly costAllocationTagKey?: string;
   readonly costAllocationTagValue?: string;
@@ -50,6 +52,7 @@ export class SecurityFoundation extends Construct {
   readonly cardSigningKey: kms.CfnKey;
   readonly userPool: cognito.CfnUserPool;
   readonly webClient: cognito.CfnUserPoolClient;
+  readonly approverGroupName: string;
   readonly alertsTopic: sns.CfnTopic;
   readonly oauthScopes: Readonly<Record<string, string>>;
   /** JWT issuer of the user pool. */
@@ -161,6 +164,15 @@ export class SecurityFoundation extends Construct {
     });
     this.issuer = `https://cognito-idp.${region}.amazonaws.com/${this.userPool.ref}`;
     this.discoveryUrl = `${this.issuer}/.well-known/openid-configuration`;
+    // The approval API checks this group besides the scope hitl:approve. A scope belongs to the app client, so every
+    // user of the client could ask for it; the group is what separates an approver from other users.
+    this.approverGroupName = props.approverGroupName ?? "approvers";
+    if (!/^[A-Za-z0-9_.-]{1,128}$/.test(this.approverGroupName)) throw new Error("approverGroupName must be a Cognito group name without white space.");
+    new cognito.CfnUserPoolGroup(this, "ApproversGroup", {
+      groupName: this.approverGroupName,
+      userPoolId: this.userPool.ref,
+      description: "May decide human approvals of payments of 250 USD or more. Never the person who asked.",
+    });
     new cognito.CfnUserPoolDomain(this, "UserPoolDomain", { domain: props.cognitoDomainPrefix, userPoolId: this.userPool.ref });
     const resourceServer = new cognito.CfnUserPoolResourceServer(this, "ResourceServer", {
       identifier: resourceServerId,

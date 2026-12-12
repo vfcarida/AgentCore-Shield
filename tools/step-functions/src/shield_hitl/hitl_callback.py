@@ -14,8 +14,12 @@ Functions as ``SendTaskSuccess`` (with an approval token for the executor) or
 
 Who may decide (fail closed on anything missing):
 the JWT authorizer must have verified the token, the claims must carry ``sub`` and the tenant
-claim, the scope ``hitl:approve`` must be present, the approval must belong to the caller's
-tenant, and the caller must not be the person who requested it.
+claim, the scope ``hitl:approve`` must be present, the caller must belong to the approver group
+(``cognito:groups``), the approval must belong to the caller's tenant, and the caller must not be the
+person who requested it.
+
+The group check is needed because a Cognito scope is granted to an app client, not to a user: every user who
+signs in with that client can ask for the scope. The group is what separates an approver from other users.
 """
 
 from __future__ import annotations
@@ -37,6 +41,8 @@ from .approvals_store import ApprovalError, ApprovalStore
 
 LOG = logging.getLogger("shield_hitl.callback")
 APPROVER_SCOPE = "hitl:approve"
+DEFAULT_APPROVER_GROUP = "approvers"
+GROUPS_CLAIM = "cognito:groups"
 
 
 def has_approver_scope(scopes: frozenset[str]) -> bool:
@@ -46,6 +52,25 @@ def has_approver_scope(scopes: frozenset[str]) -> bool:
     every real approver. Only that one prefix form is accepted; ``evil-hitl:approve`` and ``hitl:approve-all`` are not.
     """
     return any(s == APPROVER_SCOPE or (s.endswith("/" + APPROVER_SCOPE) and s.count("/") == 1 and not s.startswith("/")) for s in scopes)
+def parse_groups(raw: Any) -> frozenset[str]:
+    """Read the ``cognito:groups`` claim.
+
+    API Gateway passes a JSON array claim to the Lambda as a string such as ``[approvers admins]``. A list is
+    accepted too. Cognito group names have no white space, so splitting on white space and commas is safe.
+    Anything else gives no groups.
+    """
+    if isinstance(raw, list):
+        return frozenset(g for g in raw if isinstance(g, str) and g)
+    if isinstance(raw, str):
+        return frozenset(g for g in re.split(r"[\s,]+", raw.strip().strip("[]")) if g)
+    return frozenset()
+
+
+def has_approver_group(groups: frozenset[str], required: str) -> bool:
+    """True when ``required`` is one of the groups, compared exactly. An empty ``required`` never matches."""
+    return bool(required) and required in groups
+
+
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _DEAD_TASK_CODES = {"TaskTimedOut", "TaskDoesNotExist", "InvalidToken"}
 _HEADERS = {
@@ -72,6 +97,7 @@ class Caller:
     subject: str
     tenant_id: str
     scopes: frozenset[str]
+    groups: frozenset[str] = frozenset()
 
 
 def _response(status: int, body: Mapping[str, Any]) -> dict[str, Any]:
@@ -93,7 +119,7 @@ def caller_from_event(event: Mapping[str, Any], tenant_claim: str) -> Caller | N
         listed = jwt.get("scopes")
         if isinstance(listed, list):
             scopes |= {s for s in listed if isinstance(s, str)}
-        return Caller(subject, tenant, frozenset(scopes))
+        return Caller(subject, tenant, frozenset(scopes), parse_groups(claims.get(GROUPS_CLAIM)))
     except (KeyError, TypeError, AttributeError):
         return None
 
@@ -101,9 +127,9 @@ def caller_from_event(event: Mapping[str, Any], tenant_claim: str) -> Caller | N
 class CallbackHandler:
     """Handles the three routes."""
 
-    def __init__(self, store: ApprovalStore, sfn: Any, tenant_claim: str = "tenant_id") -> None:
-        """Create the handler. ``sfn`` is a boto3 Step Functions client."""
-        self._store, self._sfn, self._tenant_claim = store, sfn, tenant_claim
+    def __init__(self, store: ApprovalStore, sfn: Any, tenant_claim: str = "tenant_id", approver_group: str = DEFAULT_APPROVER_GROUP) -> None:
+        """Create the handler. ``sfn`` is a boto3 Step Functions client. Only members of ``approver_group`` may decide."""
+        self._store, self._sfn, self._tenant_claim, self._approver_group = store, sfn, tenant_claim, approver_group
 
     def handle(self, event: Mapping[str, Any]) -> dict[str, Any]:
         """Route and answer one request. Never raises: unexpected errors become a generic 500."""
@@ -117,7 +143,7 @@ class CallbackHandler:
         caller = caller_from_event(event, self._tenant_claim)
         if caller is None:
             return _response(401, {"error": "unauthorized"})
-        if not has_approver_scope(caller.scopes):
+        if not has_approver_scope(caller.scopes) or not has_approver_group(caller.groups, self._approver_group):
             return _response(403, {"error": "forbidden"})
         route = event.get("routeKey", "")
         path_params = event.get("pathParameters") or {}
@@ -199,12 +225,15 @@ _HANDLER: CallbackHandler | None = None
 
 
 def build_handler(env: Mapping[str, str], dynamodb: Any | None = None, sfn: Any | None = None) -> CallbackHandler:
-    """Create the handler from environment variables (``APPROVALS_TABLE``, ``TENANT_CLAIM``)."""
+    """Create the handler from environment variables (``APPROVALS_TABLE``, ``TENANT_CLAIM``, ``APPROVER_GROUP``)."""
     table = env.get("APPROVALS_TABLE", "").strip()
     if not table:
         raise RuntimeError("APPROVALS_TABLE is required")
+    group = env.get("APPROVER_GROUP", DEFAULT_APPROVER_GROUP).strip()
+    if not group:
+        raise RuntimeError("APPROVER_GROUP must not be blank")
     store = ApprovalStore((dynamodb or boto3.resource("dynamodb")).Table(table))
-    return CallbackHandler(store, sfn or boto3.client("stepfunctions"), env.get("TENANT_CLAIM", "tenant_id"))
+    return CallbackHandler(store, sfn or boto3.client("stepfunctions"), env.get("TENANT_CLAIM", "tenant_id"), group)
 
 
 def lambda_handler(event: dict[str, Any], context: Any, _build: Callable[..., CallbackHandler] = build_handler) -> dict[str, Any]:
