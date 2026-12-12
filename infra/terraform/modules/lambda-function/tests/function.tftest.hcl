@@ -3,6 +3,9 @@ mock_provider "aws" {
   mock_data "aws_caller_identity" {
     defaults = { account_id = "111122223333" }
   }
+  mock_data "aws_region" {
+    defaults = { region = "us-east-1" }
+  }
   mock_data "aws_partition" {
     defaults = { partition = "aws" }
   }
@@ -57,6 +60,18 @@ run "the_base_policy_writes_only_its_own_log_group_and_never_traces_without_adot
   assert {
     condition     = [for s in data.aws_iam_policy_document.base.statement : s if s.sid == "WriteOwnLogs"][0].resources == toset(["arn:aws:logs:us-east-1:111122223333:log-group:/aws/lambda/shield-fn:*"])
     error_message = "Log writes are limited to the function's own log group."
+  }
+}
+
+run "the_function_may_decrypt_its_own_environment_with_the_key_through_lambda_only" {
+  command = apply
+  assert {
+    condition     = [for s in data.aws_iam_policy_document.base.statement : s if s.sid == "DecryptEnvironment"][0].actions == toset(["kms:Decrypt"]) && [for s in data.aws_iam_policy_document.base.statement : s if s.sid == "DecryptEnvironment"][0].resources == toset([var.kms_key_arn])
+    error_message = "Environment variables are encrypted with a customer managed key, so the role needs kms:Decrypt on that key."
+  }
+  assert {
+    condition     = toset([for c in [for s in data.aws_iam_policy_document.base.statement : s if s.sid == "DecryptEnvironment"][0].condition : c.values if c.variable == "kms:ViaService"][0]) == toset(["lambda.us-east-1.amazonaws.com"])
+    error_message = "The permission works through the Lambda service only."
   }
 }
 

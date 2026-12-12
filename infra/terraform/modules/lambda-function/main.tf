@@ -3,6 +3,7 @@
 # least-privilege role, ADOT) are the same everywhere. docs/ADOT_LAMBDA.md describes the layer.
 data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
+data "aws_region" "current" {}
 
 locals {
   account   = data.aws_caller_identity.current.account_id
@@ -55,6 +56,17 @@ data "aws_iam_policy_document" "base" {
     sid       = "WriteOwnLogs"
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
     resources = ["${aws_cloudwatch_log_group.this.arn}:*"]
+  }
+  # With a customer managed key on the environment variables, the function decrypts them with its own role at start.
+  statement {
+    sid       = "DecryptEnvironment"
+    actions   = ["kms:Decrypt"]
+    resources = [var.kms_key_arn]
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["lambda.${data.aws_region.current.region}.amazonaws.com"]
+    }
   }
   dynamic "statement" {
     for_each = local.adot ? [1] : []

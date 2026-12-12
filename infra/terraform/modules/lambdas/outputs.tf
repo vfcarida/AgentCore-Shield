@@ -1,11 +1,11 @@
 output "request_interceptor_arn" {
   description = "ARN of the REQUEST interceptor, for the Gateways."
-  value       = aws_lambda_function.request.arn
+  value       = module.request.arn
 }
 
 output "response_interceptor_arn" {
   description = "ARN of the RESPONSE interceptor, for the Gateways."
-  value       = aws_lambda_function.response.arn
+  value       = module.response.arn
 }
 
 output "function_names" {
@@ -28,5 +28,5 @@ output "pins_parameter_name" {
 
 output "tracing" {
   description = "Whether ADOT is attached, and the layer."
-  value       = { adot = local.adot, layer_arn = var.adot_layer_arn }
+  value       = { adot = var.adot_layer_arn != null, layer_arn = var.adot_layer_arn }
 }

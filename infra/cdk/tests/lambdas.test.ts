@@ -112,7 +112,7 @@ describe("roles", () => {
 
   it("gives the response interceptor its own logs only", () => {
     const all = policies("shield-response-pii-scrubber").flatMap((p) => p.statements);
-    expect(all.map((s) => s["Sid"])).toEqual(["WriteOwnLogs"]);
+    expect(all.map((s) => s["Sid"])).toEqual(["DecryptEnvironment", "WriteOwnLogs"]); // the key for its own environment, and its own logs
   });
 
   it("trusts the Lambda service for this account only", () => {

@@ -94,6 +94,8 @@ export class LambdaFunction extends Construct {
           policyDocument: {
             Version: "2012-10-17",
             Statement: [
+              // With a customer managed key on the environment variables, the function decrypts them with its own role at start.
+              { Sid: "DecryptEnvironment", Effect: "Allow", Action: "kms:Decrypt", Resource: props.kmsKeyArn, Condition: { StringEquals: { "kms:ViaService": `lambda.${region}.amazonaws.com` } } },
               { Sid: "WriteOwnLogs", Effect: "Allow", Action: ["logs:CreateLogStream", "logs:PutLogEvents"], Resource: `arn:${partition}:logs:${region}:${account}:log-group:/aws/lambda/${props.name}:*` },
               // X-Ray has no resource-level permissions for these actions (docs/adr/0001-wildcard-resources.md).
               ...(this.adot ? [{ Sid: "SendTraces", Effect: "Allow", Action: ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], Resource: "*" }] : []),

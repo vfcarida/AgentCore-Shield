@@ -22,21 +22,9 @@ locals {
     request  = "${var.name_prefix}-request-pipeline"
     response = "${var.name_prefix}-response-pii-scrubber"
   }
-  adot = var.adot_layer_arn != null
 
   # Same name as the bucket that gateway-policy creates, so the interceptor does not depend on that module.
   tool_schema_bucket = "${var.name_prefix}-tool-schemas-${local.account}-${local.region}"
-
-  # ADOT settings (docs/ADOT_LAMBDA.md). The wrapper starts the collector layer and instruments boto3/botocore.
-  # Traces go to X-Ray through the layer's own collector; metrics and logs are not exported by OTel.
-  otel_env = {
-    AWS_LAMBDA_EXEC_WRAPPER = "/opt/otel-instrument"
-    OTEL_PROPAGATORS        = "tracecontext,baggage,xray"
-    OTEL_TRACES_SAMPLER     = "parentbased_traceidratio"
-    OTEL_TRACES_SAMPLER_ARG = tostring(var.adot_sampling_ratio)
-    OTEL_METRICS_EXPORTER   = "none"
-    OTEL_LOGS_EXPORTER      = "none"
-  }
 }
 
 check "package_matches_the_build" {
@@ -103,63 +91,9 @@ resource "aws_ssm_parameter" "pins" {
   tags        = var.tags
 }
 
-# ---- logs -----------------------------------------------------------------------------------
-resource "aws_cloudwatch_log_group" "function" {
-  for_each          = local.names
-  name              = "/aws/lambda/${each.value}"
-  retention_in_days = var.log_retention_days
-  kms_key_id        = var.kms_key_arn
-  tags              = var.tags
-}
-
-# ---- roles ----------------------------------------------------------------------------------
-data "aws_iam_policy_document" "trust" {
-  statement {
-    actions = ["sts:AssumeRole"]
-    principals {
-      type        = "Service"
-      identifiers = ["lambda.amazonaws.com"]
-    }
-    condition {
-      test     = "StringEquals"
-      variable = "aws:SourceAccount"
-      values   = [local.account]
-    }
-  }
-}
-
-resource "aws_iam_role" "function" {
-  for_each           = local.names
-  name               = each.value
-  assume_role_policy = data.aws_iam_policy_document.trust.json
-  tags               = var.tags
-}
-
-data "aws_iam_policy_document" "base" {
-  for_each = local.names
-  statement {
-    sid       = "WriteOwnLogs"
-    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-    resources = ["${aws_cloudwatch_log_group.function[each.key].arn}:*"]
-  }
-  dynamic "statement" {
-    for_each = local.adot ? [1] : []
-    content {
-      # X-Ray has no resource-level permissions for these actions (docs/adr/0001-wildcard-resources.md).
-      sid       = "SendTraces"
-      actions   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
-      resources = ["*"]
-    }
-  }
-}
-
-resource "aws_iam_role_policy" "base" {
-  for_each = local.names
-  name     = "base"
-  role     = aws_iam_role.function[each.key].id
-  policy   = data.aws_iam_policy_document.base[each.key].json
-}
-
+# ---- roles --------------------------------------------------------------------------------
+# The role of each function, its log group and the base policy come from ../lambda-function. This is the policy that only
+# the request interceptor needs.
 data "aws_iam_policy_document" "request" {
   statement {
     sid       = "ReadPins"
@@ -214,74 +148,88 @@ data "aws_iam_policy_document" "request" {
   }
 }
 
-resource "aws_iam_role_policy" "request" {
-  name   = "request-pipeline"
-  role   = aws_iam_role.function["request"].id
-  policy = data.aws_iam_policy_document.request.json
+
+# ---- functions: the shared function module adds the log group, the role and the optional ADOT layer ---------------------
+module "request" {
+  source = "../lambda-function"
+
+  name                = local.names.request
+  description         = "Gateway REQUEST interceptor: schema pin guard, then memory poisoning guard."
+  tags                = var.tags
+  package_file        = "${var.package_dir}/${local.build.functions["request-pipeline"].file}"
+  handler             = local.build.functions["request-pipeline"].handler
+  kms_key_arn         = var.kms_key_arn
+  architecture        = var.architecture
+  timeout_seconds     = var.request_interceptor_timeout_seconds
+  memory_size_mb      = var.memory_size_mb
+  log_retention_days  = var.log_retention_days
+  adot_layer_arn      = var.adot_layer_arn
+  adot_sampling_ratio = var.adot_sampling_ratio
+  environment = {
+    GATEWAY_NAME        = var.gateway_name
+    PIN_STORE           = "ssm"
+    PIN_SSM_PARAMETER   = aws_ssm_parameter.pins.name
+    TOOL_SCHEMA_BUCKETS = local.tool_schema_bucket
+    ALERT_TOPIC_ARN     = var.alert_topic_arn
+    BASELINE_TABLE      = aws_dynamodb_table.baseline.name
+    RATE_TABLE          = aws_dynamodb_table.rate.name
+  }
+  role_policies = { "request-pipeline" = data.aws_iam_policy_document.request.json }
 }
 
-# ---- functions ------------------------------------------------------------------------------
-resource "aws_lambda_function" "request" {
-  function_name    = local.names.request
-  description      = "Gateway REQUEST interceptor: schema pin guard, then memory poisoning guard."
-  role             = aws_iam_role.function["request"].arn
-  runtime          = "python3.12"
-  architectures    = [var.architecture]
-  handler          = local.build.functions["request-pipeline"].handler
-  filename         = "${var.package_dir}/${local.build.functions["request-pipeline"].file}"
-  source_code_hash = filebase64sha256("${var.package_dir}/${local.build.functions["request-pipeline"].file}")
-  timeout          = var.request_interceptor_timeout_seconds
-  memory_size      = var.memory_size_mb
-  layers           = local.adot ? [var.adot_layer_arn] : []
-  kms_key_arn      = var.kms_key_arn
-  tracing_config {
-    mode = local.adot ? "Active" : "PassThrough"
-  }
-  logging_config {
-    log_format = "JSON"
-    log_group  = aws_cloudwatch_log_group.function["request"].name
-  }
-  environment {
-    variables = merge(
-      {
-        GATEWAY_NAME        = var.gateway_name
-        PIN_STORE           = "ssm"
-        PIN_SSM_PARAMETER   = aws_ssm_parameter.pins.name
-        TOOL_SCHEMA_BUCKETS = local.tool_schema_bucket
-        ALERT_TOPIC_ARN     = var.alert_topic_arn
-        BASELINE_TABLE      = aws_dynamodb_table.baseline.name
-        RATE_TABLE          = aws_dynamodb_table.rate.name
-      },
-      local.adot ? merge(local.otel_env, { OTEL_SERVICE_NAME = local.names.request }) : {},
-    )
-  }
-  tags       = var.tags
-  depends_on = [aws_iam_role_policy.base, aws_iam_role_policy.request]
+module "response" {
+  source = "../lambda-function"
+
+  name                = local.names.response
+  description         = "Gateway RESPONSE interceptor: redacts secrets and personal data in tool responses."
+  tags                = var.tags
+  package_file        = "${var.package_dir}/${local.build.functions["response-pii-scrubber"].file}"
+  handler             = local.build.functions["response-pii-scrubber"].handler
+  kms_key_arn         = var.kms_key_arn
+  architecture        = var.architecture
+  timeout_seconds     = var.response_interceptor_timeout_seconds
+  memory_size_mb      = var.memory_size_mb
+  log_retention_days  = var.log_retention_days
+  adot_layer_arn      = var.adot_layer_arn
+  adot_sampling_ratio = var.adot_sampling_ratio
+  environment         = { SHIELD_LAMBDA = "response-pii-scrubber" }
 }
 
-resource "aws_lambda_function" "response" {
-  function_name    = local.names.response
-  description      = "Gateway RESPONSE interceptor: redacts secrets and personal data in tool responses."
-  role             = aws_iam_role.function["response"].arn
-  runtime          = "python3.12"
-  architectures    = [var.architecture]
-  handler          = local.build.functions["response-pii-scrubber"].handler
-  filename         = "${var.package_dir}/${local.build.functions["response-pii-scrubber"].file}"
-  source_code_hash = filebase64sha256("${var.package_dir}/${local.build.functions["response-pii-scrubber"].file}")
-  timeout          = var.response_interceptor_timeout_seconds
-  memory_size      = var.memory_size_mb
-  layers           = local.adot ? [var.adot_layer_arn] : []
-  kms_key_arn      = var.kms_key_arn
-  tracing_config {
-    mode = local.adot ? "Active" : "PassThrough"
-  }
-  logging_config {
-    log_format = "JSON"
-    log_group  = aws_cloudwatch_log_group.function["response"].name
-  }
-  environment {
-    variables = local.adot ? merge(local.otel_env, { OTEL_SERVICE_NAME = local.names.response }) : { SHIELD_LAMBDA = "response-pii-scrubber" }
-  }
-  tags       = var.tags
-  depends_on = [aws_iam_role_policy.base]
+# The functions used to be resources of this module. These keep their state addresses when the module is applied over
+# an earlier version.
+moved {
+  from = aws_cloudwatch_log_group.function["request"]
+  to   = module.request.aws_cloudwatch_log_group.this
+}
+moved {
+  from = aws_cloudwatch_log_group.function["response"]
+  to   = module.response.aws_cloudwatch_log_group.this
+}
+moved {
+  from = aws_iam_role.function["request"]
+  to   = module.request.aws_iam_role.this
+}
+moved {
+  from = aws_iam_role.function["response"]
+  to   = module.response.aws_iam_role.this
+}
+moved {
+  from = aws_iam_role_policy.base["request"]
+  to   = module.request.aws_iam_role_policy.base
+}
+moved {
+  from = aws_iam_role_policy.base["response"]
+  to   = module.response.aws_iam_role_policy.base
+}
+moved {
+  from = aws_iam_role_policy.request
+  to   = module.request.aws_iam_role_policy.extra["request-pipeline"]
+}
+moved {
+  from = aws_lambda_function.request
+  to   = module.request.aws_lambda_function.this
+}
+moved {
+  from = aws_lambda_function.response
+  to   = module.response.aws_lambda_function.this
 }
