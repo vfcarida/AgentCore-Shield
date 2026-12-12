@@ -127,6 +127,9 @@ class Canvas:
         written = []
         svg = out / f"{name}.svg"
         self.fig.savefig(svg, format="svg", facecolor=NAVY_950, metadata={**NO_META_SVG, "Title": title})
+        # matplotlib writes the SVG as text, so Windows gives CRLF and Linux gives LF. The files are compared byte for
+        # byte (--check, and `-text` in .gitattributes), so they are always written with LF.
+        svg.write_bytes(svg.read_bytes().replace(b"\r\n", b"\n"))
         written.append(svg)
         if png:
             path = out / f"{name}.png"

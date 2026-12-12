@@ -38,7 +38,16 @@ jobs:
       - name: Property-based tests (Hypothesis)
         run: uv run pytest red-team/pbt -q
       - name: Unit, integration, and red-team tests (offline, mock mode)
-        run: uv run pytest -q --ignore=red-team/pbt
+        run: |
+          set +e
+          uv run pytest -q --ignore=red-team/pbt --tb=short -rfE 2>&1 | tee "$RUNNER_TEMP/pytest.txt"
+          code="${PIPESTATUS[0]}"
+          if [ "$code" -ne 0 ]; then
+            # An annotation can be read without the job log, and it names the tests that failed.
+            summary="$(grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/pytest.txt" | head -15 | cut -c1-300 | paste -sd'|' -)"
+            echo "::error title=pytest failed::${summary}"
+          fi
+          exit "$code"
 
   validate:
     name: Controls, power schema, docs
