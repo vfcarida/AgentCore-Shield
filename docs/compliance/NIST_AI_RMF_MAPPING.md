@@ -30,12 +30,12 @@ count would suggest a compliance score that does not exist.
 | Category | Status | Evidence | Gap |
 |---|---|---|---|
 | GOVERN 1 | Partial | `control-library/cedar`, `docs/adr/0001-wildcard-resources.md`, `scripts/kiro-hooks/validate_controls.py` | Controls are written as code and checked in CI. The organization's AI risk policy, legal and regulatory review are not in the repository. |
-| GOVERN 2 | Partial | `docs/HITL_APPROVAL.md`, `tools/step-functions` | Who may approve a payment is defined (scope, the `approvers` group, tenant, not the requester). Named owners, escalation and a CODEOWNERS file are not defined. |
+| GOVERN 2 | Partial | `docs/HITL_APPROVAL.md`, `tools/step-functions`, `.github/CODEOWNERS` | Who may approve a payment is defined (scope, the `approvers` group, tenant, not the requester), and the repository has a code owner. Escalation paths and on-call roles are not defined. |
 | GOVERN 3 | Not addressed | | Workforce diversity and accessibility are an organization matter. |
 | GOVERN 4 | Partial | `red-team/FINDINGS.md`, `SECURITY.md` | Findings are written down with their fixes and limits, and there is a disclosure policy. A risk culture needs training and incentives the repository cannot hold. |
 | GOVERN 5 | Partial | `SECURITY.md` | Outside researchers have a reporting path. Engagement with users, affected people and other AI actors is not covered. |
 | GOVERN 6 | Partial | `interceptors/mcp-schema-pin-guard`, `tools/registry-publisher`, `packages/strands-agentcore-shield` | Tool schemas are pinned and changes are denied, and A2A Agent Cards are verified before use. Contract terms and vendor review for the model provider are not covered. |
-| MAP 1 | Partial | `docs/ARCHITECTURE.md`, `docs/PROJECT_CONTEXT.md` | The architecture and trust boundaries are documented. The intended use, users and deployment context belong to each adopting system. There is no separate threat model document. |
+| MAP 1 | Partial | `docs/ARCHITECTURE.md`, `docs/PROJECT_CONTEXT.md`, `docs/THREAT_MODEL.md` | The architecture, trust boundaries and threats are documented. The intended use, users and deployment context belong to each adopting system. |
 | MAP 2 | Partial | `red-team/scenarios`, `README.md` | Risks are categorized with OWASP ASI01-10 and MCP01-10. Classifying the AI system by the organization's own risk tiers is not covered. |
 | MAP 3 | Partial | `docs/FINOPS_AND_BUDGET.md`, `benchmarks` | Cost and spend limits are documented. Benefits and the intended purpose of an agent are not measured here. |
 | MAP 4 | Partial | `red-team/scenarios`, `red-team/FINDINGS.md`, `interceptors/mcp-schema-pin-guard` | Risks of tools, third-party tool servers and A2A peers are modeled as scenarios (supply chain, rug pull, shadow server). The risks of the model itself are not assessed. |
@@ -47,21 +47,22 @@ count would suggest a compliance score that does not exist.
 | MANAGE 1 | Partial | `red-team/FINDINGS.md`, `infra/terraform/modules/slo` | Findings are tracked to a fix, and alarms notify an SNS topic. The repository has no severity scale and no rule for ranking risks against business impact. |
 | MANAGE 2 | Partial | `control-library/cedar`, `control-library/guardrails`, `control-library/workflows`, `tools/step-functions` | Controls fail closed, and payments of 250 USD or more wait for a human decision. A plan that weighs benefits against these controls is not covered. |
 | MANAGE 3 | Partial | `interceptors/mcp-schema-pin-guard`, `tools/registry-publisher`, `infra/terraform/modules/org-scps` | Third-party tool schemas are pinned, and a service control policy limits which AWS MCP service may act for a principal. Monitoring of a model provider is not covered. |
-| MANAGE 4 | Partial | `docs/SLO.md`, `docs/HITL_APPROVAL.md`, `infra/terraform/modules/hitl` | Alarms and approver notifications exist. There is no incident runbook, no communication plan and no recovery procedure. |
+| MANAGE 4 | Partial | `docs/RUNBOOK.md`, `docs/SLO.md`, `docs/HITL_APPROVAL.md`, `infra/terraform/modules/hitl` | Alarms, approver notifications and a runbook with one section per alarm exist. The runbook has not been used in a real incident. A communication plan and an on-call rota are not defined. |
 
 ## Gaps and what to do
 
 1. **GOVERN 3 and MAP 5 have no evidence.** The adopting organization must supply a workforce policy and an impact
    assessment. The repository cannot.
-2. **No incident runbook (MANAGE 4).** Alarms say that something is wrong and not what to do. A runbook for each alarm
-   in `docs/SLO.md` is the most useful addition.
-3. **No threat model document (MAP 1).** The architecture document and the red-team scenarios hold the material, but
-   they are not in one place.
+2. **No communication plan or on-call rota (MANAGE 4).** `docs/RUNBOOK.md` says what to check and do for
+   each alarm. It does not say who is called or who tells customers. The adopting organization has to define that.
+3. **The runbook and the threat model are untested (MANAGE 4, MAP 1).** Both were written from the design. The first
+   incident or review should correct them.
 4. **No fairness, explainability or validity evaluation (MEASURE 2).** These concern the model and the agents'
    output. This repository does not test them.
 5. **No user or expert feedback loop (MEASURE 4, GOVERN 5).** The only feedback today is from the red-team runs and
    from people who report a vulnerability.
-6. **No named owners (GOVERN 2).** Add a CODEOWNERS file when the project has maintainers to name.
+6. **One code owner only (GOVERN 2).** `.github/CODEOWNERS` names the repository owner. Add owners when the project
+   has maintainers, and define who is on call.
 
 ## Not verified
 

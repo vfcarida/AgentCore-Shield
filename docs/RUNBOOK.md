@@ -1,0 +1,144 @@
+# Runbook: what to do when an alarm fires
+
+One section per alarm that notifies the alerts topic. Each section says what the alarm means, what to check first and
+what to do. The alarms are defined in `infra/terraform/modules/slo`, `infra/terraform/modules/security-foundation` and
+their CDK equivalents. Nothing here has been run against a deployed stack, so treat the first real incident as a test of
+this page and fix it afterwards.
+
+**Rules for every incident**
+
+- Do not turn off a control to restore service. The stack fails closed on purpose, so an error that denies requests is a
+  safe error. Fix the cause and keep the control on.
+- Do not paste tokens, prompts or customer data into a ticket or a chat. Logs hold identifiers and hashes. Use those.
+- A denied call is not an outage. Check `UserErrors` and `DenyDecisions` before you call a spike an incident.
+
+## Where to look first
+
+| Question | Where |
+|---|---|
+| Is the Gateway failing or slow? | CloudWatch dashboard `<prefix>-slo`, rows "SLOs", "Latency" and "Traffic" |
+| Which function fails? | The same dashboard, row "Functions", then the log group of that function |
+| Are policies denying more than usual? | Dashboard row "Policy engine" |
+| Did someone change infrastructure by hand? | The latest "Drift detection" run in GitHub Actions, and `docs/DRIFT_DETECTION.md` |
+| Are approvals stuck? | Dashboard row "Approval workflow", and `docs/HITL_APPROVAL.md` |
+
+## `<prefix>-slo-error-burn-fast`
+
+**Means.** More than 1.44 % of Gateway requests fail with a system error, in both the last hour and the last five
+minutes. At that rate a 30-day error budget lasts about two days.
+
+**Check.**
+
+1. Row "Traffic": do `SystemErrors` and `Invocations` rise together, or do `SystemErrors` rise alone?
+2. Row "Functions": which Lambda has errors or throttles? An interceptor that errors makes the Gateway fail closed.
+3. The log group of that function, for the error type and the request identifier.
+4. Row "AgentCore Runtime and Memory": are the runtimes or the Memory erroring too?
+
+**Do.**
+
+- A function fails after a deploy: roll back to the previous version of the code and apply. The package build is
+  reproducible (`scripts/build_lambdas.py --verify`), so the previous commit gives the previous package.
+- A downstream dependency throttles (Bedrock, the Memory): reduce the load first. Raise a quota only after you know
+  the cause.
+- The schema-pin guard returns 503 for a tool: the tool has no pinned schema, or the pin store is unreachable. Check
+  `tools/mcp-lambdas/schemas/` and the pin store before you touch the guard. Never bypass it.
+- Nothing explains it and the dashboard shows no data: the metric dimensions may not match what the dashboard reads
+  (see "Not verified" in `docs/SLO.md`).
+
+## `<prefix>-slo-error-burn-slow`
+
+**Means.** The error rate is above 0.6 % over six hours and 30 minutes. The budget is draining slowly, so there is time
+to find the cause.
+
+**Do.** Follow the checks of the fast-burn alarm. Look for a change that began about when the rate rose: a deploy, a
+policy change, a new tool or a new tenant with unusual traffic. Open a ticket if it does not clear within the day.
+
+## `<prefix>-slo-latency-p99`
+
+**Means.** The p99 of the Gateway `Duration` was above the target (1000 ms by default) for three consecutive
+five-minute periods. `Duration` covers the interceptors and the target.
+
+**Check.**
+
+1. Row "Latency": compare "first byte" with "target execution time". If the target takes most of the time, the
+   tool is slow and the Gateway is not.
+2. Row "Functions": p99 duration of the interceptors. A cold start or a slow Bedrock call in the memory guard shows
+   here.
+3. Row "Policy engine": guardrail evaluation time.
+
+**Do.** Fix the slowest part. If the traffic is new, run `scripts/load_test.py` against a development Gateway to see
+whether the target is within the SLO under load. Change `slo_latency_ms` only after you decide the target was wrong,
+and record why.
+
+## `<prefix>-security-alert`
+
+**Means.** One of two alarms is in alarm: `<prefix>-security-policy-denies` (more than `policy_deny_threshold` denied
+calls in the window) or `<prefix>-drift-detected`. Look at which one before you do anything else.
+
+### Policy denials spike
+
+A denial is the control working. A spike can be a prompt-injection campaign, a stolen token, a misconfigured client or
+a policy that became too strict.
+
+**Check.**
+
+1. Row "Policy engine": which policy and which tool deny?
+2. The structured logs of the denials: group by `tenantId`, tool and caller. Logs carry identifiers and hashes, not
+   prompts.
+3. One caller, one tenant: likely abuse or a broken client. Many callers and one tool: likely a policy or schema
+   change.
+
+**Do.**
+
+- Abuse: revoke the caller's access at the identity provider. Rotate the client secret if a token leaked. Do not add
+  a permit to let the traffic through.
+- A policy that is too strict after a change: fix the policy in `control-library/` through a normal change and apply
+  it. Run `uv run python scripts/kiro-hooks/validate_controls.py --all` first.
+- Normal denials (a red-team run causes many): raise `policy_deny_threshold`.
+
+### Drift detected
+
+Someone changed a resource outside Terraform. Follow "Resolve drift" in `docs/DRIFT_DETECTION.md`. Find out who
+changed it and why before you put the resource back, because the change may have been an emergency fix.
+
+## `<prefix>-drift-check-missing`
+
+**Means.** The drift check has not reported for two days. Nobody is checking, and silence is not a pass.
+
+**Do.** Open the "Drift detection" workflow in GitHub Actions. Find out whether it is disabled, skipped for missing
+variables or failing before it reports. `docs/DRIFT_DETECTION.md` lists the variables. After a fix, run the workflow by
+hand and confirm the summary says "No drift".
+
+## `<prefix>-slo-no-traffic` (off by default)
+
+**Means.** Fewer than one request per five-minute period for longer than `slo_no_traffic_minutes`. Either callers are
+cut off from the Gateway, or the metrics stopped arriving with the dimension the alarms read.
+
+**Check.**
+
+1. Can a caller reach the Gateway URL with a valid token? Run one read call by hand.
+2. In CloudWatch All metrics, `AWS/Bedrock-AgentCore`: does `Invocations` exist for the Gateway ARN, and with which
+   dimensions?
+
+**Do.** Restore the path if callers are cut off. If the dimensions differ from what the dashboard reads, change them
+as `docs/SLO.md` describes.
+
+## A payment waits for approval too long
+
+Not an alarm. The approval workflow has its own notification topic, separate from the alerts topic, so approval details
+do not go to operations. See `docs/HITL_APPROVAL.md` for who may decide and how a pending request is listed. A request
+that nobody decides times out and the payment does not happen. That is the safe result. Do not approve in the place of
+the approver.
+
+## After the incident
+
+1. Write what happened, what you saw, what you did and what you would change. Use identifiers, not data.
+2. Add a test or an alarm for the cause if there was none. Findings go in `red-team/FINDINGS.md` when a control had a
+   gap, as F1 to F12 do.
+3. Fix this page where it was wrong or slow to use.
+
+## Not verified
+
+- No alarm on this page has fired in a real account. The steps follow how the stack is built, not an incident.
+- The dashboard rows and widgets are named as the templates define them. They have not been seen with data.
+- No on-call rota, escalation path or communication plan is defined here. Those belong to the adopting organization.
