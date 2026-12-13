@@ -45,7 +45,7 @@ This document describes how AgentCore Shield is put together and where each cont
 | Titan scoring fails, or score is 60 or more | Memory write denied. 35 to below 60 is quarantined. |
 | Policy engine unreachable | Request denied |
 | Response scrubber raises | Response is not returned |
-| A URL argument points at a loopback, link-local, or private address | Rejected before any fetch (CVE-2026-103958 suite). Addresses are read in every notation (decimal, hex, octal, shorthand, trailing dot, IPv6, IPv4-mapped). A DNS name that resolves to such an address is caught only by `resolve_and_check`, which is not wired into callers yet: [FINDINGS.md](../red-team/FINDINGS.md), F10. |
+| A URL argument points at a loopback, link-local, or private address | Rejected before any fetch (CVE-2026-103958 suite). Addresses are read in every notation (decimal, hex, octal, shorthand, trailing dot, IPv6, IPv4-mapped). A DNS name that resolves to such an address is caught by `resolve_and_check`, which Agent Card fetches call: [FINDINGS.md](../red-team/FINDINGS.md), F10. |
 
 ## Concurrency
 
