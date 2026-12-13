@@ -132,6 +132,7 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 |---|---|
 | [docs/sdk/index.md](docs/sdk/index.md) | SDK reference generated from the docstrings (MkDocs) and examples that run offline. Build it with `uv run --only-group docs mkdocs build --strict` |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability privately, what is in scope, and the 90-day coordinated disclosure target |
+| [docs/compliance/NIST_AI_RMF_MAPPING.md](docs/compliance/NIST_AI_RMF_MAPPING.md) | Which of the 19 NIST AI RMF 1.0 categories the controls serve, with evidence paths, gaps and what the adopting organization still owes |
 | [docs/MIGRATION_GUIDE.md](docs/MIGRATION_GUIDE.md) | Moving an agent from Bedrock Agents (Classic) to AgentCore Runtime behind this Gateway, in eight steps, with the checks that run offline |
 | [docs/HITL_APPROVAL.md](docs/HITL_APPROVAL.md) | The approval workflow: the path of a request, who may decide (scope, group, tenant, not the requester) and who is told |
 | [docs/SLO.md](docs/SLO.md) | The SLO dashboard and burn-rate alarms, what each widget reads, and what is not verified |
