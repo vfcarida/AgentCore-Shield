@@ -131,6 +131,7 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 | Document | Contents |
 |---|---|
 | [docs/sdk/index.md](docs/sdk/index.md) | SDK reference generated from the docstrings (MkDocs) and examples that run offline. Build it with `uv run --only-group docs mkdocs build --strict` |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability privately, what is in scope, and the 90-day coordinated disclosure target |
 | [docs/HITL_APPROVAL.md](docs/HITL_APPROVAL.md) | The approval workflow: the path of a request, who may decide (scope, group, tenant, not the requester) and who is told |
 | [docs/SLO.md](docs/SLO.md) | The SLO dashboard and burn-rate alarms, what each widget reads, and what is not verified |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, request path, trust boundaries, what is real and what is modeled |
