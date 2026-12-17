@@ -20,7 +20,7 @@ License: Apache-2.0. All code, comments, specs, and docs are in English.
 | Content safety | Amazon Bedrock Guardrails plus Automated Reasoning |
 | Human in the loop | Step Functions task with `connectorId: "states"` and a pinned `stateMachineArn` |
 | Vector store | Amazon S3 Vectors, `ENHANCED`, 1024 dimensions, cosine distance, `float32` |
-| Observability | ADOT `aws-opentelemetry-distro~=0.21.0`, CloudWatch Transaction Search with 1% free indexing, AgentCore Evaluations |
+| Observability | ADOT `aws-opentelemetry-distro~=0.24.0`, CloudWatch Transaction Search with 1% free indexing, AgentCore Evaluations |
 
 ## 2. Security baseline
 

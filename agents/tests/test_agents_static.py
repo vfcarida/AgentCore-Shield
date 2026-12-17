@@ -66,7 +66,7 @@ def test_dockerfile_installs_the_pinned_distro_from_the_lock_file(agent):
     text = " ".join(dockerfile(agent))
     assert "uv sync --frozen --no-dev --no-editable" in text and "--extra observability" in text
     pyproject = (AGENTS_DIR / agent / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'observability = ["aws-opentelemetry-distro~=0.21.0"]' in pyproject
+    assert 'observability = ["aws-opentelemetry-distro~=0.24.0"]' in pyproject
 
 
 def test_environment_stays_far_below_the_4kb_runtime_limit(agent):

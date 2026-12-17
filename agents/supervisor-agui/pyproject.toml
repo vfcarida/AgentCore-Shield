@@ -9,7 +9,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-observability = ["aws-opentelemetry-distro~=0.21.0"]
+observability = ["aws-opentelemetry-distro~=0.24.0"]
 
 [tool.uv.sources]
 strands-agentcore-shield = { workspace = true }
