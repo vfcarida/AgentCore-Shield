@@ -286,6 +286,7 @@ export class ShieldStack extends Stack {
           ...(config.createMcpTools ? [`${prefix}-mcp-tools`] : []),
           ...(config.createHitl ? [`${prefix}-hitl-register`, `${prefix}-hitl-callback`] : []),
           ...(config.createRegistryPublisher ? [`${prefix}-registry-publisher`] : []),
+          ...(config.createGdprErasure ? [`${prefix}-gdpr-erasure`] : []),
         ],
         includeHitl: this.hitl !== undefined,
         stateMachineArn: this.hitl?.stateMachineArn,

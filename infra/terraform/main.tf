@@ -241,6 +241,7 @@ module "slo" {
     var.create_mcp_tools ? ["${var.name_prefix}-mcp-tools"] : [],
     var.create_hitl ? ["${var.name_prefix}-hitl-register", "${var.name_prefix}-hitl-callback"] : [],
     var.create_registry_publisher ? ["${var.name_prefix}-registry-publisher"] : [],
+    var.create_gdpr_erasure ? ["${var.name_prefix}-gdpr-erasure"] : [],
   )
   include_hitl             = var.create_hitl
   include_policy           = true

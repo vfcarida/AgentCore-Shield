@@ -57,7 +57,7 @@ cases. The table groups them by the threat a reader cares about.
 | A person is misled into approving | A persuasive but false justification | The approver sees the amount and reason, a single-use approval token is checked by the tool, and the requester cannot decide. | ASI09 |
 | An agent acts outside its role | A rogue or compromised agent | A scope per specialist, and Gateway-only access to tools. | ASI10 |
 | Secrets leak | Tokens in tool output or logs | The response scrubber (F7) and logs that carry identifiers and hashes only. | MCP01 |
-| An incident cannot be traced | Missing or incomplete records | Structured logs of every denial, traces, and alarms. | MCP08 |
+| An incident cannot be traced | Missing or incomplete records | Structured logs of every denial, traces, and alarms. An optional CloudTrail trail writes the Bedrock and AgentCore calls to a bucket with Object Lock ([AUDIT_LOGGING.md](AUDIT_LOGGING.md)). | MCP08 |
 
 ## Residual risk
 
