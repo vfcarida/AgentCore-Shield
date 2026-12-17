@@ -97,7 +97,7 @@ organization as a whole. [GDPR_ERASURE.md](../GDPR_ERASURE.md) covers one part o
 | CC7.2 | Partial | `docs/SLO.md`, `infra/terraform/modules/slo`, `interceptors/memory-poisoning-guard`, `infra/terraform/modules/audit-trail`, `docs/AUDIT_LOGGING.md` | Burn-rate, latency, policy-denial and drift alarms, a memory guard that scores writes, and an optional CloudTrail trail with Object Lock for the Bedrock and AgentCore calls. None has run in a real account, and CloudWatch Logs of the functions are not immutable. |
 | CC7.3 | Partial | `docs/RUNBOOK.md` | Each alarm has a section that says what to check. Classifying an event as an incident, and recording it, is yours. |
 | CC7.4 | Partial | `docs/RUNBOOK.md`, `SECURITY.md` | Steps for each alarm and a route for reports. No communication plan, on-call rota or exercise. |
-| CC7.5 | Partial | `docs/RUNBOOK.md`, `docs/GDPR_ERASURE.md` | Tables have point-in-time recovery, and the runbook says what to do after an incident. Recovery steps and their test are not written. |
+| CC7.5 | Partial | `docs/RUNBOOK.md`, `docs/RECOVERY.md`, `docs/GDPR_ERASURE.md` | Tables have point-in-time recovery, and the runbook says what to do after an incident. Recovery procedures are written for each store. None has been run, and no recovery time is known. |
 
 ### CC8 Change management
 
@@ -117,8 +117,8 @@ organization as a whole. [GDPR_ERASURE.md](../GDPR_ERASURE.md) covers one part o
 | Criterion | Status | Evidence | Gap |
 |---|---|---|---|
 | A1.1 | Partial | `docs/SLO.md`, `infra/terraform/modules/slo`, `scripts/load_test.py`, `infra/terraform/modules/canary`, `docs/CANARY.md` | Objectives, a dashboard, burn-rate and throttle visibility, a load test, and an optional canary that probes the Gateway every five minutes. No capacity plan, and no measurement from a running system. |
-| A1.2 | Partial | `infra/terraform/modules/gateway-policy/targets.tf`, `infra/terraform/modules/hitl/main.tf`, `infra/terraform/modules/gdpr-erasure/main.tf` | Point-in-time recovery, deletion protection and versioning on the stateful tables and the schema bucket. Multi-zone behavior is what each AWS service gives. No backup plan, and no cross-region copy. |
-| A1.3 | Not addressed | | A recovery test has not been written or run. |
+| A1.2 | Partial | `infra/terraform/modules/gateway-policy/targets.tf`, `infra/terraform/modules/hitl/main.tf`, `infra/terraform/modules/gdpr-erasure/main.tf`, `docs/RECOVERY.md` | Point-in-time recovery, deletion protection and versioning on the stateful tables and the schema bucket, and a page that lists every stateful resource with its protection (a test keeps it current). Multi-zone behavior is what each AWS service gives. Nothing backs up AgentCore Memory or the Cognito users, and there is no cross-region copy. |
+| A1.3 | Partial | `docs/RECOVERY.md` | Five recovery drills are written with their pass criteria and an empty record. None has been run, so there is no result to show an auditor. |
 
 ### C1 Confidentiality
 
@@ -142,8 +142,8 @@ organization as a whole. [GDPR_ERASURE.md](../GDPR_ERASURE.md) covers one part o
 | Status | Criteria |
 |---|---|
 | Evidence | 4 |
-| Partial | 32 |
-| Not addressed | 7 |
+| Partial | 33 |
+| Not addressed | 6 |
 | **Total** | **43** |
 
 This is a count of rows. It is not a score, and a criterion marked Evidence is not met until your auditor says so.
@@ -170,8 +170,9 @@ For a Type II report the auditor samples evidence from the whole period. The rep
 3. **Review of changes (CC8.1).** Turn on branch protection and required reviews in GitHub, and add a second code owner.
 4. **Vulnerability and dependency scanning (CC6.8, CC7.1).** The scans exist. Read the accepted findings in
    `security/` against how the code uses them, and keep their review dates current.
-5. **Recovery (CC7.5, A1.2, A1.3).** Write the recovery steps, copy the stateful data to a second region if your
-   commitments need it, and test a restore.
+5. **Recovery (CC7.5, A1.2, A1.3).** Run the drills in `docs/RECOVERY.md` and fill in the record, decide what to do
+   about AgentCore Memory and the Cognito users (nothing here backs them up), and copy the stateful data to a second
+   region if your commitments need it.
 6. **Organizational criteria (CC1, CC2, CC3, CC9).** These need policies and people. Start with a risk assessment and
    a vendor register.
 7. **Data classification and a retention schedule (C1.1, C1.2).**

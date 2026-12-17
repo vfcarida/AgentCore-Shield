@@ -140,6 +140,7 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 | [docs/GDPR_ERASURE.md](docs/GDPR_ERASURE.md) | Erasing one person (GDPR Article 17): what is deleted, how to submit a request, the audit record, and what is not covered |
 | [docs/CANARY.md](docs/CANARY.md) | The Gateway canary: one anonymous request every five minutes that must be denied fast, its alarm and dashboard, and what it does not cover |
 | [docs/SECURITY_SCANNING.md](docs/SECURITY_SCANNING.md) | The dependency and Terraform scans, the reviewed baselines they compare with, and the findings that are accepted for now |
+| [docs/RECOVERY.md](docs/RECOVERY.md) | What is stored, how each store is protected, how to restore it, and the drills that would prove it (none has been run) |
 | [docs/AUDIT_LOGGING.md](docs/AUDIT_LOGGING.md) | The audit trail (CloudTrail to an Object Lock bucket), what is and is not immutable, log retention, cost and the limits |
 | [docs/HITL_APPROVAL.md](docs/HITL_APPROVAL.md) | The approval workflow: the path of a request, who may decide (scope, group, tenant, not the requester) and who is told |
 | [docs/SLO.md](docs/SLO.md) | The SLO dashboard and burn-rate alarms, what each widget reads, and what is not verified |
