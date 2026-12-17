@@ -268,6 +268,26 @@ variable "create_mcp_tools" {
   }
 }
 
+variable "create_gdpr_erasure" {
+  description = "Create the GDPR Article 17 erasure Lambda and its audit table (modules/gdpr-erasure). It is invoked with IAM only. Needs create_lambdas (the guard tables it erases from)."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.create_gdpr_erasure || var.create_lambdas
+    error_message = "create_gdpr_erasure needs create_lambdas = true: it erases from the memory guard tables."
+  }
+}
+
+variable "erasure_approvals_mode" {
+  description = "anonymize replaces the person's identifier in approval records with a one-way marker and keeps the records (they record a payment decision). keep leaves them. Read docs/GDPR_ERASURE.md before choosing."
+  type        = string
+  default     = "anonymize"
+  validation {
+    condition     = contains(["anonymize", "keep"], var.erasure_approvals_mode)
+    error_message = "erasure_approvals_mode must be anonymize or keep."
+  }
+}
+
 variable "enable_adversarial_fixtures" {
   description = "Serve the red-team adversarial tool outputs from the MCP tools Lambda. Only for a red-team stack, never for production."
   type        = bool

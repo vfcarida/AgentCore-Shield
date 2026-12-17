@@ -79,6 +79,15 @@ output "hitl" {
   } : null
 }
 
+output "gdpr_erasure" {
+  description = "The erasure Lambda (invoke it with IAM), its audit table and the policy that lets a role invoke it, or null when it is not created here."
+  value = var.create_gdpr_erasure ? {
+    function_arn       = module.gdpr_erasure[0].function_arn
+    audit_table_name   = module.gdpr_erasure[0].audit_table_name
+    invoke_policy_json = module.gdpr_erasure[0].invoke_policy_json
+  } : null
+}
+
 output "mcp_tools_lambda_arn" {
   description = "ARN of the MCP tools Lambda, or null when it is not created here."
   value       = var.create_mcp_tools ? module.mcp_tools[0].lambda_arn : null

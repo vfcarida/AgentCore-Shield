@@ -8,6 +8,7 @@ import type { ShieldConfig } from "./config.js";
 import { ControlLibrary } from "./control-renderer.js";
 import { GatewayPolicy } from "./gateway-policy.js";
 import { GuardrailsAr } from "./guardrails-ar.js";
+import { GdprErasure } from "./gdpr-erasure.js";
 import { Hitl } from "./hitl.js";
 import { IdentityObo } from "./identity-obo.js";
 import { Lambdas } from "./lambdas.js";
@@ -41,6 +42,7 @@ export class ShieldStack extends Stack {
   readonly lambdas?: Lambdas;
   readonly hitl?: Hitl;
   readonly mcpTools?: McpTools;
+  readonly gdprErasure?: GdprErasure;
   readonly registryPublisher?: RegistryPublisher;
   readonly slo?: Slo;
   readonly runtimeV2: RuntimeV2;
@@ -178,6 +180,23 @@ export class ShieldStack extends Stack {
         approvalsTableName: this.hitl.approvalsTableName,
         approvalsTableArn: this.hitl.approvalsTable.attrArn,
         enableAdversarialFixtures: config.enableAdversarialFixtures,
+      });
+    }
+    if (config.createGdprErasure) {
+      if (!this.lambdas) throw new Error("createGdprErasure needs createLambdas: it erases from the memory guard tables.");
+      this.gdprErasure = new GdprErasure(this, "GdprErasure", {
+        ...lambdaSettings,
+        namePrefix: config.namePrefix,
+        kmsKeyArn: this.securityFoundation.dataKey.attrArn,
+        memoryId: this.memoryS3Vectors.memory.attrMemoryId,
+        memoryArn: this.memoryS3Vectors.memory.attrMemoryArn,
+        baselineTableName: this.lambdas.baselineTable.ref,
+        baselineTableArn: this.lambdas.baselineTable.attrArn,
+        rateTableName: this.lambdas.rateTable.ref,
+        rateTableArn: this.lambdas.rateTable.attrArn,
+        approvalsTableName: this.hitl?.approvalsTableName,
+        approvalsTableArn: this.hitl?.approvalsTable.attrArn,
+        approvalsMode: config.erasureApprovalsMode,
       });
     }
     // One Gateway target for each tool schema the MCP tools Lambda serves, plus the targets given by hand.

@@ -1,6 +1,13 @@
 {
   "architecture": "x86_64",
   "functions": {
+    "gdpr-erasure": {
+      "file": "gdpr-erasure.zip",
+      "handler": "shield_erasure.handler.lambda_handler",
+      "sha256": "x",
+      "unzipped_bytes": 1,
+      "zipped_bytes": 1
+    },
     "hitl-callback": {
       "file": "hitl-callback.zip",
       "handler": "shield_hitl.hitl_callback.lambda_handler",

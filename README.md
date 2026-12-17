@@ -136,6 +136,7 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 | [docs/MIGRATION_GUIDE.md](docs/MIGRATION_GUIDE.md) | Moving an agent from Bedrock Agents (Classic) to AgentCore Runtime behind this Gateway, in eight steps, with the checks that run offline |
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | What is protected, the trust boundaries, which threats the controls answer and what remains |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | What to check and do when each alarm fires |
+| [docs/GDPR_ERASURE.md](docs/GDPR_ERASURE.md) | Erasing one person (GDPR Article 17): what is deleted, how to submit a request, the audit record, and what is not covered |
 | [docs/HITL_APPROVAL.md](docs/HITL_APPROVAL.md) | The approval workflow: the path of a request, who may decide (scope, group, tenant, not the requester) and who is told |
 | [docs/SLO.md](docs/SLO.md) | The SLO dashboard and burn-rate alarms, what each widget reads, and what is not verified |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, request path, trust boundaries, what is real and what is modeled |

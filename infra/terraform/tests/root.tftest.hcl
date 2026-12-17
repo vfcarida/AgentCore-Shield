@@ -259,6 +259,42 @@ run "creates_hitl_mcp_tools_and_the_publisher_and_wires_them_into_the_gateway_an
   }
 }
 
+run "creates_the_erasure_lambda_and_gives_it_the_guard_tables_the_memory_and_the_approvals" {
+  command = apply
+  variables {
+    create_lambdas                  = true
+    create_hitl                     = true
+    create_gdpr_erasure             = true
+    erasure_approvals_mode          = "keep"
+    lambda_package_dir              = "./modules/lambdas/tests/fixtures/package"
+    request_interceptor_lambda_arn  = null
+    response_interceptor_lambda_arn = null
+    hitl_state_machine_arn          = null
+  }
+  assert {
+    condition     = output.gdpr_erasure != null && startswith(output.gdpr_erasure.function_arn, "arn:aws:lambda:") && output.gdpr_erasure.audit_table_name == "shield-erasure-audit"
+    error_message = "The erasure Lambda and its audit table are created and exported."
+  }
+  assert {
+    condition     = module.gdpr_erasure[0].invoke_policy_json != null
+    error_message = "The policy that lets an operator role start a request is exported."
+  }
+}
+run "erasure_is_off_by_default" {
+  command = plan
+  assert {
+    condition     = length(module.gdpr_erasure) == 0 && output.gdpr_erasure == null
+    error_message = "Nothing that erases is created unless asked for."
+  }
+}
+run "erasure_without_the_guard_tables_is_refused" {
+  command = plan
+  variables {
+    create_gdpr_erasure = true
+    create_lambdas      = false
+  }
+  expect_failures = [var.create_gdpr_erasure]
+}
 run "tools_without_approvals_are_refused" {
   command = plan
   variables {

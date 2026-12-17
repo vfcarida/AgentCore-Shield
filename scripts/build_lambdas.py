@@ -57,6 +57,11 @@ LAMBDAS: dict[str, dict[str, object]] = {
         "handler": "shield_hitl.hitl_callback.lambda_handler",
         "packages": [SDK, HITL],
     },
+    # GDPR Article 17: erase one person from Memory, the guard tables and the approvals. Invoked with IAM only.
+    "gdpr-erasure": {
+        "handler": "shield_erasure.handler.lambda_handler",
+        "packages": [SDK, "tools/gdpr-erasure"],
+    },
     "registry-publisher": {
         "handler": "registry_publisher.handler.lambda_handler",
         "packages": [SDK, "tools/registry-publisher"],

@@ -11,6 +11,7 @@ resolution-markers = [
 members = [
     "agentcore-shield",
     "shield-action-executor-a2a",
+    "shield-erasure",
     "shield-hitl",
     "shield-mcp-lambdas",
     "shield-mcp-schema-pin-guard",
@@ -99,6 +100,7 @@ dev = [
     { name = "pyyaml" },
     { name = "ruff" },
     { name = "shield-action-executor-a2a" },
+    { name = "shield-erasure" },
     { name = "shield-hitl" },
     { name = "shield-mcp-lambdas" },
     { name = "shield-mcp-schema-pin-guard" },
@@ -130,6 +132,7 @@ dev = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "ruff", specifier = ">=0.8" },
     { name = "shield-action-executor-a2a", editable = "agents/action-executor-a2a" },
+    { name = "shield-erasure", editable = "tools/gdpr-erasure" },
     { name = "shield-hitl", editable = "tools/step-functions" },
     { name = "shield-mcp-lambdas", editable = "tools/mcp-lambdas" },
     { name = "shield-mcp-schema-pin-guard", editable = "interceptors/mcp-schema-pin-guard" },
@@ -3447,6 +3450,21 @@ requires-dist = [
     { name = "strands-agentcore-shield", extras = ["server", "agents"], editable = "packages/strands-agentcore-shield" },
 ]
 provides-extras = ["observability"]
+
+[[package]]
+name = "shield-erasure"
+version = "0.1.0"
+source = { editable = "tools/gdpr-erasure" }
+dependencies = [
+    { name = "boto3" },
+    { name = "strands-agentcore-shield" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "boto3", specifier = ">=1.44" },
+    { name = "strands-agentcore-shield", editable = "packages/strands-agentcore-shield" },
+]
 
 [[package]]
 name = "shield-hitl"

@@ -6,6 +6,7 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../lib/config.js";
 import { ControlLibrary } from "../lib/control-renderer.js";
+import { GdprErasure, type GdprErasureProps } from "../lib/gdpr-erasure.js";
 import { Hitl, type HitlProps } from "../lib/hitl.js";
 import { McpTools, type McpToolsProps } from "../lib/mcp-tools.js";
 import { RegistryPublisher, type RegistryPublisherProps } from "../lib/registry-publisher.js";
@@ -250,6 +251,74 @@ describe("RegistryPublisher", () => {
   });
 });
 
+// ---- GdprErasure ---------------------------------------------------------------------------------------
+// The same assertions as infra/terraform/modules/gdpr-erasure/tests, against the same fixture packages.
+const MEMORY_ARN = "arn:aws:bedrock-agentcore:us-east-1:111122223333:memory/shield_memory-abc1234567";
+const BASELINE_ARN = "arn:aws:dynamodb:us-east-1:111122223333:table/shield-memory-baseline";
+const RATE_ARN = "arn:aws:dynamodb:us-east-1:111122223333:table/shield-memory-write-rate";
+const erasure = (extra: Partial<GdprErasureProps> = {}): Template =>
+  build(
+    (s) =>
+      new GdprErasure(s, "Erasure", {
+        namePrefix: "shield", packageDir: PACKAGE, kmsKeyArn: KEY, memoryId: "shield_memory-abc1234567", memoryArn: MEMORY_ARN,
+        baselineTableName: "shield-memory-baseline", baselineTableArn: BASELINE_ARN, rateTableName: "shield-memory-write-rate", rateTableArn: RATE_ARN, ...extra,
+      }),
+  );
+describe("GdprErasure", () => {
+  it("keeps the audit table encrypted and protected, and never expires it", () => {
+    const t = erasure();
+    t.hasResourceProperties("AWS::DynamoDB::Table", {
+      TableName: "shield-erasure-audit",
+      KeySchema: [{ AttributeName: "requestId", KeyType: "HASH" }],
+      DeletionProtectionEnabled: true,
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true },
+      SSESpecification: { SSEEnabled: true, SSEType: "KMS", KMSMasterKeyId: KEY },
+    });
+    const table = Object.values(t.findResources("AWS::DynamoDB::Table"))[0] as Resource;
+    expect(table.Properties["TimeToLiveSpecification"]).toBeUndefined();
+  });
+  it("gives the function the settings the handler reads, and the defaults", () => {
+    const v = vars(erasure(), "shield-gdpr-erasure");
+    expect(v).toMatchObject({
+      MEMORY_ID: "shield_memory-abc1234567", BASELINE_TABLE: "shield-memory-baseline", RATE_TABLE: "shield-memory-write-rate",
+      AUDIT_TABLE: "shield-erasure-audit", APPROVALS_MODE: "anonymize", NAMESPACE_TEMPLATE: "/tenants/{tenantId}/actors/{actorId}/",
+    });
+    expect(v).not.toHaveProperty("APPROVALS_TABLE");
+  });
+  it("names each table and the one Memory in the role, with no wildcard resource", () => {
+    const all = statements(erasure(), "shield-gdpr-erasure", "erase");
+    expect(sid(all, "Baseline")).toMatchObject({ Action: ["dynamodb:DeleteItem", "dynamodb:GetItem"], Resource: BASELINE_ARN });
+    const memory = sid(all, "Memory");
+    expect(memory["Resource"]).toBe(MEMORY_ARN);
+    expect(memory["Action"]).toHaveLength(5);
+    expect(memory["Action"]).not.toContain("bedrock-agentcore:*");
+    expect(sid(all, "Approvals")).toBeUndefined();
+    for (const s of all) expect(JSON.stringify(s["Resource"])).not.toContain('"*"');
+  });
+  it("may scan and update the approvals, and cannot delete them", () => {
+    const t = erasure({ approvalsTableName: "shield-approvals", approvalsTableArn: APPROVALS_ARN });
+    expect(vars(t, "shield-gdpr-erasure")["APPROVALS_TABLE"]).toBe("shield-approvals");
+    expect(sid(statements(t, "shield-gdpr-erasure", "erase"), "Approvals")["Action"]).toEqual(["dynamodb:Scan", "dynamodb:UpdateItem"]);
+  });
+  it("refuses an approvals name without an ARN, an unknown mode and a bad namespace template", () => {
+    expect(() => erasure({ approvalsTableName: "shield-approvals" })).toThrow(/together/);
+    expect(() => erasure({ approvalsMode: "delete" as never })).toThrow(/approvalsMode/);
+    expect(() => erasure({ namespaceTemplate: "tenants/{tenantId}" })).toThrow(/slash/);
+  });
+  it("hands out only the permission to invoke this function", () => {
+    const stack = new Stack(new App(), "t", { env });
+    const c = new GdprErasure(stack, "Erasure", {
+      namePrefix: "shield", packageDir: PACKAGE, kmsKeyArn: KEY, memoryId: "m", memoryArn: MEMORY_ARN,
+      baselineTableName: "b", baselineTableArn: BASELINE_ARN, rateTableName: "r", rateTableArn: RATE_ARN,
+    });
+    const doc = c.invokePolicy as { Statement: Array<{ Action: string[] }> };
+    expect(doc.Statement).toHaveLength(1);
+    expect(doc.Statement[0]?.Action).toEqual(["lambda:InvokeFunction"]);
+  });
+  it("flags a build for another architecture", () => {
+    expect(() => erasure({ architecture: "x86_64" })).toThrow(/built for arm64/);
+  });
+});
 // ---- the whole stack -----------------------------------------------------------------------------------
 describe("the whole stack", () => {
   const shield = (settings: object): Template => Template.fromStack(new ShieldStack(new App(), "s", { config: loadConfig(settings), env }));
@@ -269,6 +338,19 @@ describe("the whole stack", () => {
     shield({}).hasResourceProperties("AWS::Cognito::UserPoolResourceServer", { Scopes: Match.arrayWith([Match.objectLike({ ScopeName: "hitl:approve" })]) });
   });
 
+  it("creates the erasure Lambda when asked, with the guard tables, and the approvals when they exist", () => {
+    const t = shield({ createLambdas: true, createHitl: true, createGdprErasure: true, erasureApprovalsMode: "keep", lambdaPackageDir: PACKAGE });
+    t.hasResourceProperties("AWS::DynamoDB::Table", { TableName: "shield-erasure-audit" });
+    const v = vars(t, "shield-gdpr-erasure");
+    expect(v["APPROVALS_MODE"]).toBe("keep");
+    expect(v["APPROVALS_TABLE"]).toBe("shield-approvals");
+  });
+  it("creates nothing that erases unless asked", () => {
+    expect(Object.values(shield({}).findResources("AWS::Lambda::Function")).some((r) => (r as Resource).Properties.FunctionName === "shield-gdpr-erasure")).toBe(false);
+  });
+  it("refuses the erasure without the guard tables", () => {
+    expect(() => shield({ createGdprErasure: true, lambdaPackageDir: PACKAGE })).toThrow(/createLambdas/);
+  });
   it("refuses the tools without the approvals table", () => {
     expect(() => shield({ createMcpTools: true, lambdaPackageDir: PACKAGE })).toThrow(/createHitl/);
   });

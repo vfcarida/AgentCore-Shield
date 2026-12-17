@@ -134,6 +134,28 @@ module "mcp_tools" {
   enable_adversarial_fixtures = var.enable_adversarial_fixtures
 }
 
+module "gdpr_erasure" {
+  count  = var.create_gdpr_erasure ? 1 : 0
+  source = "./modules/gdpr-erasure"
+
+  name_prefix          = var.name_prefix
+  tags                 = local.tags
+  package_dir          = local.lambda_package_dir
+  kms_key_arn          = module.security_foundation.data_kms_key_arn
+  memory_id            = module.memory_s3vectors.memory_id
+  memory_arn           = module.memory_s3vectors.memory_arn
+  baseline_table_name  = module.lambdas[0].baseline_table_name
+  baseline_table_arn   = module.lambdas[0].baseline_table_arn
+  rate_table_name      = module.lambdas[0].rate_table_name
+  rate_table_arn       = module.lambdas[0].rate_table_arn
+  approvals_table_name = var.create_hitl ? module.hitl[0].approvals_table_name : null
+  approvals_table_arn  = var.create_hitl ? module.hitl[0].approvals_table_arn : null
+  approvals_mode       = var.erasure_approvals_mode
+  architecture         = var.lambda_architecture
+  adot_layer_arn       = var.adot_layer_arn
+  adot_sampling_ratio  = var.adot_sampling_ratio
+}
+
 module "gateway_policy" {
   source = "./modules/gateway-policy"
 

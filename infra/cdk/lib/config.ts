@@ -60,6 +60,10 @@ export interface ShieldConfig {
   readonly approverEmails: readonly string[];
   /** Create the MCP tools Lambda and a Gateway target for each tool schema it serves. Needs createHitl. */
   readonly createMcpTools: boolean;
+  /** Create the GDPR Article 17 erasure Lambda and its audit table. Invoked with IAM only. Needs createLambdas. */
+  readonly createGdprErasure: boolean;
+  /** anonymize replaces the person's identifier in approval records with a one-way marker and keeps the records. keep leaves them. */
+  readonly erasureApprovalsMode: "anonymize" | "keep";
   /** Serve the red-team adversarial tool outputs. Only for a red-team stack. */
   readonly enableAdversarialFixtures: boolean;
   /** Create the registry publisher, its manifest bucket and the schedule. It replaces registryPublisherLambdaArn. */
@@ -120,6 +124,8 @@ const DEFAULTS: ShieldConfig = {
   hitlApprovalTopicArn: "",
   approverEmails: [],
   createMcpTools: false,
+  createGdprErasure: false,
+  erasureApprovalsMode: "anonymize",
   enableAdversarialFixtures: false,
   createRegistryPublisher: false,
   registryManifestKid: "",
