@@ -87,13 +87,13 @@ organization as a whole. [GDPR_ERASURE.md](../GDPR_ERASURE.md) covers one part o
 | CC6.5 | Partial | `tools/gdpr-erasure`, `docs/GDPR_ERASURE.md` | Erasure of one person's data exists. Disposal of hardware and media is AWS's. Logs expire by retention and cannot be erased per person. |
 | CC6.6 | Evidence | `packages/strands-agentcore-shield/src/strands_agentcore_shield/safe_input.py`, `infra/terraform/modules/org-scps`, `infra/terraform/modules/gateway-policy` | Tools are reachable only through the Gateway. URL arguments are checked against loopback, private and metadata addresses. A service control policy limits the AWS MCP service. There is no web application firewall or egress filter in this repository. |
 | CC6.7 | Evidence | `infra/terraform/modules/security-foundation/alerts.tf`, `infra/terraform/modules/gateway-policy/targets.tf`, `interceptors/response-pii-scrubber` | Topics and buckets deny insecure transport and use the project key. The response scrubber removes credentials and personal data from tool output. |
-| CC6.8 | Partial | `interceptors/mcp-schema-pin-guard`, `.github/workflows/ci.yml`, `uv.lock` | Tool definitions are pinned, workflow actions are pinned by commit, and dependencies are installed from a lock file. There is no malware scanning, no dependency vulnerability scan and no automated update service. |
+| CC6.8 | Partial | `interceptors/mcp-schema-pin-guard`, `.github/workflows/security.yml`, `.github/dependabot.yml`, `docs/SECURITY_SCANNING.md`, `uv.lock` | Tool definitions are pinned, workflow actions are pinned by commit, dependencies are installed from a lock file, and weekly scans and update pull requests are defined. The scans have not run on GitHub yet, eight high JavaScript findings are accepted without an exploitability review, and there is no malware scanning. |
 
 ### CC7 System operations
 
 | Criterion | Status | Evidence | Gap |
 |---|---|---|---|
-| CC7.1 | Partial | `.github/workflows/drift-detection.yml`, `docs/DRIFT_DETECTION.md` | Configuration drift is checked daily when set up, and the workflow is not running. Vulnerability detection is not covered. |
+| CC7.1 | Partial | `.github/workflows/drift-detection.yml`, `docs/DRIFT_DETECTION.md`, `.github/workflows/security.yml` | Configuration drift is checked daily when set up, and the workflow is not running. Dependency and Terraform scans are defined, run weekly, and have not run on GitHub yet. Scanning of running systems is not covered. |
 | CC7.2 | Partial | `docs/SLO.md`, `infra/terraform/modules/slo`, `interceptors/memory-poisoning-guard`, `infra/terraform/modules/audit-trail`, `docs/AUDIT_LOGGING.md` | Burn-rate, latency, policy-denial and drift alarms, a memory guard that scores writes, and an optional CloudTrail trail with Object Lock for the Bedrock and AgentCore calls. None has run in a real account, and CloudWatch Logs of the functions are not immutable. |
 | CC7.3 | Partial | `docs/RUNBOOK.md` | Each alarm has a section that says what to check. Classifying an event as an incident, and recording it, is yours. |
 | CC7.4 | Partial | `docs/RUNBOOK.md`, `SECURITY.md` | Steps for each alarm and a route for reports. No communication plan, on-call rota or exercise. |
@@ -167,7 +167,8 @@ For a Type II report the auditor samples evidence from the whole period. The rep
    collecting records. Without them there is nothing for a Type II period.
 2. **MFA.** The Cognito pool offers TOTP and does not require it (CC6.1). Require it for the approver group at least.
 3. **Review of changes (CC8.1).** Turn on branch protection and required reviews in GitHub, and add a second code owner.
-4. **Vulnerability and dependency scanning (CC6.8, CC7.1).** Add a scan to CI and an update service.
+4. **Vulnerability and dependency scanning (CC6.8, CC7.1).** The scans exist. Read the accepted findings in
+   `security/` against how the code uses them, and keep their review dates current.
 5. **Recovery (CC7.5, A1.2, A1.3).** Write the recovery steps, copy the stateful data to a second region if your
    commitments need it, and test a restore.
 6. **Organizational criteria (CC1, CC2, CC3, CC9).** These need policies and people. Start with a risk assessment and

@@ -1,0 +1,85 @@
+{
+  "minSeverity": "high",
+  "entries": {
+    "GHSA-2m5v-pch6-74hx": {
+      "package": "undici",
+      "severity": "high",
+      "installed": [
+        "5.29.0"
+      ],
+      "fixedIn": ">=6.29.1",
+      "reason": "Transitive dependency of CopilotKit (run `pnpm why undici --prod`). Found by the first scan and not assessed for exploitability. The fix needs a CopilotKit release that moves the dependency, or a reviewed override.",
+      "reviewBy": "2027-03-17"
+    },
+    "GHSA-mrhx-c7xc-m3w5": {
+      "package": "zod",
+      "severity": "high",
+      "installed": [
+        "3.25.76"
+      ],
+      "fixedIn": ">=4.6.6",
+      "reason": "Transitive dependency of CopilotKit (run `pnpm why zod --prod`). Found by the first scan and not assessed for exploitability. The fix needs a CopilotKit release that moves the dependency, or a reviewed override.",
+      "reviewBy": "2027-03-17"
+    },
+    "GHSA-qrxm-fqhp-jwvm": {
+      "package": "undici",
+      "severity": "high",
+      "installed": [
+        "5.29.0"
+      ],
+      "fixedIn": ">=6.29.1",
+      "reason": "Transitive dependency of CopilotKit (run `pnpm why undici --prod`). Found by the first scan and not assessed for exploitability. The fix needs a CopilotKit release that moves the dependency, or a reviewed override.",
+      "reviewBy": "2027-03-17"
+    },
+    "GHSA-v9p9-hfj2-hcw8": {
+      "package": "undici",
+      "severity": "high",
+      "installed": [
+        "5.29.0"
+      ],
+      "fixedIn": ">=6.24.0",
+      "reason": "Transitive dependency of CopilotKit (run `pnpm why undici --prod`). Found by the first scan and not assessed for exploitability. The fix needs a CopilotKit release that moves the dependency, or a reviewed override.",
+      "reviewBy": "2027-03-17"
+    },
+    "GHSA-vrm6-8vpv-qv8q": {
+      "package": "undici",
+      "severity": "high",
+      "installed": [
+        "5.29.0"
+      ],
+      "fixedIn": ">=6.24.0",
+      "reason": "Transitive dependency of CopilotKit (run `pnpm why undici --prod`). Found by the first scan and not assessed for exploitability. The fix needs a CopilotKit release that moves the dependency, or a reviewed override.",
+      "reviewBy": "2027-03-17"
+    },
+    "GHSA-vxpw-j846-p89q": {
+      "package": "undici",
+      "severity": "high",
+      "installed": [
+        "5.29.0"
+      ],
+      "fixedIn": ">=6.27.0",
+      "reason": "Transitive dependency of CopilotKit (run `pnpm why undici --prod`). Found by the first scan and not assessed for exploitability. The fix needs a CopilotKit release that moves the dependency, or a reviewed override.",
+      "reviewBy": "2027-03-17"
+    },
+    "GHSA-x8mw-p69m-v3mx": {
+      "package": "@fastify/busboy",
+      "severity": "high",
+      "installed": [
+        "2.1.1"
+      ],
+      "fixedIn": ">=3.2.1",
+      "reason": "Transitive dependency of CopilotKit (run `pnpm why @fastify/busboy --prod`). Found by the first scan and not assessed for exploitability. The fix needs a CopilotKit release that moves the dependency, or a reviewed override.",
+      "reviewBy": "2027-03-17"
+    },
+    "GHSA-x8rm-f576-gq67": {
+      "package": "graphql-scalars",
+      "severity": "high",
+      "installed": [
+        "1.26.0"
+      ],
+      "fixedIn": ">=2.0.1",
+      "reason": "Transitive dependency of CopilotKit (run `pnpm why graphql-scalars --prod`). Found by the first scan and not assessed for exploitability. The fix needs a CopilotKit release that moves the dependency, or a reviewed override.",
+      "reviewBy": "2027-03-17"
+    }
+  }
+}

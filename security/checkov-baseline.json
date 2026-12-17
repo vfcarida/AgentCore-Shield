@@ -1,0 +1,194 @@
+{
+  "checks": {
+    "CKV2_AWS_10": {
+      "reason": "The trail is not sent to CloudWatch Logs. The files in the Object Lock bucket are the record. A gap for alerts on trail events.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.audit_trail.aws_cloudtrail.audit"
+      ]
+    },
+    "CKV2_AWS_34": {
+      "reason": "The parameter holds tool schema fingerprints, which are public, not a secret.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.lambdas.aws_ssm_parameter.pins"
+      ]
+    },
+    "CKV2_AWS_61": {
+      "reason": "The tool schema and manifest buckets are versioned and have no lifecycle rule. A gap: expire noncurrent versions.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.gateway_policy.aws_s3_bucket.tool_schemas",
+        "module.registry_publisher.aws_s3_bucket.manifests"
+      ]
+    },
+    "CKV2_AWS_62": {
+      "reason": "Event notifications are not used by any of these buckets.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.audit_trail.aws_s3_bucket.audit",
+        "module.canary.aws_s3_bucket.artifacts",
+        "module.gateway_policy.aws_s3_bucket.tool_schemas",
+        "module.registry_publisher.aws_s3_bucket.manifests"
+      ]
+    },
+    "CKV2_AWS_64": {
+      "reason": "The Agent Card signing key uses the default key policy. An explicit policy is a gap.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.security_foundation.aws_kms_key.card_signing"
+      ]
+    },
+    "CKV_AWS_109": {
+      "reason": "KMS key policies: kms:* for the account root on * is the standard key policy statement. Listed in docs/adr/0001-wildcard-resources.md.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.audit_trail.aws_iam_policy_document.key",
+        "module.security_foundation.aws_iam_policy_document.data_key"
+      ]
+    },
+    "CKV_AWS_111": {
+      "reason": "KMS key policies: kms:* for the account root on * is the standard key policy statement. Listed in docs/adr/0001-wildcard-resources.md.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.audit_trail.aws_iam_policy_document.key",
+        "module.security_foundation.aws_iam_policy_document.data_key"
+      ]
+    },
+    "CKV_AWS_115": {
+      "reason": "No reserved concurrency is set. A gap: set it per function once the traffic is known.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.gdpr_erasure.module.erase.aws_lambda_function.this",
+        "module.hitl.module.callback.aws_lambda_function.this",
+        "module.hitl.module.register.aws_lambda_function.this",
+        "module.lambdas.module.request.aws_lambda_function.this",
+        "module.lambdas.module.response.aws_lambda_function.this",
+        "module.mcp_tools.module.function.aws_lambda_function.this",
+        "module.registry_publisher.module.function.aws_lambda_function.this"
+      ]
+    },
+    "CKV_AWS_116": {
+      "reason": "Most functions are invoked synchronously (Gateway interceptors, tools, approval API, erasure), where a dead-letter queue does not apply. registry-publisher is a scheduled, asynchronous target and has none yet: a gap.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.gdpr_erasure.module.erase.aws_lambda_function.this",
+        "module.hitl.module.callback.aws_lambda_function.this",
+        "module.hitl.module.register.aws_lambda_function.this",
+        "module.lambdas.module.request.aws_lambda_function.this",
+        "module.lambdas.module.response.aws_lambda_function.this",
+        "module.mcp_tools.module.function.aws_lambda_function.this",
+        "module.registry_publisher.module.function.aws_lambda_function.this"
+      ]
+    },
+    "CKV_AWS_117": {
+      "reason": "The functions call AWS APIs and need no VPC resources. A VPC adds NAT cost and a network to run. Adopters with private data planes can add it.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.gdpr_erasure.module.erase.aws_lambda_function.this",
+        "module.hitl.module.callback.aws_lambda_function.this",
+        "module.hitl.module.register.aws_lambda_function.this",
+        "module.lambdas.module.request.aws_lambda_function.this",
+        "module.lambdas.module.response.aws_lambda_function.this",
+        "module.mcp_tools.module.function.aws_lambda_function.this",
+        "module.registry_publisher.module.function.aws_lambda_function.this"
+      ]
+    },
+    "CKV_AWS_144": {
+      "reason": "Single Region by design. See A1.2 in docs/compliance/SOC2_CONTROLS.md.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.audit_trail.aws_s3_bucket.audit",
+        "module.canary.aws_s3_bucket.artifacts",
+        "module.gateway_policy.aws_s3_bucket.tool_schemas",
+        "module.registry_publisher.aws_s3_bucket.manifests"
+      ]
+    },
+    "CKV_AWS_18": {
+      "reason": "There is no access-log bucket in the stack, and S3 data events are not recorded by the audit trail. A gap for the owners of these buckets.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.audit_trail.aws_s3_bucket.audit",
+        "module.canary.aws_s3_bucket.artifacts",
+        "module.gateway_policy.aws_s3_bucket.tool_schemas",
+        "module.registry_publisher.aws_s3_bucket.manifests"
+      ]
+    },
+    "CKV_AWS_21": {
+      "reason": "Canary run artifacts expire after 30 days. Versioning adds nothing.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.canary.aws_s3_bucket.artifacts"
+      ]
+    },
+    "CKV_AWS_252": {
+      "reason": "The trail sends no SNS notification on log delivery. Digest validation is the check. A gap.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.audit_trail.aws_cloudtrail.audit"
+      ]
+    },
+    "CKV_AWS_272": {
+      "reason": "Code signing is not configured. Packages are built twice and compared in CI, and signing needs a signing profile of the adopter's. A gap.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.gdpr_erasure.module.erase.aws_lambda_function.this",
+        "module.hitl.module.callback.aws_lambda_function.this",
+        "module.hitl.module.register.aws_lambda_function.this",
+        "module.lambdas.module.request.aws_lambda_function.this",
+        "module.lambdas.module.response.aws_lambda_function.this",
+        "module.mcp_tools.module.function.aws_lambda_function.this",
+        "module.registry_publisher.module.function.aws_lambda_function.this"
+      ]
+    },
+    "CKV_AWS_28": {
+      "reason": "The write-rate table holds short-lived counters that expire by TTL. There is nothing to recover.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.lambdas.aws_dynamodb_table.rate"
+      ]
+    },
+    "CKV_AWS_285": {
+      "reason": "The approval state machine logs at level ERROR with execution data off on purpose: executions hold amounts and reasons (docs/HITL_APPROVAL.md).",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.hitl.aws_sfn_state_machine.approval"
+      ]
+    },
+    "CKV_AWS_338": {
+      "reason": "Log retention is a setting (log_retention_days, 30 by default). A year is the adopter's choice; see docs/AUDIT_LOGGING.md.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.hitl.aws_cloudwatch_log_group.machine",
+        "module.hitl.module.callback.aws_cloudwatch_log_group.this",
+        "module.hitl.module.register.aws_cloudwatch_log_group.this",
+        "module.lambdas.module.request.aws_cloudwatch_log_group.this",
+        "module.lambdas.module.response.aws_cloudwatch_log_group.this",
+        "module.mcp_tools.module.function.aws_cloudwatch_log_group.this",
+        "module.runtime_v2.aws_cloudwatch_log_group.vended"
+      ]
+    },
+    "CKV_AWS_356": {
+      "reason": "KMS key policies: in a key policy * means this key. Listed in docs/adr/0001-wildcard-resources.md.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.audit_trail.aws_iam_policy_document.key",
+        "module.security_foundation.aws_iam_policy_document.data_key"
+      ]
+    },
+    "CKV_AWS_67": {
+      "reason": "is_multi_region_trail is false by default: the Bedrock and AgentCore calls of this stack are in one Region. Set it for an account-wide audit (docs/AUDIT_LOGGING.md).",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.audit_trail.aws_cloudtrail.audit"
+      ]
+    },
+    "CKV_AWS_76": {
+      "reason": "A gap: the approval API has no access log. Add one with a format that leaves out the Authorization header and any value that is a person's identifier.",
+      "reviewBy": "2027-03-17",
+      "resources": [
+        "module.hitl.aws_apigatewayv2_stage.default"
+      ]
+    }
+  }
+}
