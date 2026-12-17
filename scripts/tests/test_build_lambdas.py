@@ -184,3 +184,20 @@ def test_verify_reports_an_unreadable_manifest_without_raising(tmp_path):
     (tmp_path / "manifest.json").write_text("{not json", encoding="utf-8")
     assert build_lambdas.verify(tmp_path)[0].startswith("manifest.json cannot be read")
     assert build_lambdas.main(["--verify", str(tmp_path)]) == 1
+
+
+def test_the_install_is_not_editable_so_the_zip_holds_the_sdk_code(monkeypatch, tmp_path):
+    """A workspace dependency used to install as an editable .pth: the SDK was missing from every zip."""
+    seen: list[list[str]] = []
+    monkeypatch.setattr(build_lambdas, "_run", seen.append)
+    build_lambdas.install(["packages/strands-agentcore-shield"], tmp_path, "arm64")
+    assert "--no-editable" in seen[0]
+
+
+def test_an_editable_install_in_the_package_fails_the_build(monkeypatch, tmp_path):
+    def fake_run(_command: list[str]) -> None:
+        (tmp_path / "_editable_impl_strands_agentcore_shield.pth").write_text("/some/dev/path", encoding="utf-8")
+
+    monkeypatch.setattr(build_lambdas, "_run", fake_run)
+    with pytest.raises(build_lambdas.BuildError, match="editable"):
+        build_lambdas.install(["packages/strands-agentcore-shield"], tmp_path, "arm64")

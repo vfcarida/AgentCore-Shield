@@ -83,10 +83,15 @@ def _run(command: list[str]) -> None:
 def install(packages: list[str], target: Path, arch: str) -> None:
     """Install the workspace packages and their dependencies for Linux into ``target``."""
     _run([
-        "uv", "pip", "install", "--quiet", "--target", str(target),
+        "uv", "pip", "install", "--quiet", "--no-editable", "--target", str(target),
         "--python-platform", PLATFORMS[arch], "--python-version", "3.12",
         *[str(REPO / p) for p in packages],
     ])
+    # A workspace dependency installs as an editable .pth that points at this machine, so its code would not be in
+    # the zip and the function would fail to import it. --no-editable prevents it; this stops a regression.
+    editable = sorted(path.name for path in target.glob("_editable_impl_*.pth"))
+    if editable:
+        raise BuildError(f"the package holds editable installs, not code: {', '.join(editable)}")
     for name in PROVIDED_BY_RUNTIME:
         for path in list(target.glob(f"{name}")) + list(target.glob(f"{name}-*.dist-info")):
             shutil.rmtree(path, ignore_errors=True)
