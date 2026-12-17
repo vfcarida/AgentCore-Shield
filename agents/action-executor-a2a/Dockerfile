@@ -5,7 +5,7 @@
 
 FROM --platform=linux/arm64 ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
 
-FROM --platform=linux/arm64 python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS builder
+FROM --platform=linux/arm64 python:3.15.3-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc AS builder
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -17,7 +17,7 @@ COPY packages/strands-agentcore-shield packages/strands-agentcore-shield
 COPY agents agents
 RUN uv sync --frozen --no-dev --no-editable --package shield-action-executor-a2a --extra observability
 
-FROM --platform=linux/arm64 python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS runtime
+FROM --platform=linux/arm64 python:3.15.3-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc AS runtime
 RUN groupadd --system --gid 10001 shield \
     && useradd --system --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin shield
 COPY --from=builder /opt/venv /opt/venv
