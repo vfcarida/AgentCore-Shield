@@ -90,7 +90,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
       - run: uv sync --frozen
-      - name: Build the six function packages twice (arm64, the default)
+      - name: Build every function package twice (arm64, the default)
         run: |
           uv run python scripts/build_lambdas.py --out "$RUNNER_TEMP/lambdas-a"
           uv run python scripts/build_lambdas.py --out "$RUNNER_TEMP/lambdas-b"

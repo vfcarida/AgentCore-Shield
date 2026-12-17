@@ -132,6 +132,7 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 |---|---|
 | [docs/sdk/index.md](docs/sdk/index.md) | SDK reference generated from the docstrings (MkDocs) and examples that run offline. Build it with `uv run --only-group docs mkdocs build --strict` |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability privately, what is in scope, and the 90-day coordinated disclosure target |
+| [docs/compliance/SOC2_CONTROLS.md](docs/compliance/SOC2_CONTROLS.md) | Which SOC 2 Trust Services Criteria (CC, A1, C1, PI1) the repository serves, with evidence paths, gaps and what an auditor still needs from you |
 | [docs/compliance/NIST_AI_RMF_MAPPING.md](docs/compliance/NIST_AI_RMF_MAPPING.md) | Which of the 19 NIST AI RMF 1.0 categories the controls serve, with evidence paths, gaps and what the adopting organization still owes |
 | [docs/MIGRATION_GUIDE.md](docs/MIGRATION_GUIDE.md) | Moving an agent from Bedrock Agents (Classic) to AgentCore Runtime behind this Gateway, in eight steps, with the checks that run offline |
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | What is protected, the trust boundaries, which threats the controls answer and what remains |
