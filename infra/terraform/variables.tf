@@ -308,6 +308,34 @@ variable "audit_data_event_resource_types" {
   default     = null
 }
 
+variable "create_canary" {
+  description = "Create the Gateway canary (modules/canary): a CloudWatch Synthetics canary that sends one anonymous request to the MCP Gateway every few minutes, an alarm and a dashboard. Run scripts/build_canary.py first."
+  type        = bool
+  default     = false
+}
+
+variable "canary_package_file" {
+  description = "Zip written by scripts/build_canary.py. Null means dist/canary/gateway-canary.zip at the repository root."
+  type        = string
+  default     = null
+}
+
+variable "canary_schedule_minutes" {
+  type    = number
+  default = 5
+}
+
+variable "canary_latency_ms" {
+  description = "A run fails when the Gateway takes longer than this to answer."
+  type        = number
+  default     = 2000
+}
+
+variable "canary_success_threshold_pct" {
+  type    = number
+  default = 90
+}
+
 variable "create_gdpr_erasure" {
   description = "Create the GDPR Article 17 erasure Lambda and its audit table (modules/gdpr-erasure). It is invoked with IAM only. Needs create_lambdas (the guard tables it erases from)."
   type        = bool

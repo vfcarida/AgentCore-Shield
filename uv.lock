@@ -11,6 +11,7 @@ resolution-markers = [
 members = [
     "agentcore-shield",
     "shield-action-executor-a2a",
+    "shield-canary",
     "shield-erasure",
     "shield-hitl",
     "shield-mcp-lambdas",
@@ -100,6 +101,7 @@ dev = [
     { name = "pyyaml" },
     { name = "ruff" },
     { name = "shield-action-executor-a2a" },
+    { name = "shield-canary" },
     { name = "shield-erasure" },
     { name = "shield-hitl" },
     { name = "shield-mcp-lambdas" },
@@ -132,6 +134,7 @@ dev = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "ruff", specifier = ">=0.8" },
     { name = "shield-action-executor-a2a", editable = "agents/action-executor-a2a" },
+    { name = "shield-canary", editable = "tools/canary" },
     { name = "shield-erasure", editable = "tools/gdpr-erasure" },
     { name = "shield-hitl", editable = "tools/step-functions" },
     { name = "shield-mcp-lambdas", editable = "tools/mcp-lambdas" },
@@ -3450,6 +3453,11 @@ requires-dist = [
     { name = "strands-agentcore-shield", extras = ["server", "agents"], editable = "packages/strands-agentcore-shield" },
 ]
 provides-extras = ["observability"]
+
+[[package]]
+name = "shield-canary"
+version = "0.1.0"
+source = { editable = "tools/canary" }
 
 [[package]]
 name = "shield-erasure"

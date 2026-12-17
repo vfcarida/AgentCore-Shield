@@ -99,6 +99,11 @@ jobs:
         run: diff -r "$RUNNER_TEMP/lambdas-a" "$RUNNER_TEMP/lambdas-b"
       - name: The packages carry their handlers
         run: uv run python scripts/build_lambdas.py --verify "$RUNNER_TEMP/lambdas-a"
+      - name: The canary package builds the same twice
+        run: |
+          uv run python scripts/build_canary.py --out "$RUNNER_TEMP/canary-a"
+          uv run python scripts/build_canary.py --out "$RUNNER_TEMP/canary-b"
+          diff -r "$RUNNER_TEMP/canary-a" "$RUNNER_TEMP/canary-b"
   terraform:
     name: Terraform validate
     runs-on: ubuntu-latest

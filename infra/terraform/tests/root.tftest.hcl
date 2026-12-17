@@ -58,7 +58,7 @@ mock_provider "aws" {
     }
   }
   mock_resource "aws_bedrockagentcore_gateway" {
-    defaults = { gateway_arn = "arn:aws:bedrock-agentcore:us-east-1:111122223333:gateway/shield-gw-abc123" }
+    defaults = { gateway_arn = "arn:aws:bedrock-agentcore:us-east-1:111122223333:gateway/shield-gw-abc123", gateway_url = "https://abc123def4.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp" }
   }
   mock_resource "aws_s3_bucket" {
     defaults = { arn = "arn:aws:s3:::shield-tool-schemas-111122223333-us-east-1" }
@@ -321,6 +321,24 @@ run "log_retention_must_be_a_value_cloudwatch_accepts" {
     log_retention_days = 8
   }
   expect_failures = [var.log_retention_days]
+}
+run "creates_the_canary_when_asked_and_not_before" {
+  command = apply
+  variables {
+    create_canary       = true
+    canary_package_file = "./modules/canary/tests/fixtures/gateway-canary.zip"
+  }
+  assert {
+    condition     = output.canary != null && output.canary.canary_name == "shield-gw-canary" && output.canary.alarm_name == "shield-canary-failure"
+    error_message = "The canary, its alarm and its dashboard are created and exported."
+  }
+}
+run "the_canary_is_off_by_default" {
+  command = plan
+  assert {
+    condition     = length(module.canary) == 0 && output.canary == null
+    error_message = "Nothing that probes the Gateway is created unless asked for."
+  }
 }
 run "tools_without_approvals_are_refused" {
   command = plan

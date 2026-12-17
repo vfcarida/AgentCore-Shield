@@ -9,6 +9,7 @@ import { ControlLibrary } from "./control-renderer.js";
 import { GatewayPolicy } from "./gateway-policy.js";
 import { GuardrailsAr } from "./guardrails-ar.js";
 import { AuditTrail } from "./audit-trail.js";
+import { Canary } from "./canary.js";
 import { GdprErasure } from "./gdpr-erasure.js";
 import { Hitl } from "./hitl.js";
 import { IdentityObo } from "./identity-obo.js";
@@ -45,6 +46,7 @@ export class ShieldStack extends Stack {
   readonly mcpTools?: McpTools;
   readonly gdprErasure?: GdprErasure;
   readonly auditTrail?: AuditTrail;
+  readonly canary?: Canary;
   readonly registryPublisher?: RegistryPublisher;
   readonly slo?: Slo;
   readonly runtimeV2: RuntimeV2;
@@ -256,6 +258,18 @@ export class ShieldStack extends Stack {
         cardSigningKeyArn: this.securityFoundation.cardSigningKey.attrArn,
         manifestKid: config.registryManifestKid,
         cloudfrontDistributionId: config.registryCloudfrontDistributionId === "" ? undefined : config.registryCloudfrontDistributionId,
+      });
+    }
+
+    if (config.createCanary) {
+      this.canary = new Canary(this, "Canary", {
+        namePrefix: config.namePrefix,
+        gatewayUrl: this.gatewayPolicy.mcpGateway.attrGatewayUrl,
+        alarmTopicArn: this.securityFoundation.alertsTopic.ref,
+        kmsKeyArn: this.securityFoundation.dataKey.attrArn,
+        scheduleMinutes: config.canaryScheduleMinutes,
+        latencyMs: config.canaryLatencyMs,
+        successThresholdPct: config.canarySuccessThresholdPct,
       });
     }
 

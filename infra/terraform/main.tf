@@ -179,6 +179,21 @@ module "audit_trail" {
   ])
 }
 
+module "canary" {
+  count  = var.create_canary ? 1 : 0
+  source = "./modules/canary"
+
+  name_prefix           = var.name_prefix
+  tags                  = local.tags
+  package_file          = coalesce(var.canary_package_file, "${path.root}/../../dist/canary/gateway-canary.zip")
+  gateway_url           = module.gateway_policy.mcp_gateway_url
+  alarm_topic_arn       = module.security_foundation.alerts_topic_arn
+  kms_key_arn           = module.security_foundation.data_kms_key_arn
+  schedule_minutes      = var.canary_schedule_minutes
+  latency_ms            = var.canary_latency_ms
+  success_threshold_pct = var.canary_success_threshold_pct
+}
+
 module "gateway_policy" {
   source = "./modules/gateway-policy"
 

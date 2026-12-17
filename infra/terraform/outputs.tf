@@ -97,6 +97,15 @@ output "audit_trail" {
   } : null
 }
 
+output "canary" {
+  description = "The Gateway canary, its alarm and its dashboard, or null when it is not created here."
+  value = var.create_canary ? {
+    canary_name    = module.canary[0].canary_name
+    alarm_name     = module.canary[0].alarm_name
+    dashboard_name = module.canary[0].dashboard_name
+  } : null
+}
+
 output "mcp_tools_lambda_arn" {
   description = "ARN of the MCP tools Lambda, or null when it is not created here."
   value       = var.create_mcp_tools ? module.mcp_tools[0].lambda_arn : null

@@ -116,7 +116,7 @@ organization as a whole. [GDPR_ERASURE.md](../GDPR_ERASURE.md) covers one part o
 
 | Criterion | Status | Evidence | Gap |
 |---|---|---|---|
-| A1.1 | Partial | `docs/SLO.md`, `infra/terraform/modules/slo`, `scripts/load_test.py` | Objectives, a dashboard, burn-rate and throttle visibility, and a load test. No capacity plan, and no measurement from a running system. |
+| A1.1 | Partial | `docs/SLO.md`, `infra/terraform/modules/slo`, `scripts/load_test.py`, `infra/terraform/modules/canary`, `docs/CANARY.md` | Objectives, a dashboard, burn-rate and throttle visibility, a load test, and an optional canary that probes the Gateway every five minutes. No capacity plan, and no measurement from a running system. |
 | A1.2 | Partial | `infra/terraform/modules/gateway-policy/targets.tf`, `infra/terraform/modules/hitl/main.tf`, `infra/terraform/modules/gdpr-erasure/main.tf` | Point-in-time recovery, deletion protection and versioning on the stateful tables and the schema bucket. Multi-zone behavior is what each AWS service gives. No backup plan, and no cross-region copy. |
 | A1.3 | Not addressed | | A recovery test has not been written or run. |
 

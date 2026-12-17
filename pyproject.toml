@@ -23,6 +23,7 @@ dev = [
     "shield-mcp-lambdas",
     "shield-registry-publisher",
     "shield-erasure",
+    "shield-canary",
     "pytest>=8.3",
     "hypothesis>=6.120",
     "pyyaml>=6.0",
@@ -59,6 +60,7 @@ shield-hitl = { workspace = true }
 shield-mcp-lambdas = { workspace = true }
 shield-registry-publisher = { workspace = true }
 shield-erasure = { workspace = true }
+shield-canary = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["red-team/tests", "benchmarks/tests", "red-team/pbt", "red-team/evaluators/tests", "packages", "control-library/tests", "agents", "interceptors", "tools", "scripts/tests", "infra/terraform/tests"]

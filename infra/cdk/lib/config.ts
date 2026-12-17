@@ -72,6 +72,12 @@ export interface ShieldConfig {
   readonly auditBypassPrincipalArns: readonly string[];
   /** CloudTrail data event resource types to record. Undefined uses the default (Gateway, Memory, Runtime, policy engine, guardrails, model calls). An empty list records no data events. */
   readonly auditDataEventResourceTypes?: readonly string[];
+  /** Create the Gateway canary (CloudWatch Synthetics): one anonymous request to the MCP Gateway every few minutes, an alarm and a dashboard. */
+  readonly createCanary: boolean;
+  readonly canaryScheduleMinutes: number;
+  /** A run fails when the Gateway takes longer than this to answer. */
+  readonly canaryLatencyMs: number;
+  readonly canarySuccessThresholdPct: number;
   /** Create the GDPR Article 17 erasure Lambda and its audit table. Invoked with IAM only. Needs createLambdas. */
   readonly createGdprErasure: boolean;
   /** anonymize replaces the person's identifier in approval records with a one-way marker and keeps the records. keep leaves them. */
@@ -142,6 +148,10 @@ const DEFAULTS: ShieldConfig = {
   auditObjectLockMode: "GOVERNANCE",
   auditBypassPrincipalArns: [],
   auditDataEventResourceTypes: undefined,
+  createCanary: false,
+  canaryScheduleMinutes: 5,
+  canaryLatencyMs: 2000,
+  canarySuccessThresholdPct: 90,
   createGdprErasure: false,
   erasureApprovalsMode: "anonymize",
   enableAdversarialFixtures: false,

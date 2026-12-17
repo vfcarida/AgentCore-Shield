@@ -123,6 +123,26 @@ cut off from the Gateway, or the metrics stopped arriving with the dimension the
 **Do.** Restore the path if callers are cut off. If the dimensions differ from what the dashboard reads, change them
 as `docs/SLO.md` describes.
 
+## `<prefix>-canary-failure` (off unless the canary is created)
+
+**Means.** The Gateway canary succeeded in less than 90 percent of its runs for two periods in a row, or stopped
+reporting. Each run sends one request with no credentials and expects a denial in time (`docs/CANARY.md`).
+
+**Check.** Read the log group of the canary (`/aws/lambda/cwsyn-<prefix>-gw-canary-*`). Each failed run logs
+`canary_failed` with the host and a reason.
+
+- **"accepted an anonymous request".** The Gateway answered an unauthenticated call with 2xx. Treat it as a security
+  incident now, not at the end of the day. Check the Gateway's authorizer configuration, and who changed it (the audit
+  trail, if you created it, and the drift check in `docs/DRIFT_DETECTION.md`). Do not add a permit to make it pass.
+- **"unexpected HTTP status" 5xx, or "no answer".** The Gateway is down or unreachable. Follow `<prefix>-slo-error-burn-fast`.
+- **"over the limit".** Follow `<prefix>-slo-latency-p99`.
+- **No runs at all.** Check the state of the canary (`aws synthetics get-canary --name <prefix>-gw-canary`). A stopped
+  canary, a retired runtime version or a missing permission all look like silence, and the alarm treats silence as
+  failure.
+
+**Do.** Fix the cause. If the canary itself is wrong (the Gateway was changed on purpose and now answers another
+status), change the script and its test, not the alarm.
+
 ## A payment waits for approval too long
 
 Not an alarm. The approval workflow has its own notification topic, separate from the alerts topic, so approval details

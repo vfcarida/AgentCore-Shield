@@ -22,6 +22,7 @@ def test_every_notifying_alarm_in_the_slo_doc_has_a_runbook_section():
 
 def test_the_alarm_names_in_the_runbook_exist_in_the_templates():
     tf = SLO_TF + (REPO / "infra" / "terraform" / "modules" / "security-foundation" / "alerts.tf").read_text(encoding="utf-8")
+    tf += (REPO / "infra" / "terraform" / "modules" / "canary" / "main.tf").read_text(encoding="utf-8")
     for name in re.findall(r"^## `<prefix>-([a-z0-9-]+)`", RUNBOOK, flags=re.MULTILINE):
         assert name.replace("slo-", "") in tf or name in tf, f"{name} is not defined in the Terraform modules"
 
