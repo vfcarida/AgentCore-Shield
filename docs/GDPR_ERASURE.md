@@ -104,7 +104,10 @@ To check whether a person was erased, hash `tenant#actor` and look for the hash.
 - **Your tool back ends.** The demo tables in `modules/mcp-tools` and the systems behind your own Gateway targets hold
   your customers' data. Erase there with your own process.
 - **The identity provider.** Delete the person's user in Cognito (or your IdP) yourself.
-- **CloudTrail, CloudWatch metrics and Bedrock model invocation logs, if you turned them on.** Check their retention.
+- **The audit trail bucket, if you turned it on.** CloudTrail records the actor ID of Memory calls, including the calls
+  that this function makes, and the files are locked until their retention ends. See
+  [AUDIT_LOGGING.md](AUDIT_LOGGING.md), "Personal data and erasure".
+- **CloudWatch metrics and Bedrock model invocation logs, if you turned them on.** Check their retention.
 - **Copies you made:** exports, notebooks, tickets, e-mails.
 - **Other data subjects.** An event may mention a second person. The function erases by the actor, not by content.
 

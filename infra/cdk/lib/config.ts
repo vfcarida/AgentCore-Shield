@@ -60,6 +60,18 @@ export interface ShieldConfig {
   readonly approverEmails: readonly string[];
   /** Create the MCP tools Lambda and a Gateway target for each tool schema it serves. Needs createHitl. */
   readonly createMcpTools: boolean;
+  /** Days that CloudWatch Logs keeps the logs of the Lambda functions this stack creates. CloudWatch Logs cannot make logs immutable: see docs/AUDIT_LOGGING.md. */
+  readonly logRetentionDays: number;
+  /** Create the audit trail: a CloudTrail trail for the Bedrock and AgentCore calls, delivered to an S3 bucket with Object Lock and its own KMS key. Data events are billed per event. */
+  readonly createAuditTrail: boolean;
+  /** Days that Object Lock keeps each audit log file. */
+  readonly auditRetentionDays: number;
+  /** GOVERNANCE (a named principal can bypass) or COMPLIANCE (nobody can, and it cannot be undone). */
+  readonly auditObjectLockMode: "GOVERNANCE" | "COMPLIANCE";
+  /** IAM principals that may bypass GOVERNANCE retention on the audit bucket. Empty means nobody. */
+  readonly auditBypassPrincipalArns: readonly string[];
+  /** CloudTrail data event resource types to record. Undefined uses the default (Gateway, Memory, Runtime, policy engine, guardrails, model calls). An empty list records no data events. */
+  readonly auditDataEventResourceTypes?: readonly string[];
   /** Create the GDPR Article 17 erasure Lambda and its audit table. Invoked with IAM only. Needs createLambdas. */
   readonly createGdprErasure: boolean;
   /** anonymize replaces the person's identifier in approval records with a one-way marker and keeps the records. keep leaves them. */
@@ -124,6 +136,12 @@ const DEFAULTS: ShieldConfig = {
   hitlApprovalTopicArn: "",
   approverEmails: [],
   createMcpTools: false,
+  logRetentionDays: 30,
+  createAuditTrail: false,
+  auditRetentionDays: 90,
+  auditObjectLockMode: "GOVERNANCE",
+  auditBypassPrincipalArns: [],
+  auditDataEventResourceTypes: undefined,
   createGdprErasure: false,
   erasureApprovalsMode: "anonymize",
   enableAdversarialFixtures: false,

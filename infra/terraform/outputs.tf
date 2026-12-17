@@ -88,6 +88,15 @@ output "gdpr_erasure" {
   } : null
 }
 
+output "audit_trail" {
+  description = "The audit trail: the CloudTrail trail, the Object Lock bucket and the key, or null when it is not created here."
+  value = var.create_audit_trail ? {
+    trail_name  = module.audit_trail[0].trail_name
+    bucket_name = module.audit_trail[0].bucket_name
+    kms_key_arn = module.audit_trail[0].kms_key_arn
+  } : null
+}
+
 output "mcp_tools_lambda_arn" {
   description = "ARN of the MCP tools Lambda, or null when it is not created here."
   value       = var.create_mcp_tools ? module.mcp_tools[0].lambda_arn : null

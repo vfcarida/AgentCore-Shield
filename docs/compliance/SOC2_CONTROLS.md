@@ -94,7 +94,7 @@ organization as a whole. [GDPR_ERASURE.md](../GDPR_ERASURE.md) covers one part o
 | Criterion | Status | Evidence | Gap |
 |---|---|---|---|
 | CC7.1 | Partial | `.github/workflows/drift-detection.yml`, `docs/DRIFT_DETECTION.md` | Configuration drift is checked daily when set up, and the workflow is not running. Vulnerability detection is not covered. |
-| CC7.2 | Partial | `docs/SLO.md`, `infra/terraform/modules/slo`, `interceptors/memory-poisoning-guard` | Burn-rate, latency, policy-denial and drift alarms, and a memory guard that scores writes. None has run in a real account. |
+| CC7.2 | Partial | `docs/SLO.md`, `infra/terraform/modules/slo`, `interceptors/memory-poisoning-guard`, `infra/terraform/modules/audit-trail`, `docs/AUDIT_LOGGING.md` | Burn-rate, latency, policy-denial and drift alarms, a memory guard that scores writes, and an optional CloudTrail trail with Object Lock for the Bedrock and AgentCore calls. None has run in a real account, and CloudWatch Logs of the functions are not immutable. |
 | CC7.3 | Partial | `docs/RUNBOOK.md` | Each alarm has a section that says what to check. Classifying an event as an incident, and recording it, is yours. |
 | CC7.4 | Partial | `docs/RUNBOOK.md`, `SECURITY.md` | Steps for each alarm and a route for reports. No communication plan, on-call rota or exercise. |
 | CC7.5 | Partial | `docs/RUNBOOK.md`, `docs/GDPR_ERASURE.md` | Tables have point-in-time recovery, and the runbook says what to do after an incident. Recovery steps and their test are not written. |

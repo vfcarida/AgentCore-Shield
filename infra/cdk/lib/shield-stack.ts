@@ -8,6 +8,7 @@ import type { ShieldConfig } from "./config.js";
 import { ControlLibrary } from "./control-renderer.js";
 import { GatewayPolicy } from "./gateway-policy.js";
 import { GuardrailsAr } from "./guardrails-ar.js";
+import { AuditTrail } from "./audit-trail.js";
 import { GdprErasure } from "./gdpr-erasure.js";
 import { Hitl } from "./hitl.js";
 import { IdentityObo } from "./identity-obo.js";
@@ -43,6 +44,7 @@ export class ShieldStack extends Stack {
   readonly hitl?: Hitl;
   readonly mcpTools?: McpTools;
   readonly gdprErasure?: GdprErasure;
+  readonly auditTrail?: AuditTrail;
   readonly registryPublisher?: RegistryPublisher;
   readonly slo?: Slo;
   readonly runtimeV2: RuntimeV2;
@@ -141,6 +143,7 @@ export class ShieldStack extends Stack {
       architecture: config.lambdaArchitecture,
       adotLayerArn: config.adotLayerArn === "" ? undefined : config.adotLayerArn,
       adotSamplingRatio: config.adotSamplingRatio,
+      logRetentionDays: config.logRetentionDays,
     };
 
     // The interceptors are created before the Gateway that calls them, so the request interceptor finds the
@@ -155,6 +158,7 @@ export class ShieldStack extends Stack {
         architecture: config.lambdaArchitecture,
         adotLayerArn: config.adotLayerArn === "" ? undefined : config.adotLayerArn,
         adotSamplingRatio: config.adotSamplingRatio,
+        logRetentionDays: config.logRetentionDays,
       });
     }
 
@@ -180,6 +184,15 @@ export class ShieldStack extends Stack {
         approvalsTableName: this.hitl.approvalsTableName,
         approvalsTableArn: this.hitl.approvalsTable.attrArn,
         enableAdversarialFixtures: config.enableAdversarialFixtures,
+      });
+    }
+    if (config.createAuditTrail) {
+      this.auditTrail = new AuditTrail(this, "AuditTrail", {
+        namePrefix: config.namePrefix,
+        retentionDays: config.auditRetentionDays,
+        objectLockMode: config.auditObjectLockMode,
+        bypassPrincipalArns: config.auditBypassPrincipalArns,
+        dataEventResourceTypes: config.auditDataEventResourceTypes,
       });
     }
     if (config.createGdprErasure) {

@@ -295,6 +295,33 @@ run "erasure_without_the_guard_tables_is_refused" {
   }
   expect_failures = [var.create_gdpr_erasure]
 }
+run "creates_the_audit_trail_when_asked_and_not_before" {
+  command = apply
+  variables {
+    create_audit_trail          = true
+    audit_object_lock_mode      = "COMPLIANCE"
+    audit_retention_days        = 120
+    audit_bypass_principal_arns = []
+  }
+  assert {
+    condition     = output.audit_trail != null && output.audit_trail.trail_name == "shield-audit" && startswith(output.audit_trail.kms_key_arn, "arn:aws:kms:")
+    error_message = "The trail, its bucket and its own key are created and exported."
+  }
+}
+run "the_audit_trail_is_off_by_default" {
+  command = plan
+  assert {
+    condition     = length(module.audit_trail) == 0 && output.audit_trail == null
+    error_message = "Nothing that records or locks is created unless asked for."
+  }
+}
+run "log_retention_must_be_a_value_cloudwatch_accepts" {
+  command = plan
+  variables {
+    log_retention_days = 8
+  }
+  expect_failures = [var.log_retention_days]
+}
 run "tools_without_approvals_are_refused" {
   command = plan
   variables {

@@ -97,6 +97,7 @@ module "lambdas" {
   architecture        = var.lambda_architecture
   adot_layer_arn      = var.adot_layer_arn
   adot_sampling_ratio = var.adot_sampling_ratio
+  log_retention_days  = var.log_retention_days
 }
 
 module "hitl" {
@@ -116,6 +117,7 @@ module "hitl" {
   architecture        = var.lambda_architecture
   adot_layer_arn      = var.adot_layer_arn
   adot_sampling_ratio = var.adot_sampling_ratio
+  log_retention_days  = var.log_retention_days
 }
 
 module "mcp_tools" {
@@ -132,6 +134,7 @@ module "mcp_tools" {
   adot_layer_arn              = var.adot_layer_arn
   adot_sampling_ratio         = var.adot_sampling_ratio
   enable_adversarial_fixtures = var.enable_adversarial_fixtures
+  log_retention_days          = var.log_retention_days
 }
 
 module "gdpr_erasure" {
@@ -154,6 +157,26 @@ module "gdpr_erasure" {
   architecture         = var.lambda_architecture
   adot_layer_arn       = var.adot_layer_arn
   adot_sampling_ratio  = var.adot_sampling_ratio
+  log_retention_days   = var.log_retention_days
+}
+
+module "audit_trail" {
+  count  = var.create_audit_trail ? 1 : 0
+  source = "./modules/audit-trail"
+
+  name_prefix           = var.name_prefix
+  tags                  = local.tags
+  retention_days        = var.audit_retention_days
+  object_lock_mode      = var.audit_object_lock_mode
+  bypass_principal_arns = var.audit_bypass_principal_arns
+  data_event_resource_types = coalesce(var.audit_data_event_resource_types, [
+    "AWS::BedrockAgentCore::Gateway",
+    "AWS::BedrockAgentCore::Memory",
+    "AWS::BedrockAgentCore::Runtime",
+    "AWS::BedrockAgentCore::PolicyEngine",
+    "AWS::Bedrock::Guardrail",
+    "AWS::Bedrock::Model",
+  ])
 }
 
 module "gateway_policy" {
@@ -279,6 +302,7 @@ module "registry_publisher" {
   architecture               = var.lambda_architecture
   adot_layer_arn             = var.adot_layer_arn
   adot_sampling_ratio        = var.adot_sampling_ratio
+  log_retention_days         = var.log_retention_days
 }
 
 module "org_scps" {

@@ -268,6 +268,46 @@ variable "create_mcp_tools" {
   }
 }
 
+variable "log_retention_days" {
+  description = "Days that CloudWatch Logs keeps the logs of the Lambda functions this stack creates (interceptors, approval, tools, publisher, erasure). CloudWatch Logs cannot make logs immutable: see docs/AUDIT_LOGGING.md."
+  type        = number
+  default     = 30
+  validation {
+    condition     = contains([1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653], var.log_retention_days)
+    error_message = "log_retention_days must be a value that CloudWatch Logs accepts."
+  }
+}
+
+variable "create_audit_trail" {
+  description = "Create the audit trail (modules/audit-trail): a CloudTrail trail for the Bedrock and AgentCore calls, delivered to an S3 bucket with Object Lock and its own KMS key. Data events are billed per event."
+  type        = bool
+  default     = false
+}
+
+variable "audit_retention_days" {
+  description = "Days that Object Lock keeps each audit log file."
+  type        = number
+  default     = 90
+}
+
+variable "audit_object_lock_mode" {
+  description = "GOVERNANCE (a named principal can bypass) or COMPLIANCE (nobody can, not even root, and it cannot be undone). Read docs/AUDIT_LOGGING.md before choosing COMPLIANCE."
+  type        = string
+  default     = "GOVERNANCE"
+}
+
+variable "audit_bypass_principal_arns" {
+  description = "IAM principals that may bypass GOVERNANCE retention on the audit bucket. Empty means nobody."
+  type        = list(string)
+  default     = []
+}
+
+variable "audit_data_event_resource_types" {
+  description = "CloudTrail data event resource types to record. Null uses the module default (Gateway, Memory, Runtime, policy engine, guardrails, model calls). An empty list records no data events."
+  type        = list(string)
+  default     = null
+}
+
 variable "create_gdpr_erasure" {
   description = "Create the GDPR Article 17 erasure Lambda and its audit table (modules/gdpr-erasure). It is invoked with IAM only. Needs create_lambdas (the guard tables it erases from)."
   type        = bool
