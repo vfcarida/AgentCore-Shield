@@ -340,6 +340,13 @@ run "the_canary_is_off_by_default" {
     error_message = "Nothing that probes the Gateway is created unless asked for."
   }
 }
+run "the_user_pool_requires_mfa_unless_the_adopter_says_otherwise" {
+  command = plan
+  variables {
+    cognito_mfa_configuration = "OFF"
+  }
+  expect_failures = [var.cognito_mfa_configuration]
+}
 run "tools_without_approvals_are_refused" {
   command = plan
   variables {

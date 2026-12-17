@@ -41,6 +41,8 @@ export interface SecurityFoundationProps {
   readonly callbackUrls: readonly string[];
   readonly logoutUrls?: readonly string[];
   readonly cognitoDeletionProtection?: boolean;
+  /** ON (default) makes every user set up a TOTP authenticator at the first sign-in. OPTIONAL lets users choose. Cognito sets this for the whole pool, not per group. */
+  readonly mfaConfiguration?: "ON" | "OPTIONAL";
   readonly resourceServerIdentifier?: string;
   readonly oauthScopes?: Readonly<Record<string, string>>;
   /** Cognito group of the people who may decide human approvals. The approval API refuses everyone else. */
@@ -71,6 +73,9 @@ export class SecurityFoundation extends Construct {
 
   constructor(scope: Construct, id: string, props: SecurityFoundationProps) {
     super(scope, id);
+    if (props.mfaConfiguration !== undefined && !["ON", "OPTIONAL"].includes(props.mfaConfiguration)) {
+      throw new Error("mfaConfiguration must be ON or OPTIONAL. There is no OFF: the approvals of payments depend on who signed in.");
+    }
     const stack = Stack.of(this);
     const account = stack.account;
     const partition = stack.partition;
@@ -153,7 +158,7 @@ export class SecurityFoundation extends Construct {
     this.userPool = new cognito.CfnUserPool(this, "UserPool", {
       userPoolName: `${prefix}-users`,
       deletionProtection: props.cognitoDeletionProtection === false ? "INACTIVE" : "ACTIVE",
-      mfaConfiguration: "OPTIONAL",
+      mfaConfiguration: props.mfaConfiguration ?? "ON",
       enabledMfas: ["SOFTWARE_TOKEN_MFA"],
       usernameAttributes: ["email"],
       autoVerifiedAttributes: ["email"],

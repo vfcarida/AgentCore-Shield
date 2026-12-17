@@ -80,7 +80,7 @@ organization as a whole. [GDPR_ERASURE.md](../GDPR_ERASURE.md) covers one part o
 
 | Criterion | Status | Evidence | Gap |
 |---|---|---|---|
-| CC6.1 | Evidence | `control-library/cedar`, `packages/strands-agentcore-shield/src/strands_agentcore_shield/obo_identity.py`, `infra/terraform/modules/security-foundation/cognito.tf`, `infra/terraform/modules/identity-obo`, `docs/adr/0001-wildcard-resources.md` | Cedar denies by default. Tokens are verified and exchanged for narrower ones. Roles name their resources. MFA in the Cognito pool is optional, not required, so require it in your pool. |
+| CC6.1 | Evidence | `control-library/cedar`, `packages/strands-agentcore-shield/src/strands_agentcore_shield/obo_identity.py`, `infra/terraform/modules/security-foundation/cognito.tf`, `infra/terraform/modules/identity-obo`, `docs/adr/0001-wildcard-resources.md` | Cedar denies by default. Tokens are verified and exchanged for narrower ones. Roles name their resources. The Cognito pool requires a TOTP authenticator of every user by default (`mfa_configuration`, `cognitoMfaConfiguration`). Cognito sets this for the whole pool, not per group, and whether a deployed pool enforces it was not checked. |
 | CC6.2 | Partial | `infra/terraform/modules/security-foundation/cognito.tf` | No public sign-up, and the approver group starts empty. The process that registers, approves and reviews users before credentials are issued is yours. |
 | CC6.3 | Partial | `control-library/cedar`, `docs/HITL_APPROVAL.md`, `infra/terraform/modules/security-foundation/cognito.tf` | Access is by scope, tenant and group, and no token may both review and pay. Access reviews and removal on leaving are yours. |
 | CC6.4 | Not addressed | | Physical access to the data centers is AWS's. Cite the AWS SOC report as a subservice organization, and cover your own offices and devices yourself. |
@@ -165,7 +165,8 @@ For a Type II report the auditor samples evidence from the whole period. The rep
 
 1. **Evidence of operation.** Deploy to a development account, turn the alarms and the drift workflow on, and start
    collecting records. Without them there is nothing for a Type II period.
-2. **MFA.** The Cognito pool offers TOTP and does not require it (CC6.1). Require it for the approver group at least.
+2. **MFA.** The pool requires TOTP by default (CC6.1). It is pool-wide: Cognito cannot require it for one group, and a
+   machine client is not covered, so keep its secret in a secret store.
 3. **Review of changes (CC8.1).** Turn on branch protection and required reviews in GitHub, and add a second code owner.
 4. **Vulnerability and dependency scanning (CC6.8, CC7.1).** The scans exist. Read the accepted findings in
    `security/` against how the code uses them, and keep their review dates current.

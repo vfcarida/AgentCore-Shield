@@ -52,6 +52,7 @@ module "security_foundation" {
   tags                         = local.tags
   cognito_domain_prefix        = var.cognito_domain_prefix
   enable_demo_scopes           = var.enable_demo_scopes
+  mfa_configuration            = var.cognito_mfa_configuration
   callback_urls                = var.callback_urls
   logout_urls                  = var.logout_urls
   alert_emails                 = var.alert_emails

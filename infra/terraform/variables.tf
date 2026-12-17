@@ -308,6 +308,16 @@ variable "audit_data_event_resource_types" {
   default     = null
 }
 
+variable "cognito_mfa_configuration" {
+  description = "ON makes every user of the Cognito pool set up a TOTP authenticator at the first sign-in. OPTIONAL lets users choose. Cognito sets this for the whole pool, not per group."
+  type        = string
+  default     = "ON"
+  validation {
+    condition     = contains(["ON", "OPTIONAL"], var.cognito_mfa_configuration)
+    error_message = "cognito_mfa_configuration must be ON or OPTIONAL."
+  }
+}
+
 variable "create_canary" {
   description = "Create the Gateway canary (modules/canary): a CloudWatch Synthetics canary that sends one anonymous request to the MCP Gateway every few minutes, an alarm and a dashboard. Run scripts/build_canary.py first."
   type        = bool

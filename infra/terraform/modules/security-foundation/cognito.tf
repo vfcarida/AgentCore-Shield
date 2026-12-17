@@ -4,7 +4,7 @@
 resource "aws_cognito_user_pool" "this" {
   name                     = "${var.name_prefix}-users"
   deletion_protection      = var.cognito_deletion_protection ? "ACTIVE" : "INACTIVE"
-  mfa_configuration        = "OPTIONAL"
+  mfa_configuration        = var.mfa_configuration
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
 

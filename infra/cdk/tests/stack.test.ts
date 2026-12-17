@@ -32,6 +32,12 @@ describe("security foundation", () => {
     });
   });
 
+  it("requires MFA of every user by default, and lets the adopter leave it optional but not turn it off", () => {
+    synth().hasResourceProperties("AWS::Cognito::UserPool", { MfaConfiguration: "ON", EnabledMfas: ["SOFTWARE_TOKEN_MFA"] });
+    synth({ cognitoMfaConfiguration: "OPTIONAL" }).hasResourceProperties("AWS::Cognito::UserPool", { MfaConfiguration: "OPTIONAL" });
+    expect(() => synth({ cognitoMfaConfiguration: "OFF" })).toThrow(/mfaConfiguration/);
+  });
+
   it("defines every role scope the policies check and none of the three demo scopes", () => {
     const [server] = Object.values(t.findResources("AWS::Cognito::UserPoolResourceServer")) as Array<{ Properties: { Scopes: Array<{ ScopeName: string }> } }>;
     const names = server?.Properties.Scopes.map((s) => s.ScopeName) ?? [];

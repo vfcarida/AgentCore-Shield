@@ -163,6 +163,30 @@ run "user_pool_password_policy_and_mfa" {
     error_message = "TOTP MFA is available to users."
   }
 }
+run "mfa_is_required_by_default" {
+  command = apply
+  assert {
+    condition     = aws_cognito_user_pool.this.mfa_configuration == "ON" && aws_cognito_user_pool.this.software_token_mfa_configuration[0].enabled
+    error_message = "Every user signs in with a TOTP authenticator."
+  }
+}
+run "mfa_can_be_left_optional" {
+  command = apply
+  variables {
+    mfa_configuration = "OPTIONAL"
+  }
+  assert {
+    condition     = aws_cognito_user_pool.this.mfa_configuration == "OPTIONAL"
+    error_message = "OPTIONAL is a choice of the adopter."
+  }
+}
+run "mfa_cannot_be_turned_off" {
+  command = plan
+  variables {
+    mfa_configuration = "OFF"
+  }
+  expect_failures = [var.mfa_configuration]
+}
 run "alerts_topic_is_encrypted_and_subscribed" {
   command = apply
   assert {

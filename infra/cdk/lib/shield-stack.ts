@@ -68,6 +68,7 @@ export class ShieldStack extends Stack {
       callbackUrls: config.callbackUrls,
       logoutUrls: config.logoutUrls,
       cognitoDeletionProtection: config.cognitoDeletionProtection,
+      mfaConfiguration: config.cognitoMfaConfiguration,
       enableDemoScopes: config.enableDemoScopes,
       alertEmails: config.alertEmails,
     });

@@ -72,6 +72,8 @@ export interface ShieldConfig {
   readonly auditBypassPrincipalArns: readonly string[];
   /** CloudTrail data event resource types to record. Undefined uses the default (Gateway, Memory, Runtime, policy engine, guardrails, model calls). An empty list records no data events. */
   readonly auditDataEventResourceTypes?: readonly string[];
+  /** ON (default) makes every user of the Cognito pool set up a TOTP authenticator at the first sign-in. OPTIONAL lets users choose. Cognito sets this for the whole pool, not per group. */
+  readonly cognitoMfaConfiguration: "ON" | "OPTIONAL";
   /** Create the Gateway canary (CloudWatch Synthetics): one anonymous request to the MCP Gateway every few minutes, an alarm and a dashboard. */
   readonly createCanary: boolean;
   readonly canaryScheduleMinutes: number;
@@ -148,6 +150,7 @@ const DEFAULTS: ShieldConfig = {
   auditObjectLockMode: "GOVERNANCE",
   auditBypassPrincipalArns: [],
   auditDataEventResourceTypes: undefined,
+  cognitoMfaConfiguration: "ON",
   createCanary: false,
   canaryScheduleMinutes: 5,
   canaryLatencyMs: 2000,
