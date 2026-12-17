@@ -18,7 +18,7 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.12",
     "aws-cdk": "2.1149.0",
     "tsx": "4.23.15",
     "typescript": "~5.9.3",
