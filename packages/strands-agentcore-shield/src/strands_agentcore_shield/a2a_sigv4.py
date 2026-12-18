@@ -97,9 +97,10 @@ def _canonical_ipv4(host: str) -> ipaddress.IPv4Address | None | object:
     if len(labels) > 4:
         return _INVALID
     numbers = [_ipv4_number(p) for p in labels]
-    if any(n is None for n in numbers):
+    parsed = [n for n in numbers if n is not None]
+    if len(parsed) != len(numbers):
         return _INVALID
-    *head, last = numbers
+    *head, last = parsed
     if any(n > 255 for n in head) or last >= 256 ** (5 - len(labels)):
         return _INVALID
     value = last

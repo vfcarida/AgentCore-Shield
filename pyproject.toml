@@ -32,6 +32,9 @@ dev = [
     "pyarrow>=26.0.1",
     "jsonschema>=4.26",
     "z3-solver>=5.5.0",
+    "bandit>=1.9.4",
+    "mypy>=2.5.0",
+    "pytest-cov>=7.1.0",
     "matplotlib>=3.9",
 ]
 docs = [
@@ -66,6 +69,13 @@ shield-canary = { workspace = true }
 [tool.pytest.ini_options]
 testpaths = ["red-team/tests", "benchmarks/tests", "red-team/pbt", "red-team/evaluators/tests", "packages", "control-library/tests", "agents", "interceptors", "tools", "scripts/tests", "infra/terraform/tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.mypy]
+python_version = "3.12"
+# boto3 and botocore ship no type information.
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*"]
+ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 100

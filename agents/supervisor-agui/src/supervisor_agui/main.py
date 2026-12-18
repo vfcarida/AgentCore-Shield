@@ -85,7 +85,8 @@ def main() -> None:
     values = load_ssm_config(ssm, bootstrap.ssm_prefix, REQUIRED_KEYS, OPTIONAL_KEYS)
     cfg = SupervisorConfig.from_ssm(values, bootstrap.region)
     deps = build_deps(cfg, ssm)
-    server = create_server(create_app(deps), "0.0.0.0", PORT, deps.shutdown)
+    # The AgentCore Runtime reaches the container on all interfaces.
+    server = create_server(create_app(deps), "0.0.0.0", PORT, deps.shutdown)  # nosec B104
     server.run()
 
 

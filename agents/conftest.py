@@ -4,7 +4,8 @@ import socket
 
 import pytest
 
-_LOCAL = {"127.0.0.1", "::1", "localhost", "0.0.0.0"}
+# Addresses a test may connect to, not a bind.
+_LOCAL = {"127.0.0.1", "::1", "localhost", "0.0.0.0"}  # nosec B104
 
 
 def _guard(original):

@@ -28,3 +28,4 @@ override.tf
 
 # MkDocs output (docs/sdk, mkdocs.yml)
 site/
+.coverage

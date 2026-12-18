@@ -42,7 +42,7 @@ def test_the_number_of_findings_and_the_open_one_match_the_findings_file():
 
 def test_the_page_lists_every_phase_the_script_runs():
     for name, *_ in vr.quick_phases():
-        keyword = {"Controls": "Controls", "Terraform": "Terraform and CDK", "Power": "power", "diagrams": "diagrams", "Scenario": "scenario files", "links": "links", "Lint": "Lint"}
+        keyword = {"Controls": "Controls", "Terraform": "Terraform and CDK", "Power": "power", "diagrams": "diagrams", "Scenario": "scenario files", "links": "links", "Lint": "Lint", "mypy": "mypy", "bandit": "bandit"}
         assert any(word.lower() in DOC.lower() for key, word in keyword.items() if key.lower() in name.lower()), name
     assert "Red-team, all suites" in DOC and "whole test suite" in DOC
 

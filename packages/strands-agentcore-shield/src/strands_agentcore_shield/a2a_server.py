@@ -122,7 +122,8 @@ def build_specialist_app(
 
     server = A2AServer(
         agent,
-        host="0.0.0.0",
+        # The AgentCore Runtime reaches the container on all interfaces.
+        host="0.0.0.0",  # nosec B104
         port=port,
         http_url=public_url,
         serve_at_root=True,

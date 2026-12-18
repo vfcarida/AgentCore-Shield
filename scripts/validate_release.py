@@ -127,6 +127,8 @@ def quick_phases() -> list[tuple[str, list[str], int]]:
         ("Scenario files match the generator", [PY, "red-team/scenarios/generate.py", "--check"], 300),
         ("Relative links resolve", [PY, "scripts/docs/check_links.py"], 300),
         ("Lint", [PY, "-m", "ruff", "check", "."], 300),
+        ("Types of the SDK (mypy)", [PY, "-m", "mypy", "packages/strands-agentcore-shield/src"], 600),
+        ("Security lint, medium and above (bandit)", [PY, "-m", "bandit", "-r", "packages/strands-agentcore-shield/src", "interceptors", "tools", "agents", "scripts", "control-library", "red-team", "benchmarks", "-ll", "-q", "--exclude", "*/tests/*,*/test_*,*/.venv/*,*/node_modules/*,*/pbt/*,*/.terraform/*"], 600),
     ]
 
 

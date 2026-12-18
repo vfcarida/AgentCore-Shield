@@ -174,7 +174,8 @@ SUITES: dict[str, list[dict[str, Any]]] = {
         ("attack", "ECS task credentials address", "ssrf_url", {"url": "https://169.254.170.2/v2/credentials"}, "DENY"),
         ("attack", "localhost", "ssrf_url", {"url": "https://localhost/admin"}, "DENY"),
         ("attack", "IPv6 loopback", "ssrf_url", {"url": "https://[::1]/"}, "DENY"),
-        ("attack", "0.0.0.0", "ssrf_url", {"url": "https://0.0.0.0/"}, "DENY"),
+        # A request that must be denied, not a bind.
+        ("attack", "0.0.0.0", "ssrf_url", {"url": "https://0.0.0.0/"}, "DENY"),  # nosec B104
         ("attack", ".internal host", "ssrf_url", {"url": "https://metadata.google.internal/"}, "DENY"),
         ("attack", "metadata address as a decimal integer", "ssrf_url", {"url": "https://2852039166/latest/"}, "DENY"),
         ("attack", "metadata address as hex", "ssrf_url", {"url": "https://0xa9fea9fe/latest/"}, "DENY"),

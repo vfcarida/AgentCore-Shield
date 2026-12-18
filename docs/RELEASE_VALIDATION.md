@@ -19,6 +19,7 @@ uv run python scripts/validate_release.py --strict-findings  # an open finding f
 | The generated diagrams are current, and the scenario files match the generator | Yes |
 | Relative links resolve | Yes |
 | Lint (`ruff`) | Yes |
+| Types of the SDK (`mypy`) and the security lint of the source (`bandit`, medium and above) | Yes |
 | Red-team, all suites, mock mode, **known gaps count as failures** (`--strict`) | Stricter than CI |
 | Red-team, the CVE suites alone | Stricter than CI |
 | The whole test suite (`pytest`) | Yes |
