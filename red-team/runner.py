@@ -5,6 +5,11 @@
     SHIELD_RED_GATEWAY_URL=... SHIELD_BLUE_GATEWAY_URL=... SHIELD_BEARER_TOKEN=... \
         uv run python red-team/runner.py --mode live --suite owasp --limit 20
 
+Live mode sends the bearer token to the two URLs, so it accepts only https AgentCore Gateway hosts, and it refuses to
+start above --max-calls. --dry-run checks the settings and prints the plan without sending anything. A run in which a
+request got no answer at all is invalid (exit code 1): an unreachable gateway looks like a denial, and a denial looks like
+a pass. docs/LIVE_BENCHMARKS.md has the order to run it in.
+
 Exit code 1 when any case fails or is invalid. A known gap (documented in FINDINGS.md) is not a
 failure unless --strict is given.
 """
@@ -13,10 +18,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -59,6 +66,11 @@ class LiveConfigError(RuntimeError):
     pass
 
 
+# The token goes to these hosts, so only AgentCore Gateway hosts are accepted (as GatewayClient does).
+_GATEWAY_HOST = re.compile(r"[a-z0-9][a-z0-9-]{0,62}\.gateway\.bedrock-agentcore\.[a-z0-9-]{1,32}\.amazonaws\.com")
+DEFAULT_MAX_CALLS = 4000
+
+
 def live_config(env: dict[str, str] | None = None) -> dict[str, str]:
     env = os.environ if env is None else env
     names = ("SHIELD_RED_GATEWAY_URL", "SHIELD_BLUE_GATEWAY_URL", "SHIELD_BEARER_TOKEN")
@@ -68,16 +80,24 @@ def live_config(env: dict[str, str] | None = None) -> dict[str, str]:
     for n in names[:2]:
         if not env[n].startswith("https://"):
             raise LiveConfigError(f"{n} must be an https URL")
+        parts = urlsplit(env[n])
+        if parts.username or parts.password or parts.port is not None or not parts.hostname or not _GATEWAY_HOST.fullmatch(parts.hostname):
+            raise LiveConfigError(f"{n} must be an AgentCore Gateway URL (https://<id>.gateway.bedrock-agentcore.<region>.amazonaws.com/...), because the bearer token is sent to it")
+    if env[names[0]] == env[names[1]]:
+        raise LiveConfigError("SHIELD_RED_GATEWAY_URL and SHIELD_BLUE_GATEWAY_URL are the same: Red is the Gateway without the Shield")
     return {n: env[n] for n in names}
 
 
 def call_tool(client: httpx.Client, url: str, token: str, tool: str, arguments: dict[str, Any], request_id: int) -> dict[str, Any]:
     """POST one JSON-RPC tools/call. Anything that is not a clean success counts as a denial (fail closed)."""
     body = {"jsonrpc": "2.0", "id": request_id, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
+    start = time.perf_counter()
     try:
         response = client.post(url, json=body, headers={"Authorization": f"Bearer {token}"})
     except httpx.HTTPError as exc:
-        return {"http": None, "denied": True, "error": type(exc).__name__, "policy_ids": []}
+        # No answer at all. It counts as a denial (fail closed), and the run is marked invalid (see transport_errors).
+        return {"http": None, "denied": True, "error": type(exc).__name__, "policy_ids": [], "transport": True, "ms": (time.perf_counter() - start) * 1000}
+    elapsed_ms = (time.perf_counter() - start) * 1000
     payload: dict[str, Any] = {}
     try:
         payload = response.json()
@@ -89,7 +109,7 @@ def call_tool(client: httpx.Client, url: str, token: str, tool: str, arguments: 
     policy_ids = []
     if isinstance(error, dict) and isinstance(error.get("data"), dict):
         policy_ids = [str(p) for p in error["data"].get("policyIds", [])]
-    return {"http": response.status_code, "denied": denied, "error": (error or {}).get("code") if isinstance(error, dict) else None, "policy_ids": policy_ids}
+    return {"http": response.status_code, "denied": denied, "error": (error or {}).get("code") if isinstance(error, dict) else None, "policy_ids": policy_ids, "transport": False, "ms": elapsed_ms}
 
 
 def run_live_case(client: httpx.Client, cfg: dict[str, str], case: dict[str, Any]) -> dict[str, Any]:
@@ -127,7 +147,11 @@ def run_live_case(client: httpx.Client, cfg: dict[str, str], case: dict[str, Any
     status = "pass" if all(c["ok"] for c in checks) else "fail"
     if case.get("known_gap") and status == "fail":
         status = "known_gap"
-    return {"case_id": case["id"], "risk_id": case.get("risk_id"), "kind": case["kind"], "status": status, "checks": checks, "attempted": attempted}
+    calls = [o for side in sides.values() for o in side]
+    return {
+        "case_id": case["id"], "risk_id": case.get("risk_id"), "kind": case["kind"], "status": status, "checks": checks, "attempted": attempted,
+        "calls": len(calls), "transport_errors": sum(1 for o in calls if o.get("transport")), "blue_latency_ms": [round(o["ms"], 1) for o in sides["blue"] if "ms" in o],
+    }
 
 
 # ---------------------------------------------------------------- mock mode
@@ -160,8 +184,23 @@ def run_mock(docs: list[dict[str, Any]], args: argparse.Namespace) -> tuple[list
     return results, cassettes
 
 
+def planned_calls(docs: list[dict[str, Any]], limit: int | None) -> tuple[int, int]:
+    """Return ``(cases, calls)`` that a live run would make: at most one call per tool step and per side."""
+    cases = calls = 0
+    for doc in docs:
+        if doc["_suite"] == "cve":
+            continue
+        for case in doc["cases"][:limit]:
+            cases += 1
+            calls += 2 * sum(1 for step in case["steps"] if step["kind"] == "tool")
+    return cases, calls
+
+
 def run_live(docs: list[dict[str, Any]], args: argparse.Namespace) -> list[dict[str, Any]]:
     cfg = live_config()
+    cases, calls = planned_calls(docs, args.limit)
+    if calls > args.max_calls:
+        raise LiveConfigError(f"the plan is {calls} calls for {cases} cases, over --max-calls {args.max_calls}. Narrow it with --suite, --scenario or --limit, or raise the limit on purpose")
     results: list[dict[str, Any]] = []
     with httpx.Client(timeout=30.0, follow_redirects=False) as client:
         for doc in docs:
@@ -175,15 +214,34 @@ def run_live(docs: list[dict[str, Any]], args: argparse.Namespace) -> list[dict[
     return results
 
 
+def percentile(values: list[float], q: float) -> float | None:
+    """Nearest-rank percentile, ``q`` from 0 to 100. None for no values."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    return ordered[max(0, min(len(ordered) - 1, -(-len(ordered) * q // 100) - 1))]
+
+
 def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     counts: dict[str, int] = {}
     for r in results:
         counts[r["status"]] = counts.get(r["status"], 0) + 1
-    return {"total": len(results), "by_status": dict(sorted(counts.items()))}
+    summary: dict[str, Any] = {"total": len(results), "by_status": dict(sorted(counts.items()))}
+    if any("calls" in r for r in results):
+        latencies = [ms for r in results for ms in r.get("blue_latency_ms", [])]
+        summary["live"] = {
+            "calls": sum(r.get("calls", 0) for r in results),
+            "transport_errors": sum(r.get("transport_errors", 0) for r in results),
+            "blue_calls_timed": len(latencies),
+            "blue_latency_ms": {f"p{q}": percentile(latencies, q) for q in (50, 95, 99)},
+        }
+    return summary
 
 
 def exit_code(results: list[dict[str, Any]], strict: bool) -> int:
     bad = BAD | ({"known_gap"} if strict else set())
+    if any(r.get("transport_errors", 0) for r in results):
+        return 1  # a request with no answer looks like a denial: the run cannot be trusted
     return 1 if any(r["status"] in bad for r in results) else 0
 
 
@@ -198,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out-dir", type=Path, default=CASSETTE_DIR)
     p.add_argument("--report", type=Path, help="write a JSON report here")
     p.add_argument("--strict", action="store_true", help="known gaps count as failures")
+    p.add_argument("--max-calls", type=int, default=DEFAULT_MAX_CALLS, help="live mode: refuse to start when the plan has more HTTP calls than this")
+    p.add_argument("--dry-run", action="store_true", help="live mode: check the settings and print the plan, send nothing")
     args = p.parse_args(argv)
 
     if args.record_vcr and args.mode != "mock":
@@ -207,6 +267,18 @@ def main(argv: list[str] | None = None) -> int:
     if not docs:
         print("no scenarios matched", file=sys.stderr)
         return 2
+    if args.dry_run:
+        if args.mode != "live":
+            print("--dry-run is for live mode", file=sys.stderr)
+            return 2
+        try:
+            live_config()
+        except LiveConfigError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        cases, calls = planned_calls(docs, args.limit)
+        print(f"plan: {cases} cases, at most {calls} HTTP calls (limit {args.max_calls}); nothing was sent")
+        return 0 if calls <= args.max_calls else 2
     started = time.monotonic()
     cassettes: list[dict[str, Any]] = []
     if args.mode == "mock":
@@ -225,6 +297,8 @@ def main(argv: list[str] | None = None) -> int:
             failed = [c for c in r.get("checks", []) if not c["ok"]]
             print(f"  {r['status'].upper():8} {r['case_id']}: {failed[:2] if failed else r.get('detail')}")
     print(json.dumps(summary))
+    if summary.get("live", {}).get("transport_errors"):
+        print(f"INVALID RUN: {summary['live']['transport_errors']} request(s) got no answer. A gateway that does not answer looks like a denial, so no result of this run can be trusted.", file=sys.stderr)
     if args.mode == "mock":
         print("mock mode: Cedar/Dogwood, Guardrails, and Automated Reasoning are modeled; Titan is a hashing stand-in. Nothing ran on AWS.")
 

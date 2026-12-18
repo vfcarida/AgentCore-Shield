@@ -138,6 +138,7 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | What is protected, the trust boundaries, which threats the controls answer and what remains |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | What to check and do when each alarm fires |
 | [docs/GDPR_ERASURE.md](docs/GDPR_ERASURE.md) | Erasing one person (GDPR Article 17): what is deleted, how to submit a request, the audit record, and what is not covered |
+| [docs/LIVE_BENCHMARKS.md](docs/LIVE_BENCHMARKS.md) | The order to run the red-team and the matrix against AWS, what each guard does, and how to read a live result (none has been run) |
 | [docs/CANARY.md](docs/CANARY.md) | The Gateway canary: one anonymous request every five minutes that must be denied fast, its alarm and dashboard, and what it does not cover |
 | [docs/SECURITY_SCANNING.md](docs/SECURITY_SCANNING.md) | The dependency and Terraform scans, the reviewed baselines they compare with, and the findings that are accepted for now |
 | [docs/RECOVERY.md](docs/RECOVERY.md) | What is stored, how each store is protected, how to restore it, and the drills that would prove it (none has been run) |

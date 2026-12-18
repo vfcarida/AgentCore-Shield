@@ -44,6 +44,8 @@ uv run python red-team/runner.py --mode live --suite owasp --limit 20
 
 The runner posts JSON-RPC `tools/call` to both gateways. A 401, a 403, a JSON-RPC error, `isError`, or a network error counts as a denial. It checks that Red lets the attack through, Blue stops it, the HTTP status, and the Cedar `policyIds` in the error data. It cannot see trajectories, Titan scores, or Automated Reasoning proofs over HTTP; those come from AgentCore Observability and Evaluations (spec task 14). Live mode has not been run against AWS.
 
+The token goes only to https AgentCore Gateway hosts, and Red and Blue must differ. `--dry-run` checks the settings and prints the plan without sending anything. `--max-calls` (4,000 by default; the 1,500 OWASP cases are about 2,930 calls) refuses a bigger plan. A request that gets no answer looks like a denial, so a run that has one is invalid: it prints `INVALID RUN` and exits with 1. The summary has `live.blue_latency_ms` (p50, p95, p99). [docs/LIVE_BENCHMARKS.md](../docs/LIVE_BENCHMARKS.md) has the order to run it in.
+
 ## Layout
 
 | Path | Purpose |
