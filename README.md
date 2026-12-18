@@ -1,5 +1,8 @@
 # AgentCore Shield
 
+[![CI](https://github.com/vfcarida/AgentCore-Shield/actions/workflows/ci.yml/badge.svg)](https://github.com/vfcarida/AgentCore-Shield/actions/workflows/ci.yml) [![Security scans](https://github.com/vfcarida/AgentCore-Shield/actions/workflows/security.yml/badge.svg)](https://github.com/vfcarida/AgentCore-Shield/actions/workflows/security.yml) [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+
+
 Security controls for agents built on Amazon Bedrock AgentCore and the Strands Agents SDK. The repository holds the control library (Cedar, Dogwood, Guardrails, Automated Reasoning, IAM SCP), the Gateway interceptors, five example agents, a Terraform stack, a red-team suite with 1,500 generated cases, and an offline Playground that replays recorded Red/Blue runs for all 20 OWASP risks.
 
 <p align="center">
@@ -138,6 +141,8 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | What is protected, the trust boundaries, which threats the controls answer and what remains |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | What to check and do when each alarm fires |
 | [docs/GDPR_ERASURE.md](docs/GDPR_ERASURE.md) | Erasing one person (GDPR Article 17): what is deleted, how to submit a request, the audit record, and what is not covered |
+| [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) | A checklist in which a box is checked only when a check or a document shows it, the review results (mypy, bandit, coverage), and the steps to release |
+| [CHANGELOG.md](CHANGELOG.md) | What changed, from the commit history. Nothing has been released |
 | [docs/RELEASE_VALIDATION.md](docs/RELEASE_VALIDATION.md) | The release gate (`scripts/validate_release.py`): everything that can be checked offline in one command, the last result, and what cannot be checked |
 | [docs/AUTOMATED_REASONING.md](docs/AUTOMATED_REASONING.md) | What Automated Reasoning is here, a solver proof of which refund rules are enforced (two of five) and the decision that is open |
 | [docs/LIVE_BENCHMARKS.md](docs/LIVE_BENCHMARKS.md) | The order to run the red-team and the matrix against AWS, what each guard does, and how to read a live result (none has been run) |
