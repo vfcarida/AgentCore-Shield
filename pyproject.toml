@@ -31,6 +31,7 @@ dev = [
     "moto[dynamodb,sns,ssm,s3]>=5.0",
     "pyarrow>=26.0.1",
     "jsonschema>=4.26",
+    "z3-solver>=5.5.0",
     "matplotlib>=3.9",
 ]
 docs = [
