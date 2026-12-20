@@ -80,6 +80,18 @@ describe("McpTools", () => {
     expect(Object.keys(vars(t, "shield-mcp-tools"))).not.toContain("ADVERSARIAL_FIXTURES");
   });
 
+  it("gives the compliance check the pinned guardrail and only that one, as in Terraform", () => {
+    const g = "arn:aws:bedrock:us-east-1:111122223333:guardrail/abcdefghij12";
+    const on = tools({ guardrailArn: g, guardrailVersion: "3" });
+    expect(vars(on, "shield-mcp-tools")).toMatchObject({ GUARDRAIL_ID: g, GUARDRAIL_VERSION: "3" });
+    const s = sid(statements(on, "shield-mcp-tools", "tools"), "ApplyClaimGuardrail");
+    expect(s["Action"]).toEqual(["bedrock:ApplyGuardrail"]);
+    expect(s["Resource"]).toEqual([g]);
+    expect(Object.keys(vars(t, "shield-mcp-tools"))).not.toContain("GUARDRAIL_ID");
+    expect(statements(t, "shield-mcp-tools", "tools").some((x) => x["Sid"] === "ApplyClaimGuardrail")).toBe(false);
+    expect(() => tools({ guardrailArn: g })).toThrow(/set together/);
+  });
+
   it.each([
     [{ packageDir: PACKAGE_X86 }, /built for x86_64/],
     [{ adotLayerArn: "not-an-arn" }, /layer version ARN/],
@@ -332,6 +344,14 @@ describe("the whole stack", () => {
     for (const name of ["triage-tools", "memory-forensics"]) expect(targets).not.toContain(name); // pin-only schemas
     t.hasResourceProperties("AWS::Events::Rule", { Name: "shield-registry-publisher" });
     t.hasResourceProperties("AWS::S3::Bucket", { BucketName: "shield-registry-manifests-111122223333-us-east-1" });
+  });
+
+  it("gives ApplyGuardrail to the tools Lambda and to no runtime role", () => {
+    const s = shield(all);
+    const policies = Object.values(s.findResources("AWS::IAM::Policy")).concat(Object.values(s.findResources("AWS::IAM::Role")));
+    const text = JSON.stringify(policies);
+    expect(text).toContain("ApplyClaimGuardrail");
+    expect(text).not.toContain('"Sid":"ApplyGuardrail"');
   });
 
   it("lets the approver scope be issued", () => {

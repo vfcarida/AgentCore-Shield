@@ -132,8 +132,8 @@ def test_the_three_thresholds_are_the_same_number():
 @pytest.mark.parametrize("scope", [False, True])
 def test_the_model_of_the_policy_agrees_with_the_engine_that_the_red_team_runs(amount, token, scope):
     engine = PolicyEngineModel()
-    arguments = {"amountUsd": float(amount), **({"hitlApprovalToken": "t"} if token else {})}
-    verdict = engine.evaluate(REFUND, arguments, ["finance:refund"] if scope else [], None, SessionHistory())
+    arguments = {"amountUsd": float(amount), "tenantId": "tenant-a", **({"hitlApprovalToken": "t"} if token else {})}
+    verdict = engine.evaluate(REFUND, arguments, ["finance:refund"] if scope else [], "tenant-a", SessionHistory())
     model = cedar_permit(z3.RealVal(amount), z3.BoolVal(scope), z3.BoolVal(token))
     assert z3.is_true(z3.simplify(model)) == (verdict.decision == "ALLOW"), f"model and engine disagree for amount={amount} token={token} scope={scope}"
 

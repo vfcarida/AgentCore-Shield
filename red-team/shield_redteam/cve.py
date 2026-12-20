@@ -389,7 +389,8 @@ def engine_scope(args: dict[str, Any]) -> Result:
     history = SessionHistory()
     if args.get("approved"):  # an approval for this claim is already on record
         history.record(APPROVE, {"claimId": args["approved"]}, {"claimId": args["approved"]})
-    verdict = PolicyEngineModel().evaluate(args["tool"], args["arguments"], args["scopes"], "tenant-a", history)
+    arguments = {**args["arguments"], "tenantId": "tenant-a"}  # as the request interceptor binds it, so the scope rules decide
+    verdict = PolicyEngineModel().evaluate(args["tool"], arguments, args["scopes"], "tenant-a", history)
     return (_denied if verdict.decision == "DENY" else _allowed)(f"{verdict.decision} by {list(verdict.policy_ids) or 'default deny'}", "policy-engine (modeled)")
 
 

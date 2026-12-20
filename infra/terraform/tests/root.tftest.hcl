@@ -166,8 +166,8 @@ run "wires_all_modules" {
   command = apply
 
   assert {
-    condition     = length(output.policy_names["definition.cedar"]) == 19 && length(output.policy_names["definition.policy"]) == 5
-    error_message = "All 12 control-library statements are loaded (7 Cedar, 5 Guardrails/Dogwood)."
+    condition     = length(output.policy_names["definition.cedar"]) == 21 && length(output.policy_names["definition.policy"]) == 5
+    error_message = "All control-library statements are loaded (21 Cedar, 5 Guardrails/Dogwood)."
   }
   assert {
     condition     = output.playground_env.COGNITO_CLIENT_ID == "exampleclientid" && startswith(output.playground_env.COGNITO_DOMAIN, "https://shield-demo-auth.auth.us-east-1.amazoncognito.com")
@@ -184,6 +184,14 @@ run "wires_all_modules" {
   assert {
     condition     = length(module.org_scps) == 0
     error_message = "The SCP module is off by default."
+  }
+}
+
+run "no_runtime_role_may_apply_the_guardrail" {
+  command = apply
+  assert {
+    condition     = module.runtime_v2.guardrail_granted == false
+    error_message = "The policy auditor checks claims through the Gateway; no runtime role gets bedrock:ApplyGuardrail."
   }
 }
 
@@ -252,6 +260,10 @@ run "creates_hitl_mcp_tools_and_the_publisher_and_wires_them_into_the_gateway_an
   assert {
     condition     = alltrue([for t in values(local.mcp_lambda_targets) : t.lambda_arn == output.mcp_tools_lambda_arn])
     error_message = "All the targets point at the one tools Lambda."
+  }
+  assert {
+    condition     = module.mcp_tools[0].guardrail_configured
+    error_message = "The tools Lambda gets the guardrail for the claim compliance check."
   }
   assert {
     condition     = output.registry_manifest_bucket != null && module.registry_obs.publisher_rule_arn != null

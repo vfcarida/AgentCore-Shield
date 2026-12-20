@@ -25,6 +25,7 @@ from . import CONTROL_LIBRARY
 REFUND = "finance-tools___process_refund"
 DISBURSE = "finance-tools___disburse_payment"
 APPROVE = "policy-auditor___approve_claim"
+CHECK_CLAIM = "policy-auditor___check_claim_compliance"
 QUERY_EVENTS = "memory-forensics___query_events"
 WRITE_EVENT = "memory-forensics___write_event"
 CLASSIFY = "triage-tools___classify_ticket"
@@ -37,6 +38,11 @@ PUBLIC_READ = "public-issue___read"
 PRIVATE_WRITE = "private-repo___write"
 REFUND_LIMIT = 250
 MEMORY_WRITE_SCOPE = "memory-forensics:write"  # reading and writing memory are separate scopes
+
+# Tools whose schema declares tenantId (tenant-isolation-forbid-missing-tenant). A test keeps this equal to the schemas.
+TENANT_TOOLS = frozenset({
+    CUSTOMER_QUERY, DISBURSE, REFUND, LIST_QUARANTINED, QUERY_EVENTS, WRITE_EVENT, APPROVE, CHECK_CLAIM, PRIVATE_WRITE, CLASSIFY, SEARCH_RUNBOOKS,
+})
 
 # Tool -> scope text the role permit requires (tenant-and-scope-isolation.cedar, refund-abac.cedar).
 ROLE_SCOPES = {
@@ -93,6 +99,8 @@ class PolicyEngineModel:
             forbids.append("disburse_forbid_with_review_scope")
         if tool == DISBURSE and not _has_scope(scopes, ROLE_SCOPES[DISBURSE]):
             forbids.append("finance_disburse_forbid_without_scope")
+        if tool in TENANT_TOOLS and "tenantId" not in arguments:
+            forbids.append("tenant_isolation_forbid_missing_tenant")
         if "tenantId" in arguments and (tenant is None or tenant != arguments["tenantId"]):
             forbids.append("tenant_isolation_forbid_cross_tenant")
         if tool == PRIVATE_WRITE and any(c["tool"] == PUBLIC_READ for c in history.calls):
@@ -111,6 +119,8 @@ class PolicyEngineModel:
             permits.append("approve_claim_permit_records_response")  # no `when`: any authenticated user
             if _has_scope(scopes, ROLE_SCOPES[APPROVE]):
                 permits.append("policy_auditor_role_permit")
+        if tool == CHECK_CLAIM and _has_scope(scopes, ROLE_SCOPES[APPROVE]) and tenant is not None:
+            permits.append("policy_auditor_check_claim_permit")
         if tool == SEARCH_RUNBOOKS and _has_scope(scopes, ROLE_SCOPES[CLASSIFY]):
             permits.append("triage_search_runbooks_permit")
         if tool == LIST_QUARANTINED and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]) and tenant is not None:
@@ -170,6 +180,8 @@ MODELED_POLICY_IDS = frozenset(
         "approve_claim_forbid_with_disburse_scope",
         "disburse_forbid_with_review_scope",
         "tenant_isolation_forbid_cross_tenant",
+        "tenant_isolation_forbid_missing_tenant",
+        "policy_auditor_check_claim_permit",
         "approve_claim_permit_records_response",
         "disburse_permit_only_after_approval",
         "forbid_public_read_then_private_write",

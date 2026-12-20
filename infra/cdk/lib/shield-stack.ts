@@ -116,7 +116,8 @@ export class ShieldStack extends Stack {
       jwtDiscoveryUrl: this.securityFoundation.discoveryUrl,
       jwtAllowedClients: [this.securityFoundation.webClient.ref],
       privateVpc: config.privateVpc,
-      guardrailArn: this.guardrailsAr.guardrail.attrGuardrailArn,
+      // No runtime applies the guardrail itself: the policy auditor's check runs in the MCP tools Lambda behind the
+      // Gateway, so the runtime roles get no bedrock:ApplyGuardrail. Mirrors infra/terraform/main.tf.
       vectorIndexArn: this.memoryS3Vectors.vectorIndex.attrIndexArn,
       runtimes: Object.fromEntries(
         Object.entries(config.runtimes).map(([key, r]) => [key, {
@@ -187,6 +188,9 @@ export class ShieldStack extends Stack {
         approvalsTableName: this.hitl.approvalsTableName,
         approvalsTableArn: this.hitl.approvalsTable.attrArn,
         enableAdversarialFixtures: config.enableAdversarialFixtures,
+        // The claim compliance check (policy-auditor___check_claim_compliance) applies this guardrail behind the Gateway.
+        guardrailArn: this.guardrailsAr.guardrail.attrGuardrailArn,
+        guardrailVersion: this.guardrailsAr.guardrailVersion.attrVersion,
       });
     }
     if (config.createAuditTrail) {

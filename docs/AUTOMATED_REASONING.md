@@ -15,6 +15,12 @@ response) by translating it into logic with models, **in detect mode only**: it 
 adds latency that grows with the number of variables, and `ApplyGuardrail`, `Converse` and `InvokeModel` are where its
 findings come back. It is not a call that a Gateway makes on every refund, and it is not the enforcement of a refund.
 
+In this repository one tool calls it: `policy-auditor___check_claim_compliance`, in the MCP tools Lambda behind the
+Gateway. The tool reads the claim text from the claims table (the model only names the claim), applies the pinned
+guardrail, and records the verdict on the claim; `policy-auditor___approve_claim` refuses a claim whose recorded verdict
+is not COMPLIANT. The policy auditor agent has no Bedrock permission. Whether the Lambda role also needs `kms:Decrypt`
+on the guardrail's key was not checked.
+
 | Rule | Says | Written in |
 |---|---|---|
 | R1 | A refund above the order total is not eligible. | `refund-compliance-rules.json` |

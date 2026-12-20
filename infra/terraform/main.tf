@@ -136,6 +136,9 @@ module "mcp_tools" {
   adot_sampling_ratio         = var.adot_sampling_ratio
   enable_adversarial_fixtures = var.enable_adversarial_fixtures
   log_retention_days          = var.log_retention_days
+  # The claim compliance check (policy-auditor___check_claim_compliance) applies this guardrail behind the Gateway.
+  guardrail_arn     = module.guardrails_ar.guardrail_arn
+  guardrail_version = module.guardrails_ar.guardrail_version
 }
 
 module "gdpr_erasure" {
@@ -282,8 +285,9 @@ module "runtime_v2" {
   private_vpc         = var.private_vpc
   jwt_discovery_url   = module.security_foundation.discovery_url
   jwt_allowed_clients = [module.security_foundation.web_client_id]
-  guardrail_arn       = module.guardrails_ar.guardrail_arn
-  vector_index_arn    = module.memory_s3vectors.vector_index_arn
+  # No runtime applies the guardrail itself: the policy auditor's check runs in the MCP tools Lambda behind the
+  # Gateway, so the runtime roles get no bedrock:ApplyGuardrail.
+  vector_index_arn = module.memory_s3vectors.vector_index_arn
 
   extra_log_sources = {
     "gateway-mcp"  = { arn = module.gateway_policy.mcp_gateway_arn }

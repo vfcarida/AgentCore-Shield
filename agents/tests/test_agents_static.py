@@ -130,6 +130,14 @@ def test_agents_use_the_gateway_client_for_every_tool_call():
             assert "mcp.client" not in text and "streamablehttp_client" not in text, path
 
 
+def test_no_specialist_calls_bedrock_guardrails_directly():
+    """Guardrail checks run behind the Gateway (policy-auditor___check_claim_compliance), never in an agent."""
+    for agent in ("triage-a2a", "policy-auditor-a2a", "memory-forensics-a2a", "action-executor-a2a"):
+        for path in package_dir(agent).rglob("*.py"):
+            text = path.read_text(encoding="utf-8")
+            assert "apply_guardrail" not in text and '"bedrock-runtime"' not in text, path
+
+
 def test_supervisor_has_the_ping_and_invocation_contract():
     source = (package_dir("supervisor-agui") / "app.py").read_text(encoding="utf-8")
     assert '@app.post("/invocations")' in source and '@app.get("/ping")' in source

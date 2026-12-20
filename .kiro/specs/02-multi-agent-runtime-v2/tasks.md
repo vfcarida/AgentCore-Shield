@@ -14,8 +14,8 @@
 - [x] 12. Check the frozen install and the entrypoint outside Docker: `uv sync --frozen --no-dev --no-editable --package ... --extra observability`, then `opentelemetry-instrument python -m <agent>.main` with the four OTel variables.
 - [ ] 13. Build the five images for `linux/arm64` (Docker daemon was not running during this work).
 - [ ] 14. Add Cedar `permit` statements to `control-library/` for the new tools (`triage-tools___search_runbooks`, the `memory-forensics` write and list tools, the `hitl-approval` tools). Change spec 03.
-- [ ] 15. Gateway interceptor: inject `tenantId` into tool input from the token claims. The Cedar tenant rule only applies when `context.input` has `tenantId`.
+- [x] 15. Gateway interceptor: inject `tenantId` into tool input from the token claims (`bind_identity`, in the schema pin guard). Cedar `tenant-isolation-forbid-missing-tenant` denies a tenant-scoped tool whose input has no `tenantId`. Whether the policy engine sees the input after the request interceptor is a live check (task 18).
 - [ ] 16. Cedar `amountUsd` is compared as a whole number. Decide whether amounts are whole dollars or cents, and align the tool schemas and the policy.
-- [ ] 17. Bind a claim's compliance check to the stored claim, not to model-supplied text (policy auditor).
+- [x] 17. Bind a claim's compliance check to the stored claim, not to model-supplied text (policy auditor): `policy-auditor___check_claim_compliance` behind the Gateway reads `claimText` from the claim record and records the verdict; `approve_claim` requires `complianceVerdict = COMPLIANT`.
 - [ ] 18. Verify against live AWS: Gateway `tools/call` without `initialize`, Runtime header allowlist for `Authorization` and the custom OBO header, KMS card signing, SSM loading, Automated Reasoning guardrail.
 - [ ] 19. Move to A2A v1.0 when Strands supports `a2a-sdk` 1.x.

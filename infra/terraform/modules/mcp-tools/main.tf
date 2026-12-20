@@ -78,6 +78,15 @@ data "aws_iam_policy_document" "tools" {
     actions   = ["dynamodb:Query"]
     resources = ["${var.approvals_table_arn}/index/token-hash-index"]
   }
+  # The claim compliance check applies the pinned guardrail to the stored claim text.
+  dynamic "statement" {
+    for_each = var.guardrail_arn == null ? [] : [1]
+    content {
+      sid       = "ApplyClaimGuardrail"
+      actions   = ["bedrock:ApplyGuardrail"]
+      resources = [var.guardrail_arn]
+    }
+  }
   statement {
     sid       = "UseDataKey"
     actions   = ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
@@ -115,6 +124,7 @@ module "function" {
       APPROVALS_TABLE = var.approvals_table_name
     },
     var.enable_adversarial_fixtures ? { ADVERSARIAL_FIXTURES = "enabled" } : {},
+    var.guardrail_arn == null ? {} : { GUARDRAIL_ID = var.guardrail_arn, GUARDRAIL_VERSION = var.guardrail_version },
   )
   role_policies = { tools = data.aws_iam_policy_document.tools.json }
 }

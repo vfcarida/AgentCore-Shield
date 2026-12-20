@@ -17,3 +17,8 @@ output "vended_log_groups" {
   description = "Vended log group names by source."
   value       = { for k, g in aws_cloudwatch_log_group.vended : k => g.name }
 }
+
+output "guardrail_granted" {
+  description = "True when the runtime roles may call bedrock:ApplyGuardrail (guardrail_arn is set)."
+  value       = var.guardrail_arn != null
+}

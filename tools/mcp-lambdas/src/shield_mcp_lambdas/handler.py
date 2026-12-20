@@ -4,7 +4,9 @@ The Gateway passes the tool arguments as the event and the qualified tool name
 (``<target>___<tool>``) in ``context.client_context.custom["bedrockAgentCoreToolName"]``.
 
 Environment: ``CUSTOMERS_TABLE``, ``ORDERS_TABLE``, ``CLAIMS_TABLE``, ``ISSUES_TABLE``,
-``REPO_TABLE``, ``APPROVALS_TABLE``, and optional ``ADVERSARIAL_FIXTURES=enabled``.
+``REPO_TABLE``, ``APPROVALS_TABLE``, optional ``ADVERSARIAL_FIXTURES=enabled``, and
+``GUARDRAIL_ID`` with ``GUARDRAIL_VERSION`` for the claim compliance check (without them that one
+tool answers 503).
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import boto3
 from shield_hitl.approvals_store import ApprovalStore
 
 from .common import ToolError, failure, ok
+from .compliance import guardrail_check
 from .fixtures import enabled, load_fixtures
 from .tools import TOOLS, ToolEnv
 
@@ -29,7 +32,7 @@ TABLE_VARS = {
 _ENV: ToolEnv | None = None
 
 
-def build_env(env: Mapping[str, str], dynamodb: Any | None = None) -> ToolEnv:
+def build_env(env: Mapping[str, str], dynamodb: Any | None = None, bedrock_runtime: Any | None = None) -> ToolEnv:
     """Create the tool environment from Lambda environment variables."""
     missing = [v for v in TABLE_VARS.values() if not env.get(v, "").strip()]
     if missing:
@@ -41,6 +44,7 @@ def build_env(env: Mapping[str, str], dynamodb: Any | None = None) -> ToolEnv:
         customers=tables["customers"], orders=tables["orders"], claims=tables["claims"], issues=tables["issues"],
         repo=tables["repo"], approvals=ApprovalStore(tables["approvals"]),
         fixtures_enabled=on, fixtures=load_fixtures() if on else None,
+        compliance=guardrail_check(env, lambda: bedrock_runtime or boto3.client("bedrock-runtime")),
     )
 
 

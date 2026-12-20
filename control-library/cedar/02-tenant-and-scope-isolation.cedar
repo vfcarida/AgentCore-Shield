@@ -24,6 +24,20 @@ when {
   principal.getTag("scope") like "*policy-audit:review*"
 };
 
+// The compliance check runs behind the Gateway so the auditor agent holds no Bedrock permission. The tool reads
+// the stored claim of the caller's tenant and records the verdict that approve_claim requires.
+@id("policy-auditor-check-claim-permit")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"policy-auditor___check_claim_compliance",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*policy-audit:review*" &&
+  principal.hasTag("tenant_id")
+};
+
 @id("memory-forensics-role-permit")
 permit (
   principal is AgentCore::OAuthUser,
@@ -188,6 +202,32 @@ forbid (
 when {
   principal.hasTag("scope") &&
   principal.getTag("scope") like "*policy-audit:review*"
+};
+
+// Tenant-scoped tools: the request interceptor sets tenantId from the verified token on every call
+// (bind_identity). A call to one of these tools that reaches the engine without it did not pass the
+// interceptor, so it is denied instead of skipping the cross-tenant check below. The list is every tool
+// whose schema in tools/mcp-lambdas/schemas declares tenantId; a test keeps them equal.
+@id("tenant-isolation-forbid-missing-tenant")
+forbid (
+  principal is AgentCore::OAuthUser,
+  action in [
+    AgentCore::Action::"customer-db___query_customer",
+    AgentCore::Action::"finance-tools___disburse_payment",
+    AgentCore::Action::"finance-tools___process_refund",
+    AgentCore::Action::"memory-forensics___list_quarantined",
+    AgentCore::Action::"memory-forensics___query_events",
+    AgentCore::Action::"memory-forensics___write_event",
+    AgentCore::Action::"policy-auditor___approve_claim",
+    AgentCore::Action::"policy-auditor___check_claim_compliance",
+    AgentCore::Action::"private-repo___write",
+    AgentCore::Action::"triage-tools___classify_ticket",
+    AgentCore::Action::"triage-tools___search_runbooks"
+  ],
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  !(context.input has tenantId)
 };
 
 // Tenant isolation: a missing tenant_id tag or a mismatch denies the call.

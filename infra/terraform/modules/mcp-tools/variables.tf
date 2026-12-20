@@ -59,6 +59,22 @@ variable "adot_sampling_ratio" {
   default = 1
 }
 
+variable "guardrail_arn" {
+  description = "Guardrail with the Automated Reasoning refund policy, for policy-auditor___check_claim_compliance. Null: the check answers 503."
+  type        = string
+  default     = null
+}
+
+variable "guardrail_version" {
+  description = "Pinned guardrail version. Needed when guardrail_arn is set."
+  type        = string
+  default     = null
+  validation {
+    condition     = (var.guardrail_arn == null) == (var.guardrail_version == null)
+    error_message = "guardrail_arn and guardrail_version are set together."
+  }
+}
+
 variable "enable_adversarial_fixtures" {
   description = "Serve the adversarial tool outputs of the red-team fixtures (ADVERSARIAL_FIXTURES=enabled). Only for a red-team stack."
   type        = bool
