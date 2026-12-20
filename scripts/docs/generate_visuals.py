@@ -563,7 +563,7 @@ def fig_roadmap(out: Path, png: bool) -> list[Path]:
     xl, xg, wg = 5.0, 78.0, 160.0 - 78.0
     cw = wg / weeks
     y0 = 19.0
-    c.text(xl, y0 + 1.5, "Lane 1: build sprint to v1.0.0 (60 days)", size=14, weight="bold")
+    c.text(xl, y0 + 1.5, "Lane 1: build sprint to the first release (60 days)", size=14, weight="bold")
     y = y0 + 5.0
     for wk in range(weeks):
         c.rect(xg + wk * cw + 0.2, y, cw - 0.4, 3.4, fc=NAVY_800, z=2)
@@ -579,7 +579,7 @@ def fig_roadmap(out: Path, png: bool) -> list[Path]:
     ms_x = xg + weeks * cw - cw / 2
     ym = y + 3.4
     c.ax.add_patch(Polygon([[ms_x, ym - 2.2], [ms_x + 2.2, ym], [ms_x, ym + 2.2], [ms_x - 2.2, ym]], closed=True, fc=ORANGE, ec=NAVY_950, zorder=6))
-    c.text(ms_x - 3.4, ym, "v1.0.0 release", size=13, color=ORANGE, weight="bold", ha="right", va="center")
+    c.text(ms_x - 3.4, ym, "first release (not tagged)", size=13, color=ORANGE, weight="bold", ha="right", va="center")
     ylane2 = ym + 9.0
     c.arrow(ms_x, ym + 2.6, ms_x, ylane2 - 1.6, color=ORANGE, lw=2.2, ms=14)
     # launch lane

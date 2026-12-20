@@ -12,11 +12,12 @@
 - [x] 11. Root module, `terraform.tfvars.example`, multi-platform lock file, `.gitignore`, README, ADR 0001 (wildcards). _R1_
 - [x] 12. `verify_parity.py` and its pytest suite. _R10_
 - [x] 13. `terraform test` for the root and every module with mock providers; `fmt -check`, `validate`. _R11_
-- [ ] 14. Build the CDK stack in `infra/cdk/` (`aws-cdk-lib >= 2.278.0`, `manageDeliveryResourcePolicy: false`) with the same controls, the same AR rule id mapping, and the same policy names; then `verify_parity.py` passes for both stacks.
+- [x] 14. Build the CDK stack in `infra/cdk/` (`aws-cdk-lib` 2.278.0) with the same controls, the same AR rule id mapping, and the same policy names; `verify_parity.py` passes for both stacks.
 - [ ] 15. Fix the rule ids in `control-library/automated-reasoning/refund-compliance-rules.json` to `[A-Z][0-9A-Z]{11}` (spec 03), then drop the mapping in both stacks.
 - [ ] 16. Create the Memory connector target when a provider supports `target_configuration.http.connector` (or with CloudFormation).
 - [ ] 17. Replace the AWS CLI step when a provider models the S3 Vectors index mode.
-- [ ] 18. IaC for the Lambdas, state machine, tables, topics, and HITL API from spec 04 task 14, and the ECR repositories.
+- [x] 18. IaC for the Lambdas, state machine, tables, topics, and HITL API from spec 04 task 14 (`create_lambdas`, `create_hitl`, `create_mcp_tools`).
+- [ ] 18a. ECR repositories for the agent images.
 - [ ] 19. Cedar permits for the HTTP Gateway (Runtime targets, Memory connector actions).
 - [ ] 20. Live checks: `terraform plan`/`apply` in a sandbox account; awscc Memory with external strategies; vended log delivery for Runtimes; registry IAM action names; Guardrail with an AR policy version.
 - [ ] 21. Approve or revise `docs/adr/0001-wildcard-resources.md`.

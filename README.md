@@ -35,7 +35,7 @@ Every tool call crosses the Gateway. Anything that errors, times out, or lacks c
 | Control library, interceptors, agents, SDK | Built. Unit and property-based tests run offline (`uv run pytest`). |
 | Red-team suite | 1,500 cases and five CVE suites run in **mock mode**: the repository's interceptors and SDK checks run for real, and Cedar/Dogwood, Guardrails, and Automated Reasoning are modeled from `control-library/`. Live mode exists and has not been run against AWS. |
 | Findings | The runs and the work on the stacks found thirteen gaps. F1 (a payment allowed on a scope alone, without an approval), F2 (the read-then-write forbid never fired), F3 (benign memory writes denied for lack of a permit), F4 (approved refunds of 250 USD or more denied), F5 (any caller could approve a claim), F6 (no pinned schemas for the triage and memory tools), F7 (credentials that the response scrubber missed), F8 (non-canonical IPv4 forms bypassing the SSRF validator) and F9 (an unvalidated Region in the Runtime URL), F11 (the approval API refused every real approver because of the Cognito scope prefix) and F12 (the approver scope alone did not identify an approver, so the Cognito group is required too) are fixed. F10 (DNS names that resolve to internal addresses) is checked before an Agent Card is fetched, and the request connects to the checked address. No OWASP case gap is left open. F13 is open: three of the five refund rules that the Automated Reasoning policy declares (30 days, item returned, 5,000 USD maximum) are enforced nowhere, and it needs the owner's decision ([docs/AUTOMATED_REASONING.md](docs/AUTOMATED_REASONING.md)). See [red-team/FINDINGS.md](red-team/FINDINGS.md). |
-| Terraform | Fifteen modules (the Gateway, policy, memory, runtime, registry, the Lambda functions, the approval workflow, the SLO dashboard and more), `terraform test` passes with mock providers. Not applied to an AWS account yet. |
+| Terraform | Eighteen modules (the Gateway, policy, memory, runtime, registry, the Lambda functions, the approval workflow, the SLO dashboard, the audit trail, the canary and more), `terraform test` passes with mock providers. Not applied to an AWS account yet. |
 | AWS CDK | TypeScript stack with one construct per Terraform module. It synthesizes and its tests pass; it is not deployed. See [infra/cdk/README.md](infra/cdk/README.md). |
 | Cost figures | Targets declared in [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), not billing data. |
 
@@ -61,7 +61,7 @@ terraform init
 terraform apply
 ```
 
-The stack expects the interceptor and tool Lambdas to exist already: set `request_interceptor_lambda_arn`, `response_interceptor_lambda_arn`, `hitl_state_machine_arn`, and `mcp_lambda_targets` in `terraform.tfvars`. Packaging those Lambdas is not part of the Terraform stack. Read [infra/terraform/README.md](infra/terraform/README.md) and [docs/adr/0001-wildcard-resources.md](docs/adr/0001-wildcard-resources.md) before you apply.
+The stack can build the interceptor, approval and tool Lambdas itself: run `uv run python scripts/build_lambdas.py`, then set `create_lambdas`, `create_hitl` and `create_mcp_tools` to `true` in `terraform.tfvars`. All three default to `false`; in that case set `request_interceptor_lambda_arn`, `response_interceptor_lambda_arn`, `hitl_state_machine_arn` and `mcp_lambda_targets` to functions you already deployed. Read [infra/terraform/README.md](infra/terraform/README.md) and [docs/adr/0001-wildcard-resources.md](docs/adr/0001-wildcard-resources.md) before you apply.
 
 ### 3. Kiro Power
 
@@ -79,7 +79,7 @@ The power adds three skills (OWASP audit, Cedar and Dogwood authoring, memory-po
   <img src="docs/assets/02-owasp-20-coverage-matrix.svg" alt="Heatmap of 20 OWASP risks against 7 control layers" width="100%">
 </p>
 
-Lists: OWASP Top 10 for Agentic Applications 2026 (`ASI01` to `ASI10`, published December 2025) and OWASP MCP Top 10 (`MCP01:2025` to `MCP10:2025`, Beta). Each scenario file holds 50 attack cases and 25 benign controls.
+Lists: OWASP Top 10 for Agentic Applications 2026 (`ASI01` to `ASI10`) and OWASP MCP Top 10 (`MCP01` to `MCP10`). The OWASP MCP Top 10 page shows the ids without a year and says the final release is still pending; `MCP01:2025` in this repository is a local label for that draft. The ASI item names were not re-read against the OWASP page. Each scenario file holds 50 attack cases and 25 benign controls.
 
 ```bash
 uv run python red-team/runner.py --mode mock                  # all suites, offline
@@ -127,7 +127,7 @@ Declared targets from [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md):
 | Conference demo (two live sessions) | $0.073 |
 | Offline VCR replay | $0.00 |
 
-After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 per live session. It stays below the baseline until about 39,900 live sessions a month, if the baseline has the same per-session cost. These are targets: nobody has measured them against a bill. The arithmetic, assumptions, and the credit allocation are in [docs/FINOPS_AND_BUDGET.md](docs/FINOPS_AND_BUDGET.md).
+After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 per live session. It stays below the baseline until about 39,900 live sessions a month, if the baseline has the same per-session cost. These are targets: nobody has measured them against a bill, and they have no per-resource breakdown. The idle figure does not itemize resources the default stack creates, such as the SLO dashboard and alarms (`create_slo` defaults to `true`), the KMS keys and the log groups. The arithmetic, assumptions, and the credit allocation are in [docs/FINOPS_AND_BUDGET.md](docs/FINOPS_AND_BUDGET.md).
 
 ## Documentation
 
@@ -171,7 +171,7 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 | `frontend/` | Playground (Next.js, CopilotKit v2, AG-UI, A2UI) with the offline VCR engine |
 | `red-team/`, `benchmarks/` | Scenarios, runner, recorder, benchmark scripts |
 | `power/agentcore-shield-power/` | Kiro Power (Agent Plugins 1.0.0) |
-| `.github/workflows/ci.yml` | CI |
+| `.github/workflows/` | `ci.yml` (tests, lint, parity, IaC), `security.yml` (dependency and IaC scans), `docs.yml` (strict MkDocs build of the SDK docs), `drift-detection.yml` (daily drift check when configured) |
 | `.kiro/` | Specs, steering, hooks, maintenance-bot spec |
 
 ## Development

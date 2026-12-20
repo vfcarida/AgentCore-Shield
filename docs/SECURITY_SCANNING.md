@@ -4,7 +4,8 @@ Three scans run on every push to `main`, on every pull request, and every Monday
 change to the repository). A fourth tool, Dependabot, opens pull requests for outdated dependencies.
 
 **Status.** The comparison logic and the workflow rules are tested offline, and each scan was run once by hand against
-the repository to write the baselines. The workflow itself has not run on GitHub yet. See "Not verified".
+the repository to write the baselines. The workflow has run on GitHub and passed (for example on commits `6ff6606`
+and `4b6cffd`). See "Not verified".
 
 ## What runs
 
@@ -69,11 +70,10 @@ is read each advisory against how the frontend uses the package.
 
 ## Not verified
 
-- The workflow has not run on GitHub. The first run may fail for a reason that only shows there, such as a tool
-  version or the runner's network.
-- The checkov baseline was written on Windows. The resource names (`module.<name>.<type>.<name>`) do not contain paths,
-  so they should be the same on Linux. If the first run on GitHub lists many "new" findings with the same names, the
-  checkov version or the module expansion differs, and the baseline has to be written again from that run.
-- `.github/dependabot.yml` was not validated by GitHub. A mistake shows up in the repository's Dependabot tab.
+- The checkov baseline was written on Windows. The runs on GitHub passed with it, so the resource names match on
+  Linux for the checkov version in the workflow. A checkov upgrade can change that; if a run lists many "new"
+  findings with the same names, write the baseline again from that run.
+- Dependabot runs and opens pull requests for the Docker, npm and `uv` ecosystems. Its `uv` update job has reported a
+  failure whose cause has not been read from the Dependabot log yet.
 - The number of advisories changes every day. The counts above are those of the day the baselines were written.
 - A scanner only finds what is in its database. These scans do not replace a review of the code or of the design.

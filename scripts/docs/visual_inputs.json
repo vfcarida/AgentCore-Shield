@@ -42,9 +42,9 @@
       {"label": "Interceptors and HITL tools", "start": 4, "end": 5},
       {"label": "Memory, S3 Vectors, registry, observability", "start": 5, "end": 6},
       {"label": "Playground: AG-UI, A2UI, offline VCR", "start": 6, "end": 7},
-      {"label": "Terraform parity (CDK pending)", "start": 7, "end": 8},
+      {"label": "Terraform and CDK parity", "start": 7, "end": 8},
       {"label": "Red team: 1,500 cases, 5 CVE suites, benchmarks", "start": 8, "end": 9},
-      {"label": "Kiro Power, docs, CI, v1.0.0", "start": 9, "end": 10}
+      {"label": "Kiro Power, docs, CI, release 0.1.0", "start": 9, "end": 10}
     ],
     "basis": "assumption",
     "launch_months": 12,

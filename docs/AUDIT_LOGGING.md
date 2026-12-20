@@ -107,8 +107,10 @@ more log content into the locked bucket than CloudTrail puts there.
 
 - No trail has delivered a file. Whether CloudTrail writes to a bucket with Object Lock default retention and SSE-KMS
   with a bucket key, using the policies in this module, was not run.
-- The data event resource types come from the CloudTrail documentation. Whether each of them records the calls this
-  stack makes was not checked, and some may need an explicit Region or ARN filter in your account.
+- The data event resource types come from the CloudTrail documentation, whose table lists the Gateway, Memory,
+  Runtime and policy engine types. The AgentCore observability page names only the Gateway and the Agent Registry
+  for CloudTrail. Until a trail delivers files, treat the Gateway as the only confirmed source; whether the other
+  types record the calls this stack makes was not checked, and some may need an explicit Region or ARN filter.
 - Whether the AgentCore policy engine sends authorization decisions to CloudTrail was not checked.
 - The recovery of an audit key that was scheduled for deletion, and the cost of the data events at your traffic, are
   yours to measure.

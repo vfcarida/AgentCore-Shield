@@ -12,8 +12,8 @@ What counts as "mapped":
   artifact's kind needs, and the root module instantiates it. Every catalog parameter is passed
   in some ``params = { ... }`` map.
 * CDK: a TypeScript file under ``infra/cdk/`` (outside node_modules and cdk.out) names the artifact
-  id and the project uses the L1 construct for its kind. The construct names are provisional
-  until the CDK stack exists.
+  id and the project uses the L1 construct for its kind. ``scripts/tests/test_cdk_parity.py``
+  checks the synthesized CDK templates further.
 
 It also checks the invariants of .kiro/steering/10-iac-parity-cdk-tf.md that Terraform can show in
 code (provider versions, Runtime ``platform_version``/``max_lifetime``, no plain OAuth secrets,

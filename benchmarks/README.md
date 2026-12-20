@@ -23,6 +23,8 @@ Writes `results.parquet`, `results.csv`, `summary.csv`, `by_risk.csv`, `report.m
 | `nova-2-pro-flex` | env `SHIELD_NOVA2_PRO_MODEL_ID` (no model card was found) | Flex | no |
 | `claude-sonnet-5-5-cached` | `global.anthropic.claude-sonnet-5-5` | default | `cachePoint` after the system prompt |
 
+The model ids above were taken from the Bedrock model cards when the matrix was written and have not been called. Check each id in your Region (`aws bedrock list-inference-profiles`, `aws bedrock list-foundation-models`) before a live run; the runner only refuses a model whose id is not set.
+
 - **Mock:** a deterministic compliant agent, identical for all five models. The models are not compared. Blue false positives (6%) are the 30 benign cases that the control library's missing permits block (F3, F4 in `red-team/FINDINGS.md`).
 - **Live:** one Converse call per case and model decides which tools the model would call, at temperature 0. That choice feeds both rows. Shield's verdict comes from the repository pipeline, so rows are labeled `live-model+modeled-shield`. This halves the calls to 7,500.
 - **Spend guard:** live needs `--max-usd` and a price file (`--prices`, template `pricing.example.json`; no prices are built in). It refuses when a model has no price, when its id is unresolved, or when the estimate exceeds the limit. During the run it stops as soon as the running cost passes the limit and marks the report incomplete. With several workers a few in-flight calls can finish after the limit, so keep a margin.

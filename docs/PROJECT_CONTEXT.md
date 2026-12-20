@@ -24,10 +24,10 @@ License: Apache-2.0. All code, comments, specs, and docs are in English.
 
 ## 2. Security baseline
 
-All 20 risks are covered by at least one scenario in `red-team/scenarios/`, one control in `control-library/`, and one VCR cassette.
+All 20 risks have a scenario file in `red-team/scenarios/` and a VCR cassette. Twelve have a `control-library/` file that cites them; the other eight are covered by runtime code (interceptors, SDK, tools) and show as `gap` in the README coverage matrix.
 
-- OWASP Top 10 for Agentic Applications 2026: `ASI01` to `ASI10` (published Dec 2025).
-- OWASP MCP Top 10: `MCP01:2025` to `MCP10:2025` (Beta).
+- OWASP Top 10 for Agentic Applications 2026: `ASI01` to `ASI10`. The item names were not re-read against the OWASP page.
+- OWASP MCP Top 10: `MCP01` to `MCP10`. The OWASP page shows no year suffix and says the final release is pending; `MCP01:2025` is this repository's label for that draft.
 
 Mandatory fail-closed regression tests, one per CVE. Each test must prove the request is denied when the control fails or is unreachable.
 
@@ -75,6 +75,8 @@ Located in `power/agentcore-shield-power/`.
 | Baseline with OpenSearch Serverless | $1,456.35/month |
 | Live 10-turn session | $0.0364 |
 | Offline VCR session | $0.00 |
+
+These are declared targets, not measurements, and they have no per-resource breakdown. Resources the default stack creates (for example the SLO dashboard and alarms) are not itemized in the idle figure.
 
 ## Repository map
 

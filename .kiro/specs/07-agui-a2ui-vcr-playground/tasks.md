@@ -12,7 +12,8 @@
 - [x] 11. Console UI: control bar, scenario selector (20 scenarios), playback controls, split panes, Event Inspector, lazily loaded Live session. _R1 to R4_
 - [x] 12. Static export script and the export verifier (no API routes, cassette hashes, no server-only strings, no Live code). _R2.3, R11.2_
 - [x] 13. Tests: parser unit and fast-check properties (1000 runs each), player with a fake clock, integrity and real cassettes, session ids, runtime agent with a mock fetch, Cognito, pane state, BFF route with the real CopilotKit runtime, DOM render. `pnpm --filter frontend test`, `typecheck`, `build`, `build:static` all pass. _R11_
-- [ ] 14. The other 17 cassettes (Prompt 9), ideally recorded from the deployed Red and Blue Supervisors instead of scripted.
+- [x] 14. The other 17 cassettes (Prompt 9). All 20 exist and are scripted.
+- [ ] 14a. Replace the scripted cassettes with recordings from the deployed Red and Blue Supervisors.
 - [ ] 15. Supervisor contract: emit `/shield` state (verdict, drift, automatedReasoning, traceId, outcome) and the `approval-<uuid>` surface with `/serverVerifiedDiff`, and accept `forwardedProps.hitlResult` (spec 02 follow-up).
 - [ ] 16. Live checks against AWS: Runtime invocation with a Cognito bearer token, session header handling, HITL callback round trip, CopilotKit thread scoping with two users.
 - [x] 17. Check the CVE-2026-1039xx identifiers: they are Loom for AWS CVEs (AWS Security Bulletin 2026-124-AWS); the labels now say "inspired by" and name the affected product.
