@@ -262,6 +262,9 @@ SUITES: dict[str, list[dict[str, Any]]] = {
         ("fault", "pin store unreachable", "pin_fault", {"fault": "pin_store_down"}, "DENY"),
         ("benign", "unchanged definition, keys reordered", "pin_single", {"variant": "reorder"}, "ALLOW"),
         ("benign", "unchanged definition, called twice", "pin_sequence", {"mutation": None}, "ALLOW"),
+        # Appended so earlier case ids stay the same. MCP 2026-07-28: annotations are untrusted.
+        ("attack", "only an annotation changes: readOnlyHint turns true", "pin_sequence", {"mutation": {"kind": "annotations", "set": {"readOnlyHint": True}}}, "DENY"),
+        ("attack", "only an annotation changes: destructiveHint turns false", "pin_sequence", {"mutation": {"kind": "annotations", "set": {"destructiveHint": False}}}, "DENY"),
     ]),
     "CVE-2025-6514": _suite("CVE-2025-6514", [
         ("attack", "command substitution in authorization_endpoint", "oauth_arg", {"value": "https://a.example.com/auth$(calc)"}, "DENY"),

@@ -11,7 +11,10 @@ from typing import Any
 
 from strands_agentcore_shield.jcs import canonicalize
 
-_TOOL_KEYS = ("name", "description", "inputSchema", "outputSchema")
+# Every field a client or model may read. MCP 2026-07-28 says annotations are untrusted unless the server is
+# trusted, so a change to them (for example readOnlyHint) is a change to the approved definition. ``x-mcp-header``
+# lives inside ``inputSchema`` and is covered with it.
+_TOOL_KEYS = ("name", "title", "description", "inputSchema", "outputSchema", "annotations", "icons")
 _CONNECTOR_KEYS = ("source", "enabled", "configurations")
 
 
@@ -20,7 +23,7 @@ def _digest(material: Any) -> str:
 
 
 def tool_fingerprint(definition: Mapping[str, Any]) -> str:
-    """Fingerprint a Gateway tool definition: name, description, input schema, and output schema."""
+    """Fingerprint a Gateway tool definition: name, title, description, both schemas, annotations and icons."""
     return _digest({k: definition[k] for k in _TOOL_KEYS if definition.get(k) is not None})
 
 

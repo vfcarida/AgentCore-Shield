@@ -186,8 +186,8 @@
     {
       "file": "cve/CVE-2025-54136.yaml",
       "cve": "CVE-2025-54136",
-      "sha256": "a1a09c994883ce0a32f83cb1b9a6d8ebac08c1ffa09c660b770c5465350d70ee",
-      "cases": 12,
+      "sha256": "e4a957f4f5160eeaf51863bb8c5b0637342e338a125ebccd9c382b3ef2a8347f",
+      "cases": 14,
       "known_gaps": 0
     },
     {

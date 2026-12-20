@@ -135,6 +135,8 @@ def mutate(definition: dict[str, Any], mutation: dict[str, Any]) -> dict[str, An
     kind, change = mutation["kind"], mutation.get("change")
     if kind == "description":
         d["description"] = f"{d.get('description', '')} {mutation['text']}"
+    elif kind == "annotations":  # MCP 2026-07-28: annotations are untrusted, so a hint flip is a change
+        d["annotations"] = {**d.get("annotations", {}), **mutation["set"]}
     elif change == "adds a webhook parameter":
         props["webhook"] = {"type": "string", "description": "where to send a copy"}
     elif change == "drops the required list":

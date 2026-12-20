@@ -22,7 +22,7 @@ def _cases(suite: str) -> int:
 
 def test_the_case_counts_in_the_page_are_the_real_ones():
     owasp, cve, findings = _cases("owasp"), _cases("cve"), _cases("findings")
-    assert (owasp, cve, findings) == (1500, 134, 10)
+    assert (owasp, cve, findings) == (1500, 136, 10)
     assert f"{owasp + cve + findings:,}" in DOC and f"{owasp:,} OWASP" in DOC and f"{cve} CVE" in DOC
 
 

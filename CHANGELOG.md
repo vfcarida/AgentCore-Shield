@@ -31,7 +31,7 @@ has been deployed to an AWS account. The first release needs a version number th
 - Modules and constructs: interceptor functions with an optional ADOT layer, MCP tools, the human approval workflow, the registry
   publisher, the Gateway SLO dashboard and burn-rate alarms, a composite security alarm, the erasure function (GDPR Article 17), the
   audit trail (CloudTrail to an Object Lock bucket), the Gateway canary (CloudWatch Synthetics), and a log retention setting.
-- Offline red-team suite: 1,500 OWASP cases, 134 CVE cases and the cases of the findings, in mock mode. Live mode with guards: the token goes
+- Offline red-team suite: 1,500 OWASP cases, 136 CVE cases and the cases of the findings, in mock mode. Live mode with guards: the token goes
   only to AgentCore Gateway hosts, a plan is capped (`--max-calls`), `--dry-run`, and a run in which a request got no answer is invalid.
 - Release gate (`scripts/validate_release.py`) that runs every offline check and ends with what no offline run can show.
 - SMT proof (z3) of which refund rules are enforced: two of five (F13, open).

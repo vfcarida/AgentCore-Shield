@@ -58,7 +58,9 @@ tools/call memory-forensics___write_event {actorId, content, namespace?, metadat
 
 ## Schema pin guard
 
-- Fingerprint: SHA-256 of RFC 8785 JSON of `name`, `description`, `inputSchema`, `outputSchema`. A changed description changes the hash, which is how MCPoison rug pulls are seen.
+- Fingerprint: SHA-256 of RFC 8785 JSON of `name`, `title`, `description`, `inputSchema`, `outputSchema`, `annotations`, `icons`. A changed description changes the hash, which is how MCPoison rug pulls are seen. MCP 2026-07-28 says annotations are untrusted, so an annotation-only change (for example `readOnlyHint`) is a change too.
+- Definition rules (`definition_rules.py`, MCP 2026-07-28): `x-mcp-header` only on a direct property of `inputSchema`, a valid and unique HTTP token, on a string, integer or boolean, and never on a parameter or header whose name looks like a credential, personal data or the tenant. A definition that breaks a rule is refused when the pins are built and when it is called.
+- Protocol revisions: the guard needs no protocol session. A stateless `tools/call` with `params._meta` (protocol version, capabilities) and the older session shape both work; `server/discover`, `tools/list` and `initialize` pass through. A `tools/call` with extra params, such as the `inputResponses` of a multi round-trip retry, is refused with 400.
 - Live source: `ListGatewayTargets` and `GetGatewayTarget` (control plane), cached 30 s. Inline Lambda schemas are fingerprinted per tool; connector targets as a whole; other target types are refused.
 - Pins: `{"version": 1, "tools": {...}, "targets": {...}}` in an SSM SecureString or a DynamoDB table, cached 60 s. `manifest_cli` builds them from the repository schemas and from live connector targets. A human reviews the diff before it is stored.
 - Argument rules: URL-like keys and URL-shaped values go through `validate_safe_url`; OAuth metadata objects go through the `OAuthMetadata` model; command-like keys are refused; control characters and oversized strings are refused; depth and node count are limited.

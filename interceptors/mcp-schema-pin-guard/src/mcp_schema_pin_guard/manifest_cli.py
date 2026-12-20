@@ -20,17 +20,16 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .fingerprints import tool_fingerprint
 from .pins import PinManifest
-from .schema_source import SEPARATOR, GatewayTargetSchemaSource
+from .schema_source import SEPARATOR, GatewayTargetSchemaSource, checked_fingerprint
 
 
 def manifest_from_schema_dir(directory: Path) -> dict[str, Any]:
-    """Fingerprint every tool in ``<directory>/<target>.json`` files."""
+    """Fingerprint every tool in ``<directory>/<target>.json`` files. A definition that breaks a rule stops the build."""
     tools: dict[str, str] = {}
     for path in sorted(directory.glob("*.json")):
         for definition in json.loads(path.read_text(encoding="utf-8")):
-            tools[f"{path.stem}{SEPARATOR}{definition['name']}"] = tool_fingerprint(definition)
+            tools[f"{path.stem}{SEPARATOR}{definition['name']}"] = checked_fingerprint(definition)
     return {"version": 1, "tools": tools, "targets": {}}
 
 

@@ -8,7 +8,11 @@ For every ``tools/call`` it does four things, in this order:
    rug pull, MCP03:2025). A tool that is not pinned is denied.
 4. Sets ``tenantId`` from the caller's token, replacing any value the caller sent.
 
-Other methods (``initialize``, ``tools/list``, ...) are checked for shape and pass through.
+Other methods (``server/discover``, ``tools/list``, and ``initialize`` from revisions before 2026-07-28) are
+checked for shape and pass through. Nothing here depends on a protocol session: MCP 2026-07-28 removed
+``Mcp-Session-Id`` and the ``initialize`` handshake, and every request carries its version in ``params._meta``.
+A ``tools/call`` with other params (for example the ``inputResponses`` of a multi round-trip retry) is refused,
+because no tool here asks for input.
 """
 
 from __future__ import annotations
