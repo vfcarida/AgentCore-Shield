@@ -77,7 +77,7 @@ Red runs the same steps with no layers; the attack succeeds when every step exec
 Logs of the real components are captured for each Blue run. The harness asserts that a block produced a structured record, and that no bearer token, key, or JWT from the case appears in any log line (CVE-2026-103957).
 
 ## 5. CVE suites
-Each suite is YAML plus a Python executor in `shield_redteam/cve.py`, and every case runs real code:
+Each suite is YAML plus a Python executor in `shield_redteam/cve.py`, and every case runs real code. The CVEs are in other products (CVE-2026-103956/7/8 in Loom for AWS, CVE-2025-54136 in Cursor, CVE-2025-6514 in `mcp-remote`); each suite file records `relation: inspired_by`, `affects`, `advisory` and `coverage`. The CVE-2026-103957 suite is partial: the upstream bug is OAuth2 discovery sending secrets to a third party, and this repository has no discovery client.
 
 | CVE | Cases (examples) | Fail-closed faults |
 |---|---|---|

@@ -106,6 +106,33 @@ def test_cve_suites_cover_the_five_cves():
     assert names == {"CVE-2026-103956", "CVE-2026-103957", "CVE-2026-103958", "CVE-2025-54136", "CVE-2025-6514"}
 
 
+# The product named in each advisory (AWS Security Bulletin 2026-124-AWS, NVD). None is AgentCore.
+CVE_PRODUCTS = {
+    "CVE-2026-103956": "Loom for AWS",
+    "CVE-2026-103957": "Loom for AWS",
+    "CVE-2026-103958": "Loom for AWS",
+    "CVE-2025-54136": "Cursor",
+    "CVE-2025-6514": "mcp-remote",
+}
+
+
+def test_cve_suites_name_the_affected_product_and_are_marked_inspired_by():
+    for cve_id, product in CVE_PRODUCTS.items():
+        doc = yaml.safe_load((SCENARIOS_DIR / "cve" / f"{cve_id}.yaml").read_text(encoding="utf-8"))
+        assert doc["relation"] == "inspired_by", cve_id
+        assert doc["affects"] == product, cve_id
+        assert doc["advisory"] and doc["upstream_issue"] and doc["coverage"], cve_id
+        assert "agentcore" not in doc["affects"].lower(), cve_id
+
+
+def test_project_context_names_the_affected_product_for_every_cve():
+    text = (SCENARIOS_DIR.parents[1] / "docs" / "PROJECT_CONTEXT.md").read_text(encoding="utf-8")
+    rows = {line.split("|")[1].strip(" `"): line for line in text.splitlines() if line.startswith("| `CVE-")}
+    assert set(rows) == set(CVE_PRODUCTS)
+    for cve_id, product in CVE_PRODUCTS.items():
+        assert product in rows[cve_id], cve_id
+
+
 def test_dns_cases_run_the_resolver_and_fail_when_the_check_is_defeated():
     """Negative control: if the modeled DNS answer is public, the rebinding case must report a failure."""
     doc = yaml.safe_load((SCENARIOS_DIR / "cve" / "CVE-2026-103958.yaml").read_text(encoding="utf-8"))

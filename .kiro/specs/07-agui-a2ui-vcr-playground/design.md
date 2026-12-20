@@ -130,7 +130,7 @@ The Supervisor publishes Shield telemetry in agent state under `/shield`:
 
 ## 12. Limits and unverified points
 - Cassettes are synthetic. Event shapes match `@ag-ui/core` 1.0.5, but they are not recordings of the deployed Supervisor.
-- Severity values are assigned by this project. CVE-2025-54136 and CVE-2025-6514 are published records; the CVE-2026-1039xx ids come from `docs/PROJECT_CONTEXT.md` and were not checked against cve.org. Only 5 of the 20 scenarios have a CVE reference.
+- Severity values are assigned by this project. All five CVE references are published records in other products: CVE-2026-103956/7/8 in Loom for AWS (AWS Security Bulletin 2026-124-AWS), CVE-2025-54136 in Cursor, CVE-2025-6514 in `mcp-remote`. The scenarios are labeled "inspired by". Only 5 of the 20 scenarios have a CVE reference.
 - Live mode was not run against AWS: it needs the two Supervisor Runtime ARNs, a Cognito user pool and app client with the callback URL, and the HITL callback API from spec 04.
 - The static export was checked by build and by the verify script, not in a browser.
 - The Supervisor (spec 02) must emit the `/shield` state keys and the `approval-<uuid>` surface described here; that contract is not yet tested end to end.

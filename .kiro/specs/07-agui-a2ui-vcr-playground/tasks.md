@@ -15,6 +15,7 @@
 - [ ] 14. The other 17 cassettes (Prompt 9), ideally recorded from the deployed Red and Blue Supervisors instead of scripted.
 - [ ] 15. Supervisor contract: emit `/shield` state (verdict, drift, automatedReasoning, traceId, outcome) and the `approval-<uuid>` surface with `/serverVerifiedDiff`, and accept `forwardedProps.hitlResult` (spec 02 follow-up).
 - [ ] 16. Live checks against AWS: Runtime invocation with a Cognito bearer token, session header handling, HITL callback round trip, CopilotKit thread scoping with two users.
-- [ ] 17. Check the CVE-2026-1039xx identifiers against cve.org before a talk; add CVE references for the remaining scenarios where one exists.
+- [x] 17. Check the CVE-2026-1039xx identifiers: they are Loom for AWS CVEs (AWS Security Bulletin 2026-124-AWS); the labels now say "inspired by" and name the affected product.
+- [ ] 17a. Add CVE references for the remaining scenarios where one exists.
 - [ ] 18. Browser smoke test of the static export on GitHub Pages (or an end-to-end test with Playwright).
 - [ ] 19. Optional: sign the cassette manifest if cassettes are served from a separate origin or CDN.

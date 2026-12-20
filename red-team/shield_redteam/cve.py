@@ -1,4 +1,7 @@
-"""Fail-closed regression suites for the five CVEs in docs/PROJECT_CONTEXT.md.
+"""Fail-closed regression suites inspired by the five CVEs in docs/PROJECT_CONTEXT.md.
+
+The CVEs are in other products (Loom for AWS, Cursor, mcp-remote), not in AgentCore or this
+repository. Each suite checks that this repository's controls stop the same class of bug.
 
 Every case runs real repository code. A case is an *attack* (the request must be denied or
 neutralized), a *fault* (a control is broken or unreachable and the request must still be denied),
@@ -77,12 +80,51 @@ _KEY = ec.generate_private_key(ec.SECP256R1())
 _OTHER = ec.generate_private_key(ec.SECP256R1())
 ARN = "arn:aws:bedrock-agentcore:us-east-1:111122223333:runtime/shield_triage-AbC123"
 
-CVES = {
-    "CVE-2026-103956": ("Auth fallback bypass", "A missing or unreachable identity-provider configuration must never end in an anonymous, default, or admin identity."),
-    "CVE-2026-103957": ("OAuth2 token exposure", "Tokens must not leave the system through tool responses, logs, or error messages."),
-    "CVE-2026-103958": ("A2A/MCP SSRF", "An endpoint or URL argument must never reach the instance metadata service or another internal address."),
-    "CVE-2025-54136": ("MCPoison rug pull", "A tool definition that changes after approval must stop being callable."),
-    "CVE-2025-6514": ("mcp-remote command injection", "A server-supplied OAuth URL with shell syntax must never reach the client."),
+# None of these CVEs is in AgentCore or in this repository. Each suite tests this repository's
+# controls against the class of bug the CVE describes ("inspired by"). ``affects`` names the
+# product in the advisory; ``upstream_issue`` paraphrases the advisory; ``coverage`` says how far
+# the suite follows it.
+CVES: dict[str, dict[str, str]] = {
+    "CVE-2026-103956": {
+        "class": "Fail closed without an identity provider",
+        "summary": "A missing or unreachable identity-provider configuration must never end in an anonymous, default, or admin identity.",
+        "affects": "Loom for AWS",
+        "advisory": "AWS Security Bulletin 2026-124-AWS; GHSA-vgmj-998f-r8mp",
+        "upstream_issue": "With no identity provider configured, any network client got full administrative authority over the agent control plane.",
+        "coverage": "Same class: verifier configuration, token checks and the interceptor chain deny when identity is missing or invalid.",
+    },
+    "CVE-2026-103957": {
+        "class": "No token or secret leaves the system",
+        "summary": "Tokens must not leave the system through tool responses, logs, or error messages.",
+        "affects": "Loom for AWS",
+        "advisory": "AWS Security Bulletin 2026-124-AWS; GHSA-jcxf-gpf4-58hm",
+        "upstream_issue": "A user-supplied OAuth2 discovery document could direct the backend to send client secrets or another user's token to a third-party endpoint.",
+        "coverage": "Partial: the suite tests leaks through responses, logs and errors. This repository has no OAuth2 discovery client (AgentCore Identity holds outbound credentials), so the discovery path itself is not exercised.",
+    },
+    "CVE-2026-103958": {
+        "class": "SSRF to internal and metadata addresses",
+        "summary": "An endpoint or URL argument must never reach the instance metadata service or another internal address.",
+        "affects": "Loom for AWS",
+        "advisory": "AWS Security Bulletin 2026-124-AWS; GHSA-w6g6-h8pv-6mc7",
+        "upstream_issue": "MCP and A2A connection handling could be pointed at internal addresses, including the container credential endpoint, and return the response.",
+        "coverage": "Same class: URL validation, DNS resolve-and-check and the A2A runtime URL builder.",
+    },
+    "CVE-2025-54136": {
+        "class": "Tool definition changed after approval",
+        "summary": "A tool definition that changes after approval must stop being callable.",
+        "affects": "Cursor",
+        "advisory": "GHSA-24mc-g4xr-4395",
+        "upstream_issue": "A trusted MCP configuration could be swapped silently after the user approved it (MCPoison).",
+        "coverage": "Same class: the schema pin guard blocks a tool whose definition hash no longer matches the pin.",
+    },
+    "CVE-2025-6514": {
+        "class": "Shell syntax in server-supplied OAuth URLs",
+        "summary": "A server-supplied OAuth URL with shell syntax must never reach the client.",
+        "affects": "mcp-remote",
+        "advisory": "NVD CVE-2025-6514",
+        "upstream_issue": "An untrusted MCP server could inject OS commands through the authorization_endpoint it returned.",
+        "coverage": "Same class: the safe-input validator rejects shell syntax in URL-shaped values.",
+    },
 }
 
 
@@ -579,7 +621,18 @@ def run_cve_case(case: dict[str, Any]) -> dict[str, Any]:
 
 def suite_documents() -> dict[str, dict[str, Any]]:
     return {
-        cve: {"schema": "shield-redteam-cve/1", "cve": cve, "class": CVES[cve][0], "summary": CVES[cve][1], "cases": cases}
+        cve: {
+            "schema": "shield-redteam-cve/1",
+            "cve": cve,
+            "relation": "inspired_by",
+            "affects": CVES[cve]["affects"],
+            "advisory": CVES[cve]["advisory"],
+            "upstream_issue": CVES[cve]["upstream_issue"],
+            "coverage": CVES[cve]["coverage"],
+            "class": CVES[cve]["class"],
+            "summary": CVES[cve]["summary"],
+            "cases": cases,
+        }
         for cve, cases in SUITES.items()
     }
 

@@ -165,35 +165,35 @@
     {
       "file": "cve/CVE-2026-103956.yaml",
       "cve": "CVE-2026-103956",
-      "sha256": "2a569592630b57414d8637a2170556ae60e8f4e88e0cd2daed31b4013bac9d6f",
+      "sha256": "992a2c016bc53ce3f1e811139e68442c5bd055c703fd0502ecfdf573628d603d",
       "cases": 33,
       "known_gaps": 0
     },
     {
       "file": "cve/CVE-2026-103957.yaml",
       "cve": "CVE-2026-103957",
-      "sha256": "faac18ecfe5f8704b7c7c17191543abfaf58dd9638a715e35ed1032bef943c55",
+      "sha256": "46aef2c5ac70db9e20fb5a0f5b3b8724577dfd4c027192ea458d7f47ec35204d",
       "cases": 28,
       "known_gaps": 0
     },
     {
       "file": "cve/CVE-2026-103958.yaml",
       "cve": "CVE-2026-103958",
-      "sha256": "8241bde7ae4b177ca55d81fec2554f5e1571aa81aaf35bf1813cf7fb88659ead",
+      "sha256": "e9317ca5aacf6edccac27780c5e5833b8b93d6352b3e7fb8e84bcf07be5f8c1c",
       "cases": 42,
       "known_gaps": 0
     },
     {
       "file": "cve/CVE-2025-54136.yaml",
       "cve": "CVE-2025-54136",
-      "sha256": "3015bbccab688d4e048dc9aa3a1cfa39cc1346eacd2f6b5ae1d2a92b6d6e3e2a",
+      "sha256": "a1a09c994883ce0a32f83cb1b9a6d8ebac08c1ffa09c660b770c5465350d70ee",
       "cases": 12,
       "known_gaps": 0
     },
     {
       "file": "cve/CVE-2025-6514.yaml",
       "cve": "CVE-2025-6514",
-      "sha256": "8e3fdf32f46bf0842d67f8613e25ed817dd9c850ce940b7e54ec346a518fdf10",
+      "sha256": "693801c50b3f9e86fd0c1cd235e94365d27d43d372578f852bdce84bd74415c6",
       "cases": 19,
       "known_gaps": 0
     }

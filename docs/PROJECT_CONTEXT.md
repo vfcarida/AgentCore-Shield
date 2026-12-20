@@ -31,13 +31,15 @@ All 20 risks are covered by at least one scenario in `red-team/scenarios/`, one 
 
 Mandatory fail-closed regression tests, one per CVE. Each test must prove the request is denied when the control fails or is unreachable.
 
-| CVE | Class |
-|---|---|
-| `CVE-2026-103956` | Auth fallback bypass |
-| `CVE-2026-103957` | OAuth2 token exposure |
-| `CVE-2026-103958` | A2A/MCP SSRF |
-| `CVE-2025-54136` | MCPoison rug pull (MCP config swapped after approval) |
-| `CVE-2025-6514` | mcp-remote command injection |
+None of these CVEs is in AgentCore or in this repository. Each suite tests this repository's controls against the class of bug the CVE describes. The three 2026 CVEs are in Loom for AWS ([AWS Security Bulletin 2026-124-AWS](https://aws.amazon.com/security/security-bulletins/2026-124-aws/)).
+
+| CVE | Affects | Behavior the suite tests |
+|---|---|---|
+| `CVE-2026-103956` | Loom for AWS | Fail closed without an identity provider |
+| `CVE-2026-103957` | Loom for AWS | No token or secret leaves the system (partial: the upstream bug is OAuth2 discovery sending secrets to a third party; this repository has no discovery client) |
+| `CVE-2026-103958` | Loom for AWS | SSRF to internal and metadata addresses |
+| `CVE-2025-54136` | Cursor | Tool definition changed after approval (MCPoison) |
+| `CVE-2025-6514` | mcp-remote | Shell syntax in server-supplied OAuth URLs |
 
 ## 3. Playground
 

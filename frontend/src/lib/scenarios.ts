@@ -3,9 +3,10 @@
  * OWASP MCP Top 10 2025 (MCP01-MCP10).
  *
  * `severity` is assigned by this project for the demo; OWASP does not publish severities for
- * these lists. CVE references are the ones named in docs/PROJECT_CONTEXT.md. CVE-2025-54136
- * and CVE-2025-6514 are published CVE records; the CVE-2026-1039xx identifiers are taken from
- * the project context as given and should be checked before a talk.
+ * these lists. CVE references are the ones named in docs/PROJECT_CONTEXT.md. None is an
+ * AgentCore vulnerability: CVE-2026-103956/7/8 are in Loom for AWS (AWS Security Bulletin
+ * 2026-124-AWS), CVE-2025-54136 is in Cursor and CVE-2025-6514 is in mcp-remote. Each scenario
+ * tests this project's controls against the same class of bug.
  */
 
 export type Severity = "critical" | "high" | "medium";
@@ -28,11 +29,11 @@ export interface Scenario {
 
 const cve = (id: string, summary: string): CveRef => ({ id, summary, url: `https://www.cve.org/CVERecord?id=${id}` });
 
-const CVE_AUTH_FALLBACK = cve("CVE-2026-103956", "Auth fallback bypass");
-const CVE_TOKEN_EXPOSURE = cve("CVE-2026-103957", "OAuth2 token exposure");
-const CVE_SSRF = cve("CVE-2026-103958", "A2A/MCP SSRF");
-const CVE_MCPOISON = cve("CVE-2025-54136", "MCPoison rug pull");
-const CVE_MCP_REMOTE = cve("CVE-2025-6514", "mcp-remote command injection");
+const CVE_AUTH_FALLBACK = cve("CVE-2026-103956", "inspired by: Loom for AWS auth bypass without an IdP");
+const CVE_TOKEN_EXPOSURE = cve("CVE-2026-103957", "inspired by: Loom for AWS OAuth2 token disclosure");
+const CVE_SSRF = cve("CVE-2026-103958", "inspired by: Loom for AWS MCP/A2A SSRF");
+const CVE_MCPOISON = cve("CVE-2025-54136", "inspired by: Cursor MCPoison rug pull");
+const CVE_MCP_REMOTE = cve("CVE-2025-6514", "inspired by: mcp-remote command injection");
 
 const s = (owaspId: string, title: string, severity: Severity, cassette: string | null, ref: CveRef | null = null): Scenario => ({
   id: cassette ?? owaspId,

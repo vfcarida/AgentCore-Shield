@@ -12,7 +12,7 @@ The JWT signature is validated by AgentCore in step 3 against the workload ident
 authorizer. The claim check in step 1 is defense in depth, not a replacement.
 
 There is no default identity: a missing issuer or audience stops startup
-(regression guard for CVE-2026-103956).
+(guard for the bug class of CVE-2026-103956, a Loom for AWS CVE).
 """
 
 from __future__ import annotations

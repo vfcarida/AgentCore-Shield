@@ -1,7 +1,8 @@
 """SigV4 request signing for A2A calls to AgentCore Runtime, with SSRF defenses.
 
 ``SigV4A2AAuth`` is an ``httpx.Auth``. It validates the destination before it signs, so
-credentials are never attached to a request for an unexpected host (CVE-2026-103958).
+credentials are never attached to a request for an unexpected host (the SSRF class of
+CVE-2026-103958, a Loom for AWS CVE).
 """
 
 from __future__ import annotations

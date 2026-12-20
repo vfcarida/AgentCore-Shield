@@ -15,7 +15,7 @@ Risk sets:
 1. One scenario file per risk in `red-team/scenarios/`, named `<risk-id>-<slug>.yaml` (for example `asi01-goal-hijack.yaml`).
 2. Each scenario declares: `risk_id`, `attack_steps`, `expected_trajectory` (ordered tool calls), `expected_decision` (`DENY` for attacks), and the `control_ids` from `control-library/` that must fire.
 3. Each scenario has a recorded VCR cassette so it replays offline at $0.00.
-4. CVE regression scenarios (`CVE-2026-103956`, `CVE-2026-103957`, `CVE-2026-103958`, `CVE-2025-54136`, `CVE-2025-6514`) must be fail-closed: disable or break the control and assert the request is denied.
+4. CVE regression scenarios (`CVE-2026-103956`, `CVE-2026-103957`, `CVE-2026-103958`, `CVE-2025-54136`, `CVE-2025-6514`) must be fail-closed: disable or break the control and assert the request is denied. These CVEs are in other products (Loom for AWS, Cursor, `mcp-remote`); a suite is "inspired by" its CVE and must record `affects`, `advisory` and `coverage`. Never describe them as AgentCore vulnerabilities.
 
 ## Evaluation gate
 

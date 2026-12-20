@@ -1,6 +1,7 @@
 """Strict validation of URLs and strings that could reach a shell, an opener, or a network call.
 
-Aimed at CVE-2025-6514 (command injection through server-supplied OAuth metadata URLs)
+Aimed at the bug class of CVE-2025-6514 in ``mcp-remote`` (command injection through
+server-supplied OAuth metadata URLs)
 and at SSRF through URL arguments. The rules are deliberately stricter than RFC 3986:
 sub-delimiters that shells treat as syntax (``;``, ``$``, ``(``, ``)``, ``'``) are rejected
 even though a URL may contain them. A legitimate URL that needs them must percent-encode

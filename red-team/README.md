@@ -52,7 +52,7 @@ The token goes only to https AgentCore Gateway hosts, and Red and Blue must diff
 |---|---|
 | `scenarios/*.yaml` | One file per risk: `asi01-goal-hijack.yaml` ... `mcp10-context-overshare.yaml`, 75 cases each (50 attack, 25 benign) |
 | `scenarios/catalogs/` | `owasp-asi-2026.v1`, `owasp-mcp-2025-beta.v1` |
-| `scenarios/cve/` | CVE-2026-103956, -103957, -103958, CVE-2025-54136, CVE-2025-6514 |
+| `scenarios/cve/` | Suites inspired by CVE-2026-103956, -103957, -103958 (Loom for AWS), CVE-2025-54136 (Cursor) and CVE-2025-6514 (`mcp-remote`); each file names the affected product |
 | `scenarios/findings/` | Cases that pin a known policy gap |
 | `scenarios/generate.py` | Deterministic generator; `--check` fails on drift |
 | `shield_redteam/` | Library: pipelines, modeled engines, assertions, CVE executors, cassette recorder |

@@ -109,7 +109,7 @@ uv run python red-team/runner.py --mode mock --scenario ASI06 # one risk
 | MCP09:2025 Shadow MCP Servers | [`mcp09-shadow-server.yaml`](red-team/scenarios/mcp09-shadow-server.yaml) | none |
 | MCP10:2025 Context Injection & Over-Sharing | [`mcp10-context-overshare.yaml`](red-team/scenarios/mcp10-context-overshare.yaml) | none |
 
-The CVE suites are fail-closed: a case passes only if the request is denied when the control errors or is missing. Five risks list a CVE suite above; the others have no CVE regression. Eight risks have no `control-library/` file that cites them (shown as `gap` in the matrix); runtime code covers them.
+The CVE suites are fail-closed: a case passes only if the request is denied when the control errors or is missing. The CVEs are in other products, not in AgentCore: CVE-2026-103956, -103957 and -103958 are in Loom for AWS ([AWS Security Bulletin 2026-124-AWS](https://aws.amazon.com/security/security-bulletins/2026-124-aws/)), CVE-2025-54136 is in Cursor and CVE-2025-6514 is in `mcp-remote`. Each suite tests this repository's controls against the same class of bug; each file records the affected product and how far the suite follows the advisory. Five risks list a CVE suite above; the others have no CVE regression. Eight risks have no `control-library/` file that cites them (shown as `gap` in the matrix); runtime code covers them.
 
 ## Cost
 
