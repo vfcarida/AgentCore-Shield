@@ -3,6 +3,7 @@
 //
 // - request-pipeline: the one REQUEST interceptor. It runs the schema pin guard, then the memory poisoning guard.
 // - response-pii-scrubber: the RESPONSE interceptor.
+// - tenant-claim: the Cognito pre token generation trigger that puts the tenant_id claim into the access token.
 //
 // The code comes from scripts/build_lambdas.py (dist/lambdas/). The functions take their settings from environment
 // variables only; no secret is involved. The log group, the role and the ADOT layer come from lambda-function.ts, the
@@ -30,6 +31,8 @@ export interface LambdasProps extends FunctionSettings {
 export class Lambdas extends Construct {
   readonly requestInterceptor: lambda.Function;
   readonly responseInterceptor: lambda.Function;
+  /** Cognito pre token generation trigger that adds the tenant_id claim. */
+  readonly tenantClaim: lambda.Function;
   readonly baselineTable: dynamodb.CfnTable;
   readonly rateTable: dynamodb.CfnTable;
   readonly pinsParameter: ssm.CfnParameter;
@@ -140,7 +143,22 @@ export class Lambdas extends Construct {
       timeoutSeconds: responseTimeout,
       environment: { SHIELD_LAMBDA: "response-pii-scrubber" },
     });
+    // Cognito pre token generation trigger: puts custom:tenant_id into the access token as tenant_id, the claim the
+    // interceptors and the Cedar tenant rules read. Cognito waits 5 seconds for it, so it has no dependencies and no ADOT.
+    const tenantEntry = entry("tenant-claim");
+    const tenantClaim = new LambdaFunction(this, "TenantClaim", {
+      ...props,
+      adotLayerArn: undefined,
+      name: `${prefix}-tenant-claim`,
+      description: "Cognito pre token generation trigger: the tenant_id claim from custom:tenant_id.",
+      packageFile: join(props.packageDir, tenantEntry.file),
+      handler: tenantEntry.handler,
+      timeoutSeconds: 5,
+      memorySizeMb: 256,
+      environment: { SHIELD_LAMBDA: "tenant-claim" },
+    });
     this.requestInterceptor = request.function;
     this.responseInterceptor = response.function;
+    this.tenantClaim = tenantClaim.function;
   }
 }

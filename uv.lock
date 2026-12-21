@@ -24,6 +24,7 @@ members = [
     "shield-request-pipeline",
     "shield-response-pii-scrubber",
     "shield-supervisor-agui",
+    "shield-tenant-claim",
     "shield-triage-a2a",
     "strands-agentcore-shield",
 ]
@@ -118,6 +119,7 @@ dev = [
     { name = "shield-request-pipeline" },
     { name = "shield-response-pii-scrubber" },
     { name = "shield-supervisor-agui" },
+    { name = "shield-tenant-claim" },
     { name = "shield-triage-a2a" },
     { name = "strands-agentcore-shield", extra = ["agents", "server"] },
     { name = "z3-solver" },
@@ -156,6 +158,7 @@ dev = [
     { name = "shield-request-pipeline", editable = "interceptors/request-pipeline" },
     { name = "shield-response-pii-scrubber", editable = "interceptors/response-pii-scrubber" },
     { name = "shield-supervisor-agui", editable = "agents/supervisor-agui" },
+    { name = "shield-tenant-claim", editable = "tools/cognito-tenant-claim" },
     { name = "shield-triage-a2a", editable = "agents/triage-a2a" },
     { name = "strands-agentcore-shield", extras = ["server", "agents"], editable = "packages/strands-agentcore-shield" },
     { name = "z3-solver", specifier = ">=5.5.0" },
@@ -4123,6 +4126,11 @@ requires-dist = [
     { name = "strands-agentcore-shield", extras = ["server", "agents"], editable = "packages/strands-agentcore-shield" },
 ]
 provides-extras = ["observability"]
+
+[[package]]
+name = "shield-tenant-claim"
+version = "0.1.0"
+source = { editable = "tools/cognito-tenant-claim" }
 
 [[package]]
 name = "shield-triage-a2a"

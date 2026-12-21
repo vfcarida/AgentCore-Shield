@@ -62,6 +62,9 @@ module "security_foundation" {
   cognito_deletion_protection  = var.deletion_protection
   alert_on_policy_changes      = var.alert_on_policy_changes
   kms_deletion_window_days     = var.kms_deletion_window_days
+  # The tenant claim trigger is created with the interceptors. Without create_lambdas, attach your own trigger.
+  tenant_claim_trigger_enabled = var.create_lambdas
+  tenant_claim_lambda_arn      = var.create_lambdas ? module.lambdas[0].tenant_claim_function_arn : null
 }
 
 module "guardrails_ar" {
@@ -252,7 +255,7 @@ module "slo" {
   gateway_arn     = module.gateway_policy.mcp_gateway_arn
   alarm_topic_arn = module.security_foundation.alerts_topic_arn
   function_names = concat(
-    var.create_lambdas ? ["${var.name_prefix}-request-pipeline", "${var.name_prefix}-response-pii-scrubber"] : [],
+    var.create_lambdas ? ["${var.name_prefix}-request-pipeline", "${var.name_prefix}-response-pii-scrubber", "${var.name_prefix}-tenant-claim"] : [],
     var.create_mcp_tools ? ["${var.name_prefix}-mcp-tools"] : [],
     var.create_hitl ? ["${var.name_prefix}-hitl-register", "${var.name_prefix}-hitl-callback"] : [],
     var.create_registry_publisher ? ["${var.name_prefix}-registry-publisher"] : [],

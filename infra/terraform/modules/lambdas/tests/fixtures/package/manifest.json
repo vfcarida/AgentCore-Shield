@@ -49,6 +49,13 @@
       "sha256": "x",
       "unzipped_bytes": 1,
       "zipped_bytes": 1
+    },
+    "tenant-claim": {
+      "file": "tenant-claim.zip",
+      "handler": "shield_tenant_claim.handler.lambda_handler",
+      "sha256": "x",
+      "unzipped_bytes": 1,
+      "zipped_bytes": 1
     }
   },
   "pins_sha256": "x",

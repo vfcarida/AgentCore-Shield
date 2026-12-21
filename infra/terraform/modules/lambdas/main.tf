@@ -3,6 +3,7 @@
 # - request-pipeline: the one REQUEST interceptor. It runs the schema pin guard, then the memory poisoning guard
 #   (interceptors/request-pipeline). A Gateway accepts one REQUEST and one RESPONSE interceptor.
 # - response-pii-scrubber: the RESPONSE interceptor.
+# - tenant-claim: the Cognito pre token generation trigger that puts the tenant_id claim into the access token.
 #
 # The code comes from scripts/build_lambdas.py (dist/lambdas/). The functions take their settings from environment
 # variables only; no secret is involved. See docs/ADOT_LAMBDA.md for the tracing layer and how to measure its cost.
@@ -193,6 +194,24 @@ module "response" {
   adot_layer_arn      = var.adot_layer_arn
   adot_sampling_ratio = var.adot_sampling_ratio
   environment         = { SHIELD_LAMBDA = "response-pii-scrubber" }
+}
+
+# Cognito pre token generation trigger: puts custom:tenant_id into the access token as tenant_id, the claim the
+# interceptors and the Cedar tenant rules read. Cognito waits 5 seconds for it, so it has no dependencies and no ADOT.
+module "tenant_claim" {
+  source = "../lambda-function"
+
+  name               = "${var.name_prefix}-tenant-claim"
+  description        = "Cognito pre token generation trigger: the tenant_id claim from custom:tenant_id."
+  tags               = var.tags
+  package_file       = "${var.package_dir}/${local.build.functions["tenant-claim"].file}"
+  handler            = local.build.functions["tenant-claim"].handler
+  kms_key_arn        = var.kms_key_arn
+  architecture       = var.architecture
+  timeout_seconds    = 5
+  memory_size_mb     = 256
+  log_retention_days = var.log_retention_days
+  environment        = { SHIELD_LAMBDA = "tenant-claim" }
 }
 
 # The functions used to be resources of this module. These keep their state addresses when the module is applied over

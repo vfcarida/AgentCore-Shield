@@ -10,6 +10,7 @@ import {
   aws_cognito as cognito,
   aws_events as events,
   aws_kms as kms,
+  aws_lambda as lambda,
   aws_sns as sns,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
@@ -172,6 +173,11 @@ export class SecurityFoundation extends Construct {
       enabledMfas: ["SOFTWARE_TOKEN_MFA"],
       usernameAttributes: ["email"],
       autoVerifiedAttributes: ["email"],
+      // Access token customization (the V2_0 pre token generation event) needs the Essentials tier.
+      userPoolTier: "ESSENTIALS",
+      // The tenant of the user. An administrator sets it; the app client cannot write it (writeAttributes below), so a
+      // user cannot choose a tenant. The pre token generation trigger copies it into the tokens as the tenant_id claim.
+      schema: [{ name: "tenant_id", attributeDataType: "String", mutable: true, developerOnlyAttribute: false, stringAttributeConstraints: { minLength: "1", maxLength: "128" } }],
       policies: {
         passwordPolicy: {
           minimumLength: 14,
@@ -217,6 +223,8 @@ export class SecurityFoundation extends Construct {
       logoutUrLs: [...(props.logoutUrls ?? [])],
       explicitAuthFlows: ["ALLOW_REFRESH_TOKEN_AUTH"],
       preventUserExistenceErrors: "ENABLED",
+      // Users may change these. custom:tenant_id is not among them: only an administrator sets the tenant.
+      writeAttributes: ["email", "name"],
       enableTokenRevocation: true,
       accessTokenValidity: 60,
       idTokenValidity: 60,
@@ -361,6 +369,20 @@ export class SecurityFoundation extends Construct {
           { type: "alarm", x: 0, y: 6, width: 24, height: 3, properties: { title: "Drift alarms", alarms: [driftDetected.attrArn, driftCheckMissing.attrArn] } },
         ],
       }),
+    });
+  }
+
+  /**
+   * Attach the pre token generation trigger (event version V2_0) that copies custom:tenant_id into the access token
+   * as tenant_id. Without it, Cognito tokens carry no tenant and every tenant-scoped tool call is denied.
+   */
+  attachTenantClaimTrigger(functionArn: string): void {
+    this.userPool.lambdaConfig = { preTokenGenerationConfig: { lambdaArn: functionArn, lambdaVersion: "V2_0" } };
+    new lambda.CfnPermission(this, "TenantClaimInvoke", {
+      action: "lambda:InvokeFunction",
+      functionName: functionArn,
+      principal: "cognito-idp.amazonaws.com",
+      sourceArn: this.userPool.attrArn,
     });
   }
 }

@@ -311,6 +311,10 @@ run "creates_the_interceptor_lambdas_with_adot_and_gives_their_arns_to_the_gatew
     condition     = module.gateway_policy.mcp_gateway_arn != null
     error_message = "The Gateway is built from the function ARNs of the lambdas module."
   }
+  assert {
+    condition     = module.lambdas[0].tenant_claim_function_arn != null
+    error_message = "The tenant claim trigger is created with the interceptors and attached to the user pool."
+  }
 }
 
 run "needs_the_arns_when_the_lambdas_are_not_created_here" {

@@ -168,6 +168,8 @@ export class ShieldStack extends Stack {
         logRetentionDays: config.logRetentionDays,
         deletionProtection: config.deletionProtection,
       });
+      // The tenant claim trigger is created with the interceptors. Without createLambdas, attach your own trigger.
+      this.securityFoundation.attachTenantClaimTrigger(this.lambdas.tenantClaim.functionArn);
     }
 
     if (config.createHitl) {
@@ -292,7 +294,7 @@ export class ShieldStack extends Stack {
         alarmTopicArn: this.securityFoundation.alertsTopic.ref,
         // The names are fixed by the constructs that create the functions.
         functionNames: [
-          ...(config.createLambdas ? [`${prefix}-request-pipeline`, `${prefix}-response-pii-scrubber`] : []),
+          ...(config.createLambdas ? [`${prefix}-request-pipeline`, `${prefix}-response-pii-scrubber`, `${prefix}-tenant-claim`] : []),
           ...(config.createMcpTools ? [`${prefix}-mcp-tools`] : []),
           ...(config.createHitl ? [`${prefix}-hitl-register`, `${prefix}-hitl-callback`] : []),
           ...(config.createRegistryPublisher ? [`${prefix}-registry-publisher`] : []),

@@ -160,3 +160,19 @@ variable "alert_on_policy_changes" {
   type        = bool
   default     = true
 }
+
+variable "tenant_claim_trigger_enabled" {
+  description = "Attach tenant_claim_lambda_arn as the pre token generation trigger. A known boolean, because the ARN may be unknown at plan time."
+  type        = bool
+  default     = false
+}
+
+variable "tenant_claim_lambda_arn" {
+  description = "Pre token generation Lambda (event version V2_0) that copies custom:tenant_id into the access token as tenant_id. Without it, Cognito tokens carry no tenant and every tenant-scoped tool call is denied."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.tenant_claim_lambda_arn == null || can(regex("^arn:aws[a-z-]*:lambda:[a-z0-9-]+:[0-9]{12}:function:[A-Za-z0-9_-]+$", var.tenant_claim_lambda_arn))
+    error_message = "tenant_claim_lambda_arn must be an unqualified Lambda function ARN."
+  }
+}
