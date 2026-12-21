@@ -272,8 +272,10 @@ def test_a_memory_write_needs_the_role_scope_and_a_tenant(scopes, tenant, decisi
 
 
 def test_the_tenant_forbid_still_wins_over_the_write_permit():
-    args = {"actorId": "actor-1", "content": "note", "tenantId": "tenant-b"}
-    verdict = PolicyEngineModel().evaluate(WRITE, args, ["memory-forensics:write"], "tenant-a", SessionHistory())
+    # The cross-tenant forbid names only the tenant-scoped tools that a Gateway target serves (first live apply),
+    # so the check uses private-repo___write; memory-forensics is pin-only.
+    args = {"content": "note", "tenantId": "tenant-b"}
+    verdict = PolicyEngineModel().evaluate("private-repo___write", args, ["private-repo:write"], "tenant-a", SessionHistory())
     assert verdict.decision == "DENY" and verdict.policy_ids == ("tenant_isolation_forbid_cross_tenant",)
 
 

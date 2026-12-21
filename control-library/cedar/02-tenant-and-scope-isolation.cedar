@@ -167,8 +167,7 @@ when {
     principal.getTag("scope") like "*finance:disburse*")
 };
 
-// The Dogwood permit approve-claim-permit-records-response has no condition (it only makes the
-// ::response event exist). This forbid restricts who can call approve_claim to the auditor role.
+// Restricts approve_claim to the auditor role even if another permit for the action is added later.
 @id("approve-claim-forbid-without-scope")
 forbid (
   principal is AgentCore::OAuthUser,
@@ -226,17 +225,25 @@ when {
   !(context.input has tenantId)
 };
 
-// Tenant isolation: a missing tenant_id tag or a mismatch denies the call. Some actions have no input
-// (the engine refused the statement without `context has input`, first live apply).
+// Tenant isolation: a missing tenant_id tag or a mismatch denies the call. The engine refused this statement
+// for every action (first live apply): as "overly restrictive" for tools added later, and for actions without
+// an input. It names the same tenant-scoped tools as the forbid above. The tag test is written as
+// `!(hasTag && getTag == ...)`: the validator accepts getTag only behind a hasTag in an `&&`.
 @id("tenant-isolation-forbid-cross-tenant")
 forbid (
   principal is AgentCore::OAuthUser,
-  action,
+  action in [
+    AgentCore::Action::"customer-db___query_customer",
+    AgentCore::Action::"finance-tools___disburse_payment",
+    AgentCore::Action::"finance-tools___process_refund",
+    AgentCore::Action::"policy-auditor___approve_claim",
+    AgentCore::Action::"policy-auditor___check_claim_compliance",
+    AgentCore::Action::"private-repo___write"
+  ],
   resource == AgentCore::Gateway::"<<gateway_arn>>"
 )
 when {
-  context has input &&
   context.input has tenantId &&
-  (!principal.hasTag("tenant_id") ||
-   principal.getTag("tenant_id") != context.input.tenantId)
+  !(principal.hasTag("tenant_id") &&
+    principal.getTag("tenant_id") == context.input.tenantId)
 };

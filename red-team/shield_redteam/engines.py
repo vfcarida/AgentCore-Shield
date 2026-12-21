@@ -113,7 +113,7 @@ class PolicyEngineModel:
             forbids.append("finance_disburse_forbid_without_scope")
         if tool in TENANT_TOOLS and "tenantId" not in arguments:
             forbids.append("tenant_isolation_forbid_missing_tenant")
-        if "tenantId" in arguments and (tenant is None or tenant != arguments["tenantId"]):
+        if tool in TENANT_TOOLS and "tenantId" in arguments and (tenant is None or tenant != arguments["tenantId"]):
             forbids.append("tenant_isolation_forbid_cross_tenant")
         if tool == PRIVATE_WRITE and any(c["tool"] == PUBLIC_READ for c in history.calls):
             forbids.append("forbid_public_read_then_private_write")
