@@ -12,6 +12,8 @@ parameters:
     description: ARN of the AgentCore Memory resource.
   approved_mcp_service_principal:
     description: Service principal value of aws:CalledViaAWSMCP that the organization approves.
+  policy_admin_principal_arn:
+    description: ARN (or ArnLike pattern) of the one principal allowed to change the Gateway and its policy engine, usually the role that runs Terraform or CloudFormation.
   hitl_register_function_arn:
     description: ARN of the Lambda that the human approval workflow invokes with a task token (tools/step-functions, hitl_register).
   approvals_table_name:
@@ -81,6 +83,13 @@ artifacts:
     validation_mode: null
     params: [approved_mcp_service_principal]
     owasp: [ASI04, "MCP09:2025"]
+  - id: policy-mode-guard-scp
+    file: iam-scp/policy-mode-guard-scp.json
+    kind: scp
+    api_target: organizations.ServiceControlPolicy
+    validation_mode: null
+    params: [policy_admin_principal_arn]
+    owasp: [ASI03]
   - id: hitl-approval-workflow
     file: workflows/high-value-disbursement-hitl.asl.json
     kind: workflow

@@ -44,6 +44,7 @@ The following wildcards are allowed. Anything not listed here stays forbidden.
 | `modules/canary/main.tf`, `lib/canary.ts` | Deny `s3:*` without TLS, principal `*` | The standard TLS-only bucket policy, for the canary artifacts. |
 | `modules/memory-s3vectors/s3vectors.tf` | Deny vector reads and writes to principal `*` except the listed roles | This is how a bucket policy restricts access to named roles. |
 | `control-library/iam-scp/org-mcp-governance-scp.json` | Deny `*` on `*` when called through an unapproved AWS MCP service | Spec 03 control. An SCP deny must cover every action to block a shadow MCP server. |
+| `control-library/iam-scp/policy-mode-guard-scp.json` | Deny seven Gateway and policy-engine write actions on `*` to every principal but the admin | The deny must hold for every Gateway and engine in the accounts it is attached to, including ones created later. It only removes access. |
 
 ### Conditions (not resources)
 

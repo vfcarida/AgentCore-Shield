@@ -15,6 +15,15 @@ function synth(settings: unknown = undefined, region = "us-east-1"): Template {
 
 describe("security foundation", () => {
   const t = synth({ alertEmails: ["ops@example.com"] });
+  it("alerts on Gateway and policy changes, as in Terraform, and can be turned off", () => {
+    t.hasResourceProperties("AWS::Events::Rule", {
+      Name: "shield-policy-changes",
+      EventPattern: { "detail-type": ["AWS API Call via CloudTrail"], detail: { eventSource: ["bedrock-agentcore.amazonaws.com"], eventName: Match.arrayWith(["UpdateGateway"]) } },
+      Targets: [Match.objectLike({ Id: "alerts-topic" })],
+    });
+    expect(JSON.stringify(t.toJSON())).toContain("PolicyChangeRulePublishes");
+    synth({ alertOnPolicyChanges: false }).resourcePropertiesCountIs("AWS::Events::Rule", { Name: "shield-policy-changes" }, 0);
+  });
 
   it("has a data key that rotates yearly and an ES256 signing key that does not rotate", () => {
     t.hasResourceProperties("AWS::KMS::Key", { EnableKeyRotation: true, RotationPeriodInDays: 365, PendingWindowInDays: 30 });
@@ -122,6 +131,17 @@ describe("organization SCP", () => {
     expect(JSON.stringify(t.toJSON())).toContain("aws-mcp.amazonaws.com");
   });
 
+  it("adds the policy-mode guard only for a named admin principal", () => {
+    expect(JSON.stringify(synth({ approvedMcpServicePrincipal: "aws-mcp.amazonaws.com" }).toJSON())).not.toContain("policy-mode-guard");
+    const t = synth({ approvedMcpServicePrincipal: "aws-mcp.amazonaws.com", orgTargetIds: ["ou-abcd-12345678"], policyAdminPrincipalArn: "arn:aws:iam::*:role/shield-deployer" });
+    const guard = Object.values(t.findResources("AWS::Organizations::Policy")).find((r) => (r as { Properties: { Name: string } }).Properties.Name === "shield-policy-mode-guard") as { Properties: { Content: { Statement: Array<{ Effect: string; Action: string[]; Condition: Record<string, Record<string, string>> }> }; TargetIds: string[] } };
+    const statement = guard.Properties.Content.Statement[0];
+    expect(statement?.Effect).toBe("Deny");
+    expect(statement?.Action).toContain("bedrock-agentcore:UpdateGateway");
+    expect(statement?.Condition["ArnNotLike"]?.["aws:PrincipalArn"]).toBe("arn:aws:iam::*:role/shield-deployer");
+    expect(guard.Properties.TargetIds).toEqual(["ou-abcd-12345678"]);
+    expect(() => synth({ approvedMcpServicePrincipal: "aws-mcp.amazonaws.com", policyAdminPrincipalArn: "*" })).toThrow(/IAM role or user ARN/);
+  });
   it.each(["evil.com", "aws-mcp", "a b.amazonaws.com"])("rejects the principal %s", (principal) => {
     expect(() => synth({ approvedMcpServicePrincipal: principal })).toThrow(/service principal/);
   });

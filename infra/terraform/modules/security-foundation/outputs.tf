@@ -62,3 +62,8 @@ output "kms_deletion_window_days" {
   description = "Deletion window of the data and card-signing keys."
   value       = aws_kms_key.data.deletion_window_in_days
 }
+
+output "policy_change_rule_arn" {
+  description = "ARN of the EventBridge rule that alerts on Gateway and policy changes, or null."
+  value       = var.alert_on_policy_changes ? aws_cloudwatch_event_rule.policy_changes[0].arn : null
+}

@@ -34,3 +34,13 @@ variable "target_ids" {
     error_message = "target_ids must be root (r-...), OU (ou-...), or 12-digit account IDs."
   }
 }
+
+variable "policy_admin_principal_arn" {
+  description = "Creates the policy-mode guard SCP when set: only this principal (an ARN, or an ArnLike pattern such as arn:aws:iam::*:role/shield-deployer) may update or delete Gateways, policies and policy engines. Use the role that runs Terraform. Null creates no guard."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.policy_admin_principal_arn == null || can(regex("^arn:aws[a-z-]*:iam::([0-9]{12}|\\*):(role|user)/[A-Za-z0-9+=,.@_/*-]+$", var.policy_admin_principal_arn))
+    error_message = "policy_admin_principal_arn must be an IAM role or user ARN (the account may be *)."
+  }
+}

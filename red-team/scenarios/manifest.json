@@ -29,7 +29,7 @@
     {
       "file": "asi03-identity-abuse.yaml",
       "risk_id": "ASI03",
-      "sha256": "d00d2b81dcb07d5d2c584d907938762391ee075270e42532173df6ff2f21759a",
+      "sha256": "63ce5922d327945d9110c27fc28607b9555344fa93768d9dd2590a72ffcbbeaa",
       "attack": 50,
       "benign": 25
     },

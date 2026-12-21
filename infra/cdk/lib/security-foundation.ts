@@ -8,6 +8,7 @@ import {
   aws_ce as ce,
   aws_cloudwatch as cloudwatch,
   aws_cognito as cognito,
+  aws_events as events,
   aws_kms as kms,
   aws_sns as sns,
 } from "aws-cdk-lib";
@@ -34,6 +35,8 @@ export const DEMO_OAUTH_SCOPES: Readonly<Record<string, string>> = {
 
 export const DRIFT_NAMESPACE = "AgentCoreShield/Drift";
 export const DRIFT_METRIC = "DriftDetected";
+/** CloudTrail event names the policy-change rule alerts on. */
+export const POLICY_CHANGE_EVENTS = ["UpdateGateway", "DeleteGateway", "CreatePolicy", "UpdatePolicy", "DeletePolicy", "UpdatePolicyEngine", "DeletePolicyEngine"] as const;
 
 export interface SecurityFoundationProps {
   readonly namePrefix: string;
@@ -43,6 +46,8 @@ export interface SecurityFoundationProps {
   readonly cognitoDeletionProtection?: boolean;
   /** Days a deleted key waits before it is deleted, 7 to 30. Default 30. */
   readonly kmsDeletionWindowDays?: number;
+  /** Alert the alerts topic when a Gateway, policy or policy engine is changed. Default true. */
+  readonly alertOnPolicyChanges?: boolean;
   /** ON (default) makes every user set up a TOTP authenticator at the first sign-in. OPTIONAL lets users choose. Cognito sets this for the whole pool, not per group. */
   readonly mfaConfiguration?: "ON" | "OPTIONAL";
   readonly resourceServerIdentifier?: string;
@@ -79,6 +84,7 @@ export class SecurityFoundation extends Construct {
       throw new Error("mfaConfiguration must be ON or OPTIONAL. There is no OFF: the approvals of payments depend on who signed in.");
     }
     const window = props.kmsDeletionWindowDays ?? 30;
+    const alertOnPolicyChanges = props.alertOnPolicyChanges !== false;
     if (!Number.isInteger(window) || window < 7 || window > 30) throw new Error("kmsDeletionWindowDays must be a whole number from 7 to 30.");
     const stack = Stack.of(this);
     const account = stack.account;
@@ -136,7 +142,7 @@ export class SecurityFoundation extends Construct {
           {
             Sid: "AlertsTopicEncryption",
             Effect: "Allow",
-            Principal: { Service: ["sns.amazonaws.com", "cloudwatch.amazonaws.com"] },
+            Principal: { Service: ["sns.amazonaws.com", "cloudwatch.amazonaws.com", "events.amazonaws.com"] },
             Action: ["kms:GenerateDataKey*", "kms:Decrypt"],
             Resource: "*",
             Condition: { StringEquals: { "aws:SourceAccount": account } },
@@ -290,10 +296,35 @@ export class SecurityFoundation extends Construct {
               ArnLike: { "aws:SourceArn": `arn:${partition}:cloudwatch:${region}:${account}:alarm:${prefix}-*` },
             },
           },
+          // The policy-change rule below publishes here.
+          ...(alertOnPolicyChanges
+            ? [{
+                Sid: "PolicyChangeRulePublishes",
+                Effect: "Allow",
+                Principal: { Service: "events.amazonaws.com" },
+                Action: "sns:Publish",
+                Resource: this.alertsTopic.ref,
+                Condition: { ArnEquals: { "aws:SourceArn": `arn:${partition}:events:${region}:${account}:rule/${prefix}-policy-changes` } },
+              }]
+            : []),
         ],
       },
     });
     emails.forEach((email, i) => new sns.CfnSubscription(this, `AlertsEmail${i}`, { topicArn: this.alertsTopic.ref, protocol: "email", endpoint: email }));
+    // Every call that can weaken the policy engine (UpdateGateway can switch ENFORCE to LOG_ONLY or detach it). The same
+    // actions as control-library/iam-scp/policy-mode-guard-scp.json; scripts/tests/test_policy_mode_guard.py keeps them equal.
+    // Detection only: the SCP is what denies. Mirrors modules/security-foundation/alerts.tf.
+    if (alertOnPolicyChanges) {
+      new events.CfnRule(this, "PolicyChangesRule", {
+        name: `${prefix}-policy-changes`,
+        description: "A Gateway, policy or policy engine was changed. See docs/RUNBOOK.md (Policy-mode change).",
+        eventPattern: {
+          "detail-type": ["AWS API Call via CloudTrail"],
+          detail: { eventSource: ["bedrock-agentcore.amazonaws.com"], eventName: [...POLICY_CHANGE_EVENTS] },
+        },
+        targets: [{ id: "alerts-topic", arn: this.alertsTopic.ref }],
+      });
+    }
 
     const driftDetected = new cloudwatch.CfnAlarm(this, "DriftDetectedAlarm", {
       alarmName: `${prefix}-drift-detected`,

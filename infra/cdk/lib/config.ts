@@ -30,6 +30,10 @@ export interface ShieldConfig {
   /** Deletion protection on the user pool and the approvals, baseline and erasure-audit tables; RETAIN on the tool-schema
    * bucket and the Lambda log groups. false only in a sandbox you intend to delete (sandbox.context.example.json). */
   readonly deletionProtection: boolean;
+  /** Alert the alerts topic when a Gateway, policy or policy engine is changed (EventBridge on CloudTrail). */
+  readonly alertOnPolicyChanges: boolean;
+  /** With approvedMcpServicePrincipal, also create the policy-mode guard SCP for this principal. Empty creates none. */
+  readonly policyAdminPrincipalArn: string;
   /** Days a deleted KMS key of this stack waits before it is deleted, 7 to 30. */
   readonly kmsDeletionWindowDays: number;
   /** Service principal for aws:CalledViaAWSMCP. When empty, the optional SCP is not created. */
@@ -130,6 +134,8 @@ const DEFAULTS: ShieldConfig = {
   alertEmails: [],
   cognitoDeletionProtection: true,
   deletionProtection: true,
+  alertOnPolicyChanges: true,
+  policyAdminPrincipalArn: "",
   kmsDeletionWindowDays: 30,
   approvedMcpServicePrincipal: "",
   orgTargetIds: [],

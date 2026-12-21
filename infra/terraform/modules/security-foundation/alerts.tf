@@ -46,6 +46,24 @@ data "aws_iam_policy_document" "alerts_topic" {
       values   = ["arn:${local.partition}:cloudwatch:${local.region}:${local.account}:alarm:${var.name_prefix}-*"]
     }
   }
+  # The policy-change rule below publishes here.
+  dynamic "statement" {
+    for_each = var.alert_on_policy_changes ? [1] : []
+    content {
+      sid       = "PolicyChangeRulePublishes"
+      actions   = ["sns:Publish"]
+      resources = [aws_sns_topic.alerts.arn]
+      principals {
+        type        = "Service"
+        identifiers = ["events.amazonaws.com"]
+      }
+      condition {
+        test     = "ArnEquals"
+        variable = "aws:SourceArn"
+        values   = ["arn:${local.partition}:events:${local.region}:${local.account}:rule/${var.name_prefix}-policy-changes"]
+      }
+    }
+  }
 }
 
 resource "aws_sns_topic_policy" "alerts" {
@@ -147,4 +165,31 @@ resource "aws_cloudwatch_dashboard" "drift" {
       },
     ]
   })
+}
+
+# Every call that can weaken the policy engine: UpdateGateway can switch ENFORCE to LOG_ONLY or detach the engine,
+# and the policy calls can add or remove statements. The same actions as control-library/iam-scp/policy-mode-guard-scp.json
+# (scripts/tests/test_policy_mode_guard.py keeps the lists equal). CloudTrail management events reach EventBridge in
+# the Region of the call. Detection only: the SCP is what denies.
+locals {
+  policy_change_events = ["UpdateGateway", "DeleteGateway", "CreatePolicy", "UpdatePolicy", "DeletePolicy", "UpdatePolicyEngine", "DeletePolicyEngine"]
+}
+resource "aws_cloudwatch_event_rule" "policy_changes" {
+  count       = var.alert_on_policy_changes ? 1 : 0
+  name        = "${var.name_prefix}-policy-changes"
+  description = "A Gateway, policy or policy engine was changed. See docs/RUNBOOK.md (Policy-mode change)."
+  event_pattern = jsonencode({
+    "detail-type" = ["AWS API Call via CloudTrail"]
+    detail = {
+      eventSource = ["bedrock-agentcore.amazonaws.com"]
+      eventName   = local.policy_change_events
+    }
+  })
+  tags = var.tags
+}
+resource "aws_cloudwatch_event_target" "policy_changes" {
+  count     = var.alert_on_policy_changes ? 1 : 0
+  rule      = aws_cloudwatch_event_rule.policy_changes[0].name
+  target_id = "alerts-topic"
+  arn       = aws_sns_topic.alerts.arn
 }

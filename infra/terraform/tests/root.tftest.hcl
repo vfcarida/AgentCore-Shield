@@ -268,6 +268,27 @@ run "org_scp_when_enabled" {
     condition     = length(module.org_scps) == 1
     error_message = "enable_org_scps creates the SCP module."
   }
+  assert {
+    condition     = module.org_scps[0].policy_mode_guard_arn == null
+    error_message = "The policy-mode guard needs an admin principal."
+  }
+}
+
+run "org_scps_with_the_policy_mode_guard" {
+  command = apply
+  variables {
+    enable_org_scps            = true
+    scp_target_ids             = ["ou-abcd-12345678"]
+    policy_admin_principal_arn = "arn:aws:iam::111122223333:role/shield-deployer"
+  }
+  assert {
+    condition     = module.org_scps[0].policy_mode_guard_arn != null
+    error_message = "The guard SCP is created for the named admin principal."
+  }
+  assert {
+    condition     = module.security_foundation.policy_change_rule_arn != null
+    error_message = "Policy changes alert by default."
+  }
 }
 
 run "creates_the_interceptor_lambdas_with_adot_and_gives_their_arns_to_the_gateways" {

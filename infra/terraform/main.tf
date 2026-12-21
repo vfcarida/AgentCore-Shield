@@ -60,6 +60,7 @@ module "security_foundation" {
   create_anomaly_monitor       = var.create_anomaly_monitor
   existing_anomaly_monitor_arn = var.existing_anomaly_monitor_arn
   cognito_deletion_protection  = var.deletion_protection
+  alert_on_policy_changes      = var.alert_on_policy_changes
   kms_deletion_window_days     = var.kms_deletion_window_days
 }
 
@@ -348,4 +349,5 @@ module "org_scps" {
   control_library_dir            = local.control_library_dir
   approved_mcp_service_principal = var.approved_mcp_service_principal
   target_ids                     = var.scp_target_ids
+  policy_admin_principal_arn     = var.policy_admin_principal_arn
 }

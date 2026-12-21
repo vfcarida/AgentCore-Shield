@@ -154,3 +154,9 @@ variable "kms_deletion_window_days" {
     error_message = "kms_deletion_window_days must be a whole number from 7 to 30."
   }
 }
+
+variable "alert_on_policy_changes" {
+  description = "Send an alert when a Gateway, policy or policy engine is changed (EventBridge rule on the CloudTrail management events)."
+  type        = bool
+  default     = true
+}

@@ -69,6 +69,7 @@ export class ShieldStack extends Stack {
       logoutUrls: config.logoutUrls,
       cognitoDeletionProtection: config.cognitoDeletionProtection && config.deletionProtection,
       kmsDeletionWindowDays: config.kmsDeletionWindowDays,
+      alertOnPolicyChanges: config.alertOnPolicyChanges,
       mfaConfiguration: config.cognitoMfaConfiguration,
       enableDemoScopes: config.enableDemoScopes,
       alertEmails: config.alertEmails,
@@ -316,6 +317,7 @@ export class ShieldStack extends Stack {
         controls: this.controls,
         approvedMcpServicePrincipal: config.approvedMcpServicePrincipal,
         targetIds: config.orgTargetIds,
+        policyAdminPrincipalArn: config.policyAdminPrincipalArn,
       });
     }
   }

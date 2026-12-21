@@ -25,3 +25,31 @@ resource "aws_organizations_policy_attachment" "mcp_governance" {
   policy_id = aws_organizations_policy.mcp_governance.id
   target_id = each.value
 }
+
+# Optional second SCP (control-library/iam-scp/policy-mode-guard-scp.json): only the admin principal may change a
+# Gateway or its policy engine. UpdateGateway can switch the engine from ENFORCE to LOG_ONLY or detach it, and no
+# condition key protects that field, so the action itself is denied to everyone else (docs/RUNBOOK.md).
+module "mode_guard_controls" {
+  count               = var.policy_admin_principal_arn == null ? 0 : 1
+  source              = "../control-renderer"
+  control_library_dir = var.control_library_dir
+  artifact_ids        = ["policy-mode-guard-scp"]
+  params = {
+    policy_admin_principal_arn = var.policy_admin_principal_arn
+  }
+}
+
+resource "aws_organizations_policy" "policy_mode_guard" {
+  count       = var.policy_admin_principal_arn == null ? 0 : 1
+  name        = "${var.name_prefix}-policy-mode-guard"
+  description = "Only ${var.policy_admin_principal_arn} may update or delete AgentCore Gateways, policies and policy engines (ASI03)."
+  type        = "SERVICE_CONTROL_POLICY"
+  content     = jsonencode(jsondecode(module.mode_guard_controls[0].files["policy-mode-guard-scp"]))
+  tags        = var.tags
+}
+
+resource "aws_organizations_policy_attachment" "policy_mode_guard" {
+  for_each  = var.policy_admin_principal_arn == null ? toset([]) : toset(var.target_ids)
+  policy_id = aws_organizations_policy.policy_mode_guard[0].id
+  target_id = each.value
+}

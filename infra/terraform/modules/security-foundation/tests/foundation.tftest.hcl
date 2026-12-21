@@ -240,3 +240,34 @@ run "drift_dashboard_plots_the_metric_the_workflow_publishes" {
     error_message = "Both metric widgets use the namespace and metric name that the drift workflow publishes."
   }
 }
+
+run "policy_changes_reach_the_alerts_topic" {
+  command = apply
+  assert {
+    condition     = jsondecode(aws_cloudwatch_event_rule.policy_changes[0].event_pattern).detail.eventSource == ["bedrock-agentcore.amazonaws.com"]
+    error_message = "The rule matches AgentCore control-plane calls."
+  }
+  assert {
+    condition     = contains(jsondecode(aws_cloudwatch_event_rule.policy_changes[0].event_pattern).detail.eventName, "UpdateGateway")
+    error_message = "UpdateGateway, which can switch the engine to LOG_ONLY, raises an alert."
+  }
+  assert {
+    condition     = aws_cloudwatch_event_target.policy_changes[0].arn == aws_sns_topic.alerts.arn
+    error_message = "The alert goes to the alerts topic."
+  }
+  assert {
+    condition     = length([for s in data.aws_iam_policy_document.alerts_topic.statement : s if s.sid == "PolicyChangeRulePublishes"]) == 1
+    error_message = "EventBridge may publish to the topic, from this rule only."
+  }
+}
+
+run "policy_change_alerts_can_be_turned_off" {
+  command = plan
+  variables {
+    alert_on_policy_changes = false
+  }
+  assert {
+    condition     = length(aws_cloudwatch_event_rule.policy_changes) == 0
+    error_message = "No rule when the alert is off."
+  }
+}

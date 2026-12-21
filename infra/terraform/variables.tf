@@ -460,3 +460,17 @@ variable "kms_deletion_window_days" {
     error_message = "kms_deletion_window_days must be a whole number from 7 to 30."
   }
 }
+
+# --- policy-mode guard (docs/RUNBOOK.md, Policy-mode change) --------------------------------------
+
+variable "alert_on_policy_changes" {
+  description = "Alert the alerts topic when a Gateway, policy or policy engine is changed (EventBridge on CloudTrail management events)."
+  type        = bool
+  default     = true
+}
+
+variable "policy_admin_principal_arn" {
+  description = "With enable_org_scps, also create the policy-mode guard SCP: only this principal (ARN or ArnLike pattern) may update or delete Gateways, policies and policy engines. Use the role that runs Terraform; a wrong value locks every deployer out. Null creates no guard."
+  type        = string
+  default     = null
+}
