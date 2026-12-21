@@ -144,3 +144,13 @@ variable "anomaly_threshold_usd" {
   type        = number
   default     = 10
 }
+
+variable "kms_deletion_window_days" {
+  description = "Days a destroyed key waits in PendingDeletion before it is deleted (7 to 30). Until then it can be recovered."
+  type        = number
+  default     = 30
+  validation {
+    condition     = var.kms_deletion_window_days >= 7 && var.kms_deletion_window_days <= 30 && floor(var.kms_deletion_window_days) == var.kms_deletion_window_days
+    error_message = "kms_deletion_window_days must be a whole number from 7 to 30."
+  }
+}

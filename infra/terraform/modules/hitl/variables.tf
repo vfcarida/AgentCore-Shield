@@ -122,3 +122,9 @@ variable "api_rate_limit" {
   type    = number
   default = 10
 }
+
+variable "deletion_protection" {
+  description = "Protect the table from deletion. Turn off only in a sandbox you intend to destroy (docs/TEARDOWN.md)."
+  type        = bool
+  default     = true
+}

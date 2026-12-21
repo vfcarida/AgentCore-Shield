@@ -38,3 +38,8 @@ output "tracing" {
   description = "Whether ADOT is attached, and the layer."
   value       = { adot = var.adot_layer_arn != null, layer_arn = var.adot_layer_arn }
 }
+
+output "deletion_protection" {
+  description = "Whether the protected table of this module has deletion protection."
+  value       = aws_dynamodb_table.baseline.deletion_protection_enabled
+}

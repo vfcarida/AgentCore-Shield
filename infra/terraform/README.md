@@ -41,6 +41,9 @@ terraform plan
 
 Credentials come from the environment (SSO profile or a CI OIDC role).
 
+For a stack you will destroy, start from `sandbox.tfvars.example` instead: no deletion protection, 7-day key windows,
+and nothing that locks or probes. [docs/TEARDOWN.md](../../docs/TEARDOWN.md) has the destroy order and the leftovers.
+
 ## Checks
 
 ```bash

@@ -59,6 +59,8 @@ module "security_foundation" {
   monthly_budget_usd           = var.monthly_budget_usd
   create_anomaly_monitor       = var.create_anomaly_monitor
   existing_anomaly_monitor_arn = var.existing_anomaly_monitor_arn
+  cognito_deletion_protection  = var.deletion_protection
+  kms_deletion_window_days     = var.kms_deletion_window_days
 }
 
 module "guardrails_ar" {
@@ -89,6 +91,8 @@ module "lambdas" {
   count  = var.create_lambdas ? 1 : 0
   source = "./modules/lambdas"
 
+  deletion_protection = var.deletion_protection
+
   name_prefix         = var.name_prefix
   tags                = local.tags
   package_dir         = local.lambda_package_dir
@@ -104,6 +108,8 @@ module "lambdas" {
 module "hitl" {
   count  = var.create_hitl ? 1 : 0
   source = "./modules/hitl"
+
+  deletion_protection = var.deletion_protection
 
   name_prefix         = var.name_prefix
   tags                = local.tags
@@ -145,6 +151,8 @@ module "gdpr_erasure" {
   count  = var.create_gdpr_erasure ? 1 : 0
   source = "./modules/gdpr-erasure"
 
+  deletion_protection = var.deletion_protection
+
   name_prefix          = var.name_prefix
   tags                 = local.tags
   package_dir          = local.lambda_package_dir
@@ -168,11 +176,12 @@ module "audit_trail" {
   count  = var.create_audit_trail ? 1 : 0
   source = "./modules/audit-trail"
 
-  name_prefix           = var.name_prefix
-  tags                  = local.tags
-  retention_days        = var.audit_retention_days
-  object_lock_mode      = var.audit_object_lock_mode
-  bypass_principal_arns = var.audit_bypass_principal_arns
+  name_prefix              = var.name_prefix
+  tags                     = local.tags
+  retention_days           = var.audit_retention_days
+  key_deletion_window_days = var.kms_deletion_window_days
+  object_lock_mode         = var.audit_object_lock_mode
+  bypass_principal_arns    = var.audit_bypass_principal_arns
   data_event_resource_types = coalesce(var.audit_data_event_resource_types, [
     "AWS::BedrockAgentCore::Gateway",
     "AWS::BedrockAgentCore::Memory",
@@ -200,6 +209,8 @@ module "canary" {
 
 module "gateway_policy" {
   source = "./modules/gateway-policy"
+
+  force_destroy = !var.deletion_protection
 
   name_prefix                     = var.name_prefix
   tags                            = local.tags
@@ -260,6 +271,8 @@ module "slo" {
 }
 module "memory_s3vectors" {
   source = "./modules/memory-s3vectors"
+
+  force_destroy = !var.deletion_protection
 
   name_prefix                 = var.name_prefix
   tags                        = local.tags

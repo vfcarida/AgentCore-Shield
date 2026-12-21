@@ -7,7 +7,7 @@
 //   denied by default (fail closed). Policies are created after the Gateway they name.
 // - Policy artifacts become one AgentCore policy per statement; the @id names the policy.
 import { readFileSync } from "node:fs";
-import { Aws, Fn, Stack, Token, aws_bedrockagentcore as agentcore, aws_iam as iam, aws_kms as kms, aws_s3 as s3, aws_s3_deployment as s3deploy } from "aws-cdk-lib";
+import { Aws, Fn, RemovalPolicy, Stack, Token, aws_bedrockagentcore as agentcore, aws_iam as iam, aws_kms as kms, aws_s3 as s3, aws_s3_deployment as s3deploy } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { type ControlLibrary, type Statement, assertUniqueNames } from "./control-renderer.js";
 
@@ -31,6 +31,8 @@ export interface RuntimeTarget {
 
 export interface GatewayPolicyProps {
   readonly namePrefix: string;
+  /** Delete the tool-schema bucket with its objects and versions when the stack is deleted. Only for a sandbox. */
+  readonly forceDestroy?: boolean;
   readonly controls: ControlLibrary;
   readonly policyArtifactIds?: readonly string[];
   readonly kmsKeyArn: string;
@@ -102,6 +104,8 @@ export class GatewayPolicy extends Construct {
       objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
       versioned: true,
       enforceSSL: true,
+      // Terraform force_destroy. autoDeleteObjects empties the bucket, versions included, before it is deleted.
+      ...(props.forceDestroy ? { removalPolicy: RemovalPolicy.DESTROY, autoDeleteObjects: true } : {}),
     });
     const bucketUri = (key: string): string => `s3://${this.toolSchemaBucket.bucketName}/${key}`;
 

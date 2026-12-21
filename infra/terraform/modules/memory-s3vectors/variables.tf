@@ -179,3 +179,9 @@ variable "vector_writer_role_arns" {
     error_message = "Set at least one writer role, or the bucket policy denies every vector write."
   }
 }
+
+variable "force_destroy" {
+  description = "Let destroy delete the bucket with its objects and versions. Only for a sandbox (docs/TEARDOWN.md)."
+  type        = bool
+  default     = false
+}

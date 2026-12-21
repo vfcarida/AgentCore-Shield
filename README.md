@@ -148,6 +148,7 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 | [docs/LIVE_BENCHMARKS.md](docs/LIVE_BENCHMARKS.md) | The order to run the red-team and the matrix against AWS, what each guard does, and how to read a live result (none has been run) |
 | [docs/CANARY.md](docs/CANARY.md) | The Gateway canary: one anonymous request every five minutes that must be denied fast, its alarm and dashboard, and what it does not cover |
 | [docs/SECURITY_SCANNING.md](docs/SECURITY_SCANNING.md) | The dependency and Terraform scans, the reviewed baselines they compare with, and the findings that are accepted for now |
+| [docs/TEARDOWN.md](docs/TEARDOWN.md) | The sandbox profile (no deletion protection, 7-day key windows, nothing that locks), the destroy order, and what can be left afterwards |
 | [docs/RECOVERY.md](docs/RECOVERY.md) | What is stored, how each store is protected, how to restore it, and the drills that would prove it (none has been run) |
 | [docs/AUDIT_LOGGING.md](docs/AUDIT_LOGGING.md) | The audit trail (CloudTrail to an Object Lock bucket), what is and is not immutable, log retention, cost and the limits |
 | [docs/HITL_APPROVAL.md](docs/HITL_APPROVAL.md) | The approval workflow: the path of a request, who may decide (scope, group, tenant, not the requester) and who is told |

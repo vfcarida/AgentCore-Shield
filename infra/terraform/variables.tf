@@ -442,3 +442,21 @@ variable "slo_no_traffic_minutes" {
   type        = number
   default     = 60
 }
+
+# --- teardown (docs/TEARDOWN.md) ----------------------------------------------------------------
+
+variable "deletion_protection" {
+  description = "Deletion protection on the user pool and the approvals, baseline and erasure-audit tables, and no force_destroy on the tool-schema and vector buckets. Set false only in a sandbox you intend to destroy (sandbox.tfvars.example). It does not touch the audit bucket: Object Lock decides when that can go."
+  type        = bool
+  default     = true
+}
+
+variable "kms_deletion_window_days" {
+  description = "Days a destroyed KMS key of this stack (data, card signing, audit) waits before it is deleted, 7 to 30. A key can be recovered in that window (docs/RECOVERY.md)."
+  type        = number
+  default     = 30
+  validation {
+    condition     = var.kms_deletion_window_days >= 7 && var.kms_deletion_window_days <= 30 && floor(var.kms_deletion_window_days) == var.kms_deletion_window_days
+    error_message = "kms_deletion_window_days must be a whole number from 7 to 30."
+  }
+}

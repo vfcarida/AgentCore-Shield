@@ -35,3 +35,8 @@ output "vector_index_arn" {
   description = "S3 Vectors index ARN."
   value       = aws_s3vectors_index.this.index_arn
 }
+
+output "force_destroy" {
+  description = "Whether destroy empties the bucket of this module first."
+  value       = aws_s3vectors_vector_bucket.this.force_destroy
+}

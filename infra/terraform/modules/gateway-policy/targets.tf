@@ -3,7 +3,7 @@
 
 resource "aws_s3_bucket" "tool_schemas" {
   bucket        = "${var.name_prefix}-tool-schemas-${local.account}-${local.region}"
-  force_destroy = false
+  force_destroy = var.force_destroy
   tags          = var.tags
 }
 

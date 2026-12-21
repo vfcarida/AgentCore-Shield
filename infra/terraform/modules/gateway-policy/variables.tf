@@ -140,3 +140,9 @@ variable "memory_arn" {
   type        = string
   default     = null
 }
+
+variable "force_destroy" {
+  description = "Let destroy delete the bucket with its objects and versions. Only for a sandbox (docs/TEARDOWN.md)."
+  type        = bool
+  default     = false
+}

@@ -1,0 +1,22 @@
+{
+  "namePrefix": "shbox",
+  "environment": "sandbox",
+  "cognitoDomainPrefix": "shbox-auth-example",
+  "callbackUrls": ["https://playground.example.com/api/auth/callback"],
+  "alertEmails": ["finops@example.com"],
+  "vectorBucketName": "shbox-vectors-example",
+  "vectorWriterRoleArns": ["arn:aws:iam::000000000000:role/shbox-vector-seeder"],
+  "lambdaPackageDir": "../../dist/lambdas",
+  "createLambdas": true,
+  "createHitl": true,
+  "createMcpTools": true,
+  "deletionProtection": false,
+  "kmsDeletionWindowDays": 7,
+  "logRetentionDays": 1,
+  "createSlo": false,
+  "createAuditTrail": false,
+  "createCanary": false,
+  "createRegistryPublisher": false,
+  "createGdprErasure": false,
+  "approvedMcpServicePrincipal": ""
+}

@@ -51,7 +51,7 @@ resource "aws_dynamodb_table" "baseline" {
   point_in_time_recovery {
     enabled = true
   }
-  deletion_protection_enabled = true
+  deletion_protection_enabled = var.deletion_protection
   tags                        = var.tags
 }
 

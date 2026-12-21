@@ -49,6 +49,7 @@ Settings come from the CDK context key `shield` (see `lib/config.ts` for every f
 | `CUSTOM` memory strategies are refused. | Neither stack takes their model settings. |
 | One stack, not nine. | Terraform has one root and one state. One stack keeps the cross references (Gateway ARN, Memory ARN, key) as plain references. |
 | The tag `managed_by` is `cdk`. | It names the tool that manages the resource. |
+| With the default profile, the Lambda log groups and the tool-schema bucket stay after `cdk destroy` (RETAIN). Terraform deletes them. | The L2 constructs default to RETAIN. The sandbox profile (`sandbox.context.example.json`, [docs/TEARDOWN.md](../../docs/TEARDOWN.md)) deletes them. |
 
 ## Parity checks
 

@@ -41,6 +41,8 @@ export interface SecurityFoundationProps {
   readonly callbackUrls: readonly string[];
   readonly logoutUrls?: readonly string[];
   readonly cognitoDeletionProtection?: boolean;
+  /** Days a deleted key waits before it is deleted, 7 to 30. Default 30. */
+  readonly kmsDeletionWindowDays?: number;
   /** ON (default) makes every user set up a TOTP authenticator at the first sign-in. OPTIONAL lets users choose. Cognito sets this for the whole pool, not per group. */
   readonly mfaConfiguration?: "ON" | "OPTIONAL";
   readonly resourceServerIdentifier?: string;
@@ -76,6 +78,8 @@ export class SecurityFoundation extends Construct {
     if (props.mfaConfiguration !== undefined && !["ON", "OPTIONAL"].includes(props.mfaConfiguration)) {
       throw new Error("mfaConfiguration must be ON or OPTIONAL. There is no OFF: the approvals of payments depend on who signed in.");
     }
+    const window = props.kmsDeletionWindowDays ?? 30;
+    if (!Number.isInteger(window) || window < 7 || window > 30) throw new Error("kmsDeletionWindowDays must be a whole number from 7 to 30.");
     const stack = Stack.of(this);
     const account = stack.account;
     const partition = stack.partition;
@@ -98,7 +102,7 @@ export class SecurityFoundation extends Construct {
       keyUsage: "ENCRYPT_DECRYPT",
       enableKeyRotation: true,
       rotationPeriodInDays: 365,
-      pendingWindowInDays: 30,
+      pendingWindowInDays: window,
       keyPolicy: {
         Version: "2012-10-17",
         Statement: [
@@ -148,7 +152,7 @@ export class SecurityFoundation extends Construct {
       description: `${prefix} A2A Agent Card and manifest signing (ES256)`,
       keyUsage: "SIGN_VERIFY",
       keySpec: "ECC_NIST_P256",
-      pendingWindowInDays: 30,
+      pendingWindowInDays: window,
     });
     new kms.CfnAlias(this, "CardSigningKeyAlias", { aliasName: `alias/${prefix}-card-signing`, targetKeyId: this.cardSigningKey.ref });
 

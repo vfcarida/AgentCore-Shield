@@ -67,7 +67,8 @@ export class ShieldStack extends Stack {
       cognitoDomainPrefix: config.cognitoDomainPrefix,
       callbackUrls: config.callbackUrls,
       logoutUrls: config.logoutUrls,
-      cognitoDeletionProtection: config.cognitoDeletionProtection,
+      cognitoDeletionProtection: config.cognitoDeletionProtection && config.deletionProtection,
+      kmsDeletionWindowDays: config.kmsDeletionWindowDays,
       mfaConfiguration: config.cognitoMfaConfiguration,
       enableDemoScopes: config.enableDemoScopes,
       alertEmails: config.alertEmails,
@@ -148,6 +149,7 @@ export class ShieldStack extends Stack {
       adotLayerArn: config.adotLayerArn === "" ? undefined : config.adotLayerArn,
       adotSamplingRatio: config.adotSamplingRatio,
       logRetentionDays: config.logRetentionDays,
+      deletionProtection: config.deletionProtection,
     };
 
     // The interceptors are created before the Gateway that calls them, so the request interceptor finds the
@@ -163,6 +165,7 @@ export class ShieldStack extends Stack {
         adotLayerArn: config.adotLayerArn === "" ? undefined : config.adotLayerArn,
         adotSamplingRatio: config.adotSamplingRatio,
         logRetentionDays: config.logRetentionDays,
+        deletionProtection: config.deletionProtection,
       });
     }
 
@@ -197,6 +200,7 @@ export class ShieldStack extends Stack {
       this.auditTrail = new AuditTrail(this, "AuditTrail", {
         namePrefix: config.namePrefix,
         retentionDays: config.auditRetentionDays,
+        keyDeletionWindowDays: config.kmsDeletionWindowDays,
         objectLockMode: config.auditObjectLockMode,
         bypassPrincipalArns: config.auditBypassPrincipalArns,
         dataEventResourceTypes: config.auditDataEventResourceTypes,
@@ -231,6 +235,7 @@ export class ShieldStack extends Stack {
 
     this.gatewayPolicy = new GatewayPolicy(this, "GatewayPolicy", {
       namePrefix: config.namePrefix,
+      forceDestroy: !config.deletionProtection,
       controls: this.controls,
       kmsKeyArn: this.securityFoundation.dataKey.attrArn,
       jwtDiscoveryUrl: this.securityFoundation.discoveryUrl,

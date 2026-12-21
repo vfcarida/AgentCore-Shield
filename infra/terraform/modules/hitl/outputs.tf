@@ -30,3 +30,8 @@ output "approval_topic_arn" {
 output "api_id" {
   value = aws_apigatewayv2_api.approvals.id
 }
+
+output "deletion_protection" {
+  description = "Whether the protected table of this module has deletion protection."
+  value       = aws_dynamodb_table.approvals.deletion_protection_enabled
+}

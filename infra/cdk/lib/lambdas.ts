@@ -70,7 +70,7 @@ export class Lambdas extends Construct {
       attributeDefinitions: [{ attributeName: "pk", attributeType: "S" }],
       sseSpecification: { sseEnabled: true, sseType: "KMS", kmsMasterKeyId: props.kmsKeyArn },
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
-      deletionProtectionEnabled: true,
+      deletionProtectionEnabled: props.deletionProtection !== false,
     });
     // Sliding-window write counter: one short-lived item per write, expired by TTL.
     this.rateTable = new dynamodb.CfnTable(this, "Rate", {

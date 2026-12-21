@@ -52,3 +52,13 @@ output "approver_group_name" {
   description = "Cognito group of the people who may decide human approvals."
   value       = aws_cognito_user_group.approvers.name
 }
+
+output "cognito_deletion_protection" {
+  description = "ACTIVE or INACTIVE."
+  value       = aws_cognito_user_pool.this.deletion_protection
+}
+
+output "kms_deletion_window_days" {
+  description = "Deletion window of the data and card-signing keys."
+  value       = aws_kms_key.data.deletion_window_in_days
+}

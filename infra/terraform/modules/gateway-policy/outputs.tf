@@ -48,3 +48,8 @@ output "target_names" {
     http = sort(keys(aws_bedrockagentcore_gateway_target.runtime))
   }
 }
+
+output "force_destroy" {
+  description = "Whether destroy empties the bucket of this module first."
+  value       = aws_s3_bucket.tool_schemas.force_destroy
+}

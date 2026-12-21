@@ -113,7 +113,7 @@ export class Hitl extends Construct {
       ],
       sseSpecification: { sseEnabled: true, sseType: "KMS", kmsMasterKeyId: props.kmsKeyArn },
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
-      deletionProtectionEnabled: true,
+      deletionProtectionEnabled: props.deletionProtection !== false,
     });
     const tableArn = this.approvalsTable.attrArn;
 

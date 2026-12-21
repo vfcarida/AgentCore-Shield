@@ -18,3 +18,8 @@ output "invoke_policy_json" {
   description = "IAM policy that lets a role start an erasure request and nothing else."
   value       = data.aws_iam_policy_document.invoke.json
 }
+
+output "deletion_protection" {
+  description = "Whether the protected table of this module has deletion protection."
+  value       = aws_dynamodb_table.audit.deletion_protection_enabled
+}

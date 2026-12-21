@@ -87,7 +87,7 @@ resource "aws_kms_key" "data" {
   key_usage               = "ENCRYPT_DECRYPT"
   enable_key_rotation     = true
   rotation_period_in_days = 365
-  deletion_window_in_days = 30
+  deletion_window_in_days = var.kms_deletion_window_days
   policy                  = data.aws_iam_policy_document.data_key.json
   tags                    = var.tags
 }
@@ -102,7 +102,7 @@ resource "aws_kms_key" "card_signing" {
   description              = "${var.name_prefix} A2A Agent Card and manifest signing (ES256)"
   key_usage                = "SIGN_VERIFY"
   customer_master_key_spec = "ECC_NIST_P256"
-  deletion_window_in_days  = 30
+  deletion_window_in_days  = var.kms_deletion_window_days
   tags                     = var.tags
 }
 

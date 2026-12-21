@@ -195,6 +195,67 @@ run "no_runtime_role_may_apply_the_guardrail" {
   }
 }
 
+run "sandbox_profile" {
+  command = apply
+  variables {
+    lambda_package_dir              = "./modules/lambdas/tests/fixtures/package"
+    create_lambdas                  = true
+    create_hitl                     = true
+    create_mcp_tools                = true
+    request_interceptor_lambda_arn  = null
+    response_interceptor_lambda_arn = null
+    hitl_state_machine_arn          = null
+    mcp_lambda_targets              = {}
+    # --- sandbox profile: begin ---
+    deletion_protection       = false
+    kms_deletion_window_days  = 7
+    log_retention_days        = 1
+    create_slo                = false
+    create_audit_trail        = false
+    create_canary             = false
+    create_registry_publisher = false
+    create_gdpr_erasure       = false
+    enable_org_scps           = false
+    # --- sandbox profile: end ---
+  }
+  assert {
+    condition     = module.security_foundation.cognito_deletion_protection == "INACTIVE"
+    error_message = "The sandbox user pool can be deleted."
+  }
+  assert {
+    condition     = !module.lambdas[0].deletion_protection && !module.hitl[0].deletion_protection
+    error_message = "The sandbox tables can be deleted."
+  }
+  assert {
+    condition     = module.gateway_policy.force_destroy && module.memory_s3vectors.force_destroy
+    error_message = "Destroy empties the tool-schema and vector buckets in the sandbox."
+  }
+  assert {
+    condition     = module.security_foundation.kms_deletion_window_days == 7
+    error_message = "The sandbox keys use the shortest deletion window."
+  }
+  assert {
+    condition     = length(module.audit_trail) == 0 && length(module.canary) == 0 && length(module.slo) == 0 && length(module.registry_publisher) == 0 && length(module.gdpr_erasure) == 0
+    error_message = "Nothing that locks, probes or alarms is created in the sandbox."
+  }
+}
+
+run "the_default_profile_keeps_deletion_protection" {
+  command = plan
+  assert {
+    condition     = module.security_foundation.cognito_deletion_protection == "ACTIVE" && !module.gateway_policy.force_destroy && !module.memory_s3vectors.force_destroy && module.security_foundation.kms_deletion_window_days == 30
+    error_message = "Protection is on unless the sandbox profile turns it off."
+  }
+}
+
+run "the_key_window_must_be_one_that_kms_accepts" {
+  command = plan
+  variables {
+    kms_deletion_window_days = 6
+  }
+  expect_failures = [var.kms_deletion_window_days]
+}
+
 run "org_scp_when_enabled" {
   command = apply
 
