@@ -98,7 +98,8 @@ def parse_event(event: Any) -> GatewayEvent:
     raw_body = raw.get("body") if isinstance(raw, dict) and isinstance(raw.get("body"), str) else None
 
     response: GatewayResponse | None = None
-    if "gatewayResponse" in mcp:
+    # A live REQUEST event carries "gatewayResponse": null (first live run), so null means absent.
+    if mcp.get("gatewayResponse") is not None:
         gr = mcp["gatewayResponse"]
         if not isinstance(gr, dict):
             raise InterceptorContractError("gatewayResponse must be an object")
@@ -204,6 +205,28 @@ class RequestGuard(Protocol):
         ...
 
 
+def _failure_log(exc: Exception) -> dict[str, Any]:
+    """Log fields for a failed guard. A contract error's message is a fixed string from this module, never event data."""
+    fields: dict[str, Any] = {"event": "guard_error", "error_type": type(exc).__name__}
+    if isinstance(exc, InterceptorContractError):
+        fields["reason"] = str(exc)
+    return fields
+
+
+def _event_request_id(event: Any) -> Any:
+    """The JSON-RPC id of the request in ``event``, or None. Never raises.
+
+    The live Gateway refuses an interceptor answer whose JSON-RPC error has ``"id": null`` ("Received invalid
+    response from interceptor", first live run), so a fail-closed answer echoes the id even when the event
+    did not parse.
+    """
+    try:
+        rid = event["mcp"]["gatewayRequest"]["body"]["id"]
+    except (KeyError, TypeError, IndexError):
+        return None
+    return rid if isinstance(rid, (str, int)) and not isinstance(rid, bool) else None
+
+
 def _block_output(block: Block, request_id: Any) -> dict[str, Any]:
     return short_circuit(block.status, jsonrpc_error(request_id, block.code, block.message, block.data))
 
@@ -215,10 +238,9 @@ def run_request_chain(event: Any, guards: Sequence[RequestGuard]) -> dict[str, A
     event produces a block response. The Gateway allows one REQUEST interceptor, so several
     guards are chained inside one Lambda.
     """
-    request_id: Any = None
+    request_id: Any = _event_request_id(event)
     try:
         parsed = parse_event(event)
-        request_id = parsed.body.get("id")
         if parsed.point != "REQUEST":
             raise InterceptorContractError("request interceptor received a response event")
         body = parsed.body
@@ -230,7 +252,7 @@ def run_request_chain(event: Any, guards: Sequence[RequestGuard]) -> dict[str, A
             body = result.body
         return request_passthrough(body)
     except Exception as exc:  # noqa: BLE001 - fail closed: any error is a block
-        LOG.error("request guard failed", extra={"event": "guard_error", "error_type": type(exc).__name__})
+        LOG.error("request guard failed", extra=_failure_log(exc))
         block = Block(503, CODE_UNAVAILABLE, "Request blocked: security check unavailable.", {"requestId": uuid.uuid4().hex})
         return _block_output(block, request_id)
 
@@ -250,8 +272,8 @@ def run_response_transform(
             raise InterceptorContractError("response interceptor received a request event")
         return transform(parsed, parsed.response)
     except Exception as exc:  # noqa: BLE001 - fail closed: never return the original response
-        LOG.error("response guard failed", extra={"event": "guard_error", "error_type": type(exc).__name__})
-        body = jsonrpc_error(None, CODE_UNAVAILABLE, "Response withheld: security check unavailable.")
+        LOG.error("response guard failed", extra=_failure_log(exc))
+        body = jsonrpc_error(_event_request_id(event), CODE_UNAVAILABLE, "Response withheld: security check unavailable.")
         return response_output(body, 502)
 
 
