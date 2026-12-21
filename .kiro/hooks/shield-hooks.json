@@ -7,7 +7,7 @@
       "matcher": "write_file|edit_file|execute_bash",
       "action": {
         "type": "command",
-        "command": "python scripts/kiro-hooks/guard_pre_tool.py"
+        "command": "uv run python scripts/kiro-hooks/guard_pre_tool.py"
       }
     },
     {
