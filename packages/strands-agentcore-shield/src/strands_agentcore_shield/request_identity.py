@@ -93,7 +93,12 @@ class JwksKeyResolver:
 
 
 class JwtVerifier:
-    """Verify access tokens: signature, ``iss``, ``aud``, ``exp``, ``sub``, and tenant."""
+    """Verify access tokens: signature, ``iss``, the audience, ``exp``, ``sub``, and tenant.
+
+    The audience is the ``aud`` claim. A Cognito access token has no ``aud`` (Cognito does not let a trigger add it):
+    it names the app client in ``client_id`` and says ``token_use: access``, so that pair is accepted instead
+    (first live run). A token with an ``aud`` that does not match is refused even if ``client_id`` matches.
+    """
 
     def __init__(
         self,
@@ -132,13 +137,14 @@ class JwtVerifier:
                 token,
                 key=self._resolver(token),
                 algorithms=self._algorithms,
-                audience=self._audience,
                 issuer=self._issuer,
                 leeway=self._leeway,
-                options={"require": ["exp", "iss", "aud", "sub"]},
+                options={"require": ["exp", "iss", "sub"], "verify_aud": False},
             )
         except Exception:  # noqa: BLE001 - any failure, including key lookup and network errors, is a denial
             raise AuthenticationError("authentication failed") from None
+        if not _audience_matches(claims, self._audience):
+            raise AuthenticationError("authentication failed")
         subject = claims.get("sub")
         tenant = claims.get(self._tenant_claim)
         if not isinstance(subject, str) or not subject or not isinstance(tenant, str) or not tenant:
@@ -148,6 +154,15 @@ class JwtVerifier:
     async def averify(self, token: str) -> VerifiedClaims:
         """Run ``verify`` in a worker thread (key lookup can block)."""
         return await asyncio.to_thread(self.verify, token)
+
+
+def _audience_matches(claims: Mapping[str, Any], audience: str) -> bool:
+    """True if ``aud`` holds ``audience``, or, without ``aud``, a Cognito access token names it in ``client_id``."""
+    if "aud" in claims:
+        aud = claims["aud"]
+        values = [aud] if isinstance(aud, str) else aud if isinstance(aud, list) else []
+        return audience in [v for v in values if isinstance(v, str)]
+    return claims.get("token_use") == "access" and claims.get("client_id") == audience
 
 
 def _scopes(claims: Mapping[str, Any]) -> frozenset[str]:
