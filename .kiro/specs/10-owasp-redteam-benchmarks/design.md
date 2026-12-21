@@ -107,6 +107,6 @@ The manifest uses the format of `build-cassette-manifest.mjs` (`version`, `algor
 
 ## 8. Risks and limits
 - Mock results prove plumbing and the deterministic controls. They say nothing about how any model behaves, how Bedrock Guardrails classify text, or how real Titan embeddings separate the data. The reports and cassettes say so.
-- The modeled Cedar and Dogwood rules can disagree with the real engine. Task 17 runs the same cases against a deployed stack.
+- The modeled Cedar rules are compared with the official Cedar engine (cedarpy, Cedar 4.12) over a grid of 2,184 requests in `control-library/tests/test_cedar_engine.py`; they agree on the decision and the determining statements. Dogwood and the Guardrails clauses have no public engine and stay modeled. The AgentCore engine may still differ from open-source Cedar; task 17 runs the same cases against a deployed stack.
 - No AWS call was made while building this spec; live mode is covered by transport-level tests only.
 - Hashing embedder AUC is not a prediction of Titan AUC.

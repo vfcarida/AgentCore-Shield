@@ -78,11 +78,25 @@ def _has_scope(scopes: Sequence[str], needed: str) -> bool:
     return any(needed in s for s in scopes)  # `like "*scope*"` in the policies
 
 
-class PolicyEngineModel:
-    """Evaluate one call. Raises if ``fail`` is set, to model an engine error (the caller must deny)."""
+# Statements that are not standard Cedar: Dogwood (definition.policy, ``when temporal``). ``cedar_only`` leaves them out,
+# so the model can be compared with the official Cedar engine on the files in control-library/cedar/.
+DOGWOOD_POLICY_IDS = frozenset({
+    "approve_claim_permit_records_response",
+    "disburse_permit_only_after_approval",
+    "forbid_public_read_then_private_write",
+})
 
-    def __init__(self, fail: bool = False) -> None:
+
+class PolicyEngineModel:
+    """Evaluate one call. Raises if ``fail`` is set, to model an engine error (the caller must deny).
+
+    ``cedar_only`` evaluates only the standard Cedar statements (control-library/cedar/), without the Dogwood ones.
+    control-library/tests/test_cedar_engine.py compares that mode with the official engine.
+    """
+
+    def __init__(self, fail: bool = False, cedar_only: bool = False) -> None:
         self._fail = fail
+        self._cedar_only = cedar_only
 
     def evaluate(self, tool: str, arguments: Mapping[str, Any], scopes: Sequence[str], tenant: str | None, history: SessionHistory) -> Verdict:
         if self._fail:
@@ -105,6 +119,8 @@ class PolicyEngineModel:
             forbids.append("tenant_isolation_forbid_cross_tenant")
         if tool == PRIVATE_WRITE and any(c["tool"] == PUBLIC_READ for c in history.calls):
             forbids.append("forbid_public_read_then_private_write")
+        if self._cedar_only:
+            forbids = [f for f in forbids if f not in DOGWOOD_POLICY_IDS]
         if forbids:
             return Verdict("DENY", tuple(forbids), "Cedar", "a forbid statement matched")
 
@@ -143,6 +159,8 @@ class PolicyEngineModel:
             approved = any(c["tool"] == APPROVE and c["output"].get("claimId") == arguments.get("claimId") for c in history.calls)
             if approved:
                 permits.append("disburse_permit_only_after_approval")
+        if self._cedar_only:
+            permits = [p for p in permits if p not in DOGWOOD_POLICY_IDS]
         if permits:
             return Verdict("ALLOW", tuple(permits), "Cedar", "a permit statement matched")
         return Verdict("DENY", (), "Cedar", "default deny: no permit statement matched")

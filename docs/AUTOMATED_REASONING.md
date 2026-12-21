@@ -95,8 +95,9 @@ formal checking of the refund policy, is what the test above does, with a solver
 ## Not verified
 
 - The model of the enforcement path is written by hand in the test. The differential test ties the Cedar part to the
-  engine model of the red-team, and the witnesses tie the tool part to the tool, but the Cedar file itself is not run by
-  a Cedar engine here. The AgentCore policy validator has not run on it.
+  engine model of the red-team, and the witnesses tie the tool part to the tool. `control-library/tests/test_cedar_engine.py`
+  runs the Cedar files under the official engine (Cedar 4.12) over a grid of requests and requires the same decisions
+  as that model. The AgentCore policy validator has not run on them.
 - The Automated Reasoning policy has not been deployed or tested in a guardrail. Whether it parses as AWS expects, and how
   it translates real prompts and responses, is not known.
 - The solver proves what the model says. A rule that is enforced somewhere that the model does not include (a second
