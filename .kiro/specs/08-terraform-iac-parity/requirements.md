@@ -16,7 +16,7 @@ Terms: "Stack" is `infra/terraform/`. "Catalog" is `control-library/catalog.yaml
 
 ## R3. Policies
 1. Statements of `definition.cedar` artifacts SHALL be created with `aws_bedrockagentcore_policy`; Statements of `definition.policy` artifacts SHALL be created with `awscc_bedrockagentcore_policy` (hashicorp/aws#48648).
-2. Every policy SHALL use `FAIL_ON_ANY_FINDINGS`; awscc policies SHALL be `ACTIVE`; every Gateway SHALL use the policy engine in `ENFORCE` mode.
+2. Every policy SHALL use `FAIL_ON_ANY_FINDINGS` (guardrail statements: `IGNORE_ALL_FINDINGS`); a statement that names an action no Gateway target serves SHALL NOT be created; awscc policies SHALL be `ACTIVE`; every Gateway SHALL use the policy engine in `ENFORCE` mode.
 
 ## R4. Gateways
 1. MCP targets (Lambda tools, the Step Functions connector) SHALL attach only to the MCP Gateway (`protocol_type = "MCP"`); AgentCore Runtime targets SHALL attach only to the HTTP Gateway (no `protocol_type`).

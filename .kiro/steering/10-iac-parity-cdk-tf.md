@@ -12,5 +12,6 @@ Both stacks must produce the same deployed result from the same `control-library
 - Terraform: `hashicorp/aws >= 6.68.0`. Set `max_lifetime = 28800` on the AgentCore Identity/session resources that expose it.
 - Terraform creates `definition.policy` (Guardrails/Dogwood) with the `hashicorp/awscc` provider, because of hashicorp/aws#48648. Cedar `definition.cedar` can use either provider.
 - Terraform OAuth client secrets use the write-only `client_id_woEXTERNAL` attribute. Never put secrets in state or variables with defaults.
-- Policy mode is `ENFORCE` with `FAIL_ON_ANY_FINDINGS`.
+- Policy mode is `ENFORCE`. Validation is `FAIL_ON_ANY_FINDINGS`, except the statements in `control-library/guardrails/`, which use `IGNORE_ALL_FINDINGS` (the service refuses a guardrail forbid under `FAIL_ON_ANY_FINDINGS`; see `docs/LIVE_RUN_2026-12.md`).
+- A statement that names an action no Gateway target serves is not created (both stacks filter at deploy time).
 - Any change to one IaC stack requires the matching change in the other, in the same PR.

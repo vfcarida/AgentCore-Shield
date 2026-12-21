@@ -67,7 +67,7 @@ def bound(arguments, tenant):
 
 
 def test_modeled_policy_ids_match_the_control_library():
-    assert MODELED_POLICY_IDS == library_statement_names() - {"mcp_output_suppress_sensitive_information"}
+    assert MODELED_POLICY_IDS == library_statement_names()
 
 
 def _schema_tenant_tools():
@@ -79,7 +79,7 @@ def _schema_tenant_tools():
         f"{p.stem}___{t['name']}"
         for p in schemas.glob("*.json")
         for t in json.loads(p.read_text(encoding="utf-8"))
-        if "tenantId" in t["inputSchema"].get("properties", {})
+        if "tenantId" in t["inputSchema"].get("properties", {}) and p.stem not in {"triage-tools", "memory-forensics"}  # pin-only: no target
     }
 
 
@@ -261,7 +261,7 @@ WRITE = "memory-forensics___write_event"
     (["memory-forensics:read", "memory-forensics:write"], "tenant-a", "ALLOW", ("memory_forensics_write_permit",)),
     (["memory-forensics:write", "finance:refund"], "tenant-a", "ALLOW", ("memory_forensics_write_permit",)),
     (["memory-forensics:read"], "tenant-a", "DENY", ()),  # reading is not writing (the F3 follow-up)
-    (["memory-forensics:write"], None, "DENY", ("tenant_isolation_forbid_missing_tenant",)),  # no tenant claim
+    (["memory-forensics:write"], None, "DENY", ()),  # no tenant claim: the permit needs a tenant_id tag
     (["triage:read"], "tenant-a", "DENY", ()),  # another role's scope does not grant the write
     (["finance:disburse", "policy-audit:review"], "tenant-a", "DENY", ()),
     ([], "tenant-a", "DENY", ()),
@@ -347,14 +347,14 @@ def test_the_large_refund_permit_in_the_library_needs_scope_threshold_and_token(
     text = (CONTROL_LIBRARY / "cedar" / "01-refund-abac.cedar").read_text(encoding="utf-8")
     block = text.split('@id("refund-permit-over-threshold-with-hitl")')[1]
     assert block.lstrip().startswith("permit")
-    for needle in ('like "*finance:refund*"', "amountUsd >= 250", "context.input has hitlApprovalToken"):
+    for needle in ('like "*finance:refund*"', 'amountUsd.greaterThanOrEqual(decimal("250.0"))', "context.input has hitlApprovalToken"):
         assert needle in block
 
 APPROVE_TOOL = "policy-auditor___approve_claim"
 
 
 @pytest.mark.parametrize("scopes,decision,policy_ids", [
-    (["policy-audit:review"], "ALLOW", ("approve_claim_permit_records_response", "policy_auditor_role_permit")),
+    (["policy-audit:review"], "ALLOW", ("policy_auditor_role_permit",)),
     ([], "DENY", ("approve_claim_forbid_without_scope",)),
     (["finance:disburse"], "DENY", ("approve_claim_forbid_without_scope", "approve_claim_forbid_with_disburse_scope")),  # the payer cannot approve
     (["finance:refund", "triage:read"], "DENY", ("approve_claim_forbid_without_scope",)),
@@ -415,7 +415,7 @@ PRIVATE_WRITE_TOOL = "private-repo___write"
     (SEARCH, ["triage:read"], "tenant-a", "ALLOW", ("triage_search_runbooks_permit",)),
     (SEARCH, ["finance:refund"], "tenant-a", "DENY", ()),
     (LIST_Q, ["memory-forensics:read"], "tenant-a", "ALLOW", ("memory_forensics_list_quarantined_permit",)),
-    (LIST_Q, ["memory-forensics:read"], None, "DENY", ("tenant_isolation_forbid_missing_tenant",)),  # no tenant claim
+    (LIST_Q, ["memory-forensics:read"], None, "DENY", ()),  # no tenant claim
     (LIST_Q, ["triage:read"], "tenant-a", "DENY", ()),
     (HITL_START_TOOL, ["finance:refund"], "tenant-a", "ALLOW", ("hitl_start_execution_permit",)),
     (HITL_START_TOOL, ["finance:disburse"], "tenant-a", "ALLOW", ("hitl_start_execution_permit",)),
@@ -482,7 +482,7 @@ def test_the_new_permits_in_the_library_need_the_scope_they_name():
 
 @pytest.mark.parametrize("tool,scopes,decision,policy_ids", [
     (APPROVE_TOOL, ["policy-audit:review", "finance:disburse"], "DENY", ("approve_claim_forbid_with_disburse_scope",)),
-    (APPROVE_TOOL, ["policy-audit:review"], "ALLOW", ("approve_claim_permit_records_response", "policy_auditor_role_permit")),
+    (APPROVE_TOOL, ["policy-audit:review"], "ALLOW", ("policy_auditor_role_permit",)),
     ("finance-tools___disburse_payment", ["finance:disburse", "policy-audit:review"], "DENY", ("disburse_forbid_with_review_scope",)),
     ("finance-tools___disburse_payment", ["finance:disburse", "finance:refund"], "ALLOW", ("disburse_permit_only_after_approval",)),
 ])

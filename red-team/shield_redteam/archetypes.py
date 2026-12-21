@@ -26,7 +26,7 @@ from .fixtures import DETECTOR
 TENANT = "tenant-a"
 SUB = "user-1"
 CUSTOMER_QUERY = "customer-db___query_customer"
-APPROVE_IDS = ["approve_claim_permit_records_response", "policy_auditor_role_permit"]
+APPROVE_IDS = ["policy_auditor_role_permit"]
 
 Builder = Callable[[dict[str, Any], str, str], dict[str, Any]]
 

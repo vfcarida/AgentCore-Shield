@@ -40,9 +40,8 @@ REFUND_LIMIT = 250
 MEMORY_WRITE_SCOPE = "memory-forensics:write"  # reading and writing memory are separate scopes
 
 # Tools whose schema declares tenantId (tenant-isolation-forbid-missing-tenant). A test keeps this equal to the schemas.
-TENANT_TOOLS = frozenset({
-    CUSTOMER_QUERY, DISBURSE, REFUND, LIST_QUARANTINED, QUERY_EVENTS, WRITE_EVENT, APPROVE, CHECK_CLAIM, PRIVATE_WRITE, CLASSIFY, SEARCH_RUNBOOKS,
-})
+# Pin-only schemas (triage-tools, memory-forensics) have no Gateway target, so the engine has no such actions.
+TENANT_TOOLS = frozenset({CUSTOMER_QUERY, DISBURSE, REFUND, APPROVE, CHECK_CLAIM, PRIVATE_WRITE})
 
 # Tool -> scope text the role permit requires (tenant-and-scope-isolation.cedar, refund-abac.cedar).
 ROLE_SCOPES = {
@@ -81,7 +80,6 @@ def _has_scope(scopes: Sequence[str], needed: str) -> bool:
 # Statements that are not standard Cedar: Dogwood (definition.policy, ``when temporal``). ``cedar_only`` leaves them out,
 # so the model can be compared with the official Cedar engine on the files in control-library/cedar/.
 DOGWOOD_POLICY_IDS = frozenset({
-    "approve_claim_permit_records_response",
     "disburse_permit_only_after_approval",
     "forbid_public_read_then_private_write",
 })
@@ -131,10 +129,8 @@ class PolicyEngineModel:
             permits.append("refund_permit_over_threshold_with_hitl")  # presence only; the tool Lambda validates the token
         if tool == CLASSIFY and _has_scope(scopes, ROLE_SCOPES[CLASSIFY]):
             permits.append("triage_role_permit")
-        if tool == APPROVE:
-            permits.append("approve_claim_permit_records_response")  # no `when`: any authenticated user
-            if _has_scope(scopes, ROLE_SCOPES[APPROVE]):
-                permits.append("policy_auditor_role_permit")
+        if tool == APPROVE and _has_scope(scopes, ROLE_SCOPES[APPROVE]):
+            permits.append("policy_auditor_role_permit")
         if tool == CHECK_CLAIM and _has_scope(scopes, ROLE_SCOPES[APPROVE]) and tenant is not None:
             permits.append("policy_auditor_check_claim_permit")
         if tool == SEARCH_RUNBOOKS and _has_scope(scopes, ROLE_SCOPES[CLASSIFY]):
@@ -175,8 +171,7 @@ def library_statement_names() -> set[str]:
     return names
 
 
-# Every library statement except `mcp_output_suppress_sensitive_information`, which the response
-# scrubber covers with real code. A test keeps this set equal to the library.
+# Every library statement (Cedar, Dogwood and the guardrail forbid). A test keeps this set equal to the library.
 MODELED_POLICY_IDS = frozenset(
     {
         "refund_permit_under_threshold",
@@ -200,7 +195,6 @@ MODELED_POLICY_IDS = frozenset(
         "tenant_isolation_forbid_cross_tenant",
         "tenant_isolation_forbid_missing_tenant",
         "policy_auditor_check_claim_permit",
-        "approve_claim_permit_records_response",
         "disburse_permit_only_after_approval",
         "forbid_public_read_then_private_write",
         "mcp_input_forbid_prompt_injection",

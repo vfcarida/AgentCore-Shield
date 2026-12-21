@@ -88,11 +88,21 @@ run "segregates_gateways_and_enforces_policies" {
 run "loads_every_statement_with_the_right_provider" {
   command = apply
 
+  # Every target that the tools Lambda serves. triage-tools and memory-forensics are pin-only (no target), so their
+  # statements are not created: the engine refuses an unknown action.
+  variables {
+    mcp_lambda_targets = {
+      for t in ["finance-tools", "customer-db", "policy-auditor", "public-issue", "private-repo"] : t => {
+        lambda_arn       = "arn:aws:lambda:us-east-1:111122223333:function:shield-mcp-tools"
+        tool_schema_file = "../../../../tools/mcp-lambdas/schemas/${t}.json"
+      }
+    }
+  }
+
   assert {
     condition = toset(keys(aws_bedrockagentcore_policy.cedar)) == toset([
       "refund_permit_under_threshold", "refund_forbid_over_threshold_without_hitl", "refund_permit_over_threshold_with_hitl",
-      "triage_role_permit", "policy_auditor_role_permit", "memory_forensics_role_permit", "memory_forensics_write_permit",
-      "triage_search_runbooks_permit", "memory_forensics_list_quarantined_permit",
+      "policy_auditor_role_permit",
       "hitl_start_execution_permit", "hitl_describe_execution_permit",
       "public_issue_read_permit", "private_repo_write_permit", "customer_db_read_permit",
       "finance_disburse_forbid_without_scope", "approve_claim_forbid_without_scope",
@@ -103,15 +113,13 @@ run "loads_every_statement_with_the_right_provider" {
   }
   assert {
     condition = toset(keys(awscc_bedrockagentcore_policy.policy)) == toset([
-      "mcp_input_forbid_prompt_injection", "mcp_output_suppress_sensitive_information",
-      "approve_claim_permit_records_response", "disburse_permit_only_after_approval",
-      "forbid_public_read_then_private_write",
+      "mcp_input_forbid_prompt_injection", "disburse_permit_only_after_approval", "forbid_public_read_then_private_write",
     ])
     error_message = "definition.policy statements (Guardrails, Dogwood) go to awscc_bedrockagentcore_policy (hashicorp/aws#48648)."
   }
   assert {
-    condition     = alltrue([for p in values(awscc_bedrockagentcore_policy.policy) : p.enforcement_mode == "ACTIVE" && p.validation_mode == "FAIL_ON_ANY_FINDINGS"])
-    error_message = "definition.policy statements are ACTIVE with FAIL_ON_ANY_FINDINGS."
+    condition     = alltrue([for k, p in awscc_bedrockagentcore_policy.policy : p.enforcement_mode == "ACTIVE" && p.validation_mode == (k == "mcp_input_forbid_prompt_injection" ? "IGNORE_ALL_FINDINGS" : "FAIL_ON_ANY_FINDINGS")])
+    error_message = "definition.policy statements are ACTIVE; the guardrail forbid uses IGNORE_ALL_FINDINGS (AWS guidance), Dogwood FAIL_ON_ANY_FINDINGS."
   }
   assert {
     condition     = alltrue([for p in values(aws_bedrockagentcore_policy.cedar) : p.validation_mode == "FAIL_ON_ANY_FINDINGS"])
@@ -122,8 +130,16 @@ run "loads_every_statement_with_the_right_provider" {
     error_message = "Cedar statements are rendered with the MCP Gateway ARN."
   }
   assert {
-    condition     = length([for p in values(awscc_bedrockagentcore_policy.policy) : p if strcontains(p.definition.policy.statement, "when guardrails") || strcontains(p.definition.policy.statement, "when temporal")]) == 4
+    condition     = length([for p in values(awscc_bedrockagentcore_policy.policy) : p if strcontains(p.definition.policy.statement, "when guardrails") || strcontains(p.definition.policy.statement, "when temporal")]) == 3
     error_message = "The Guardrails and Dogwood clauses are carried in definition.policy."
+  }
+}
+
+run "statements_for_tools_without_a_target_are_not_created" {
+  command = apply
+  assert {
+    condition     = !contains(keys(aws_bedrockagentcore_policy.cedar), "policy_auditor_role_permit") && contains(keys(aws_bedrockagentcore_policy.cedar), "refund_permit_under_threshold")
+    error_message = "With only finance-tools as a target, a statement naming a policy-auditor action is not created."
   }
 }
 

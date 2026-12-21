@@ -43,36 +43,55 @@ function terraformPolicyNames(): { cedar: string[]; policy: string[] } {
   return { cedar: names("keys(aws_bedrockagentcore_policy.cedar)"), policy: names("keys(awscc_bedrockagentcore_policy.policy)") };
 }
 
+/** The five schemas the tools Lambda serves; triage-tools and memory-forensics are pin-only (no target). */
+const SERVED = ["customer-db", "finance-tools", "policy-auditor", "private-repo", "public-issue"];
+const servedTargets = Object.fromEntries(
+  SERVED.map((name) => [name, { lambdaArn: "arn:aws:lambda:us-east-1:111122223333:function:shield-mcp-tools", toolSchemaFile: join(REPO, "tools", "mcp-lambdas", "schemas", `${name}.json`) }]),
+);
+
 describe("policies", () => {
-  const t = gateway();
+  const t = gateway({ mcpLambdaTargets: servedTargets, hitlStateMachineArn: STATE_MACHINE });
   const policies = Object.values(t.findResources("AWS::BedrockAgentCore::Policy")) as Array<{ Properties: Record<string, any> }>;
 
   it("has the same policy names as the Terraform module", () => {
     const expected = terraformPolicyNames();
     const names = policies.map((p) => p.Properties.Name as string);
-    expect(expected.cedar.length).toBeGreaterThanOrEqual(19);
-    expect(expected.policy).toHaveLength(5);
+    expect(expected.cedar).toHaveLength(16);
+    expect(expected.policy).toHaveLength(3);
     expect([...names].sort()).toEqual([...expected.cedar, ...expected.policy].sort());
   });
 
   it("carries standard Cedar in cedar policies and Guardrails and Dogwood in policy definitions, as in Terraform", () => {
     const withPolicy = policies.filter((p) => p.Properties.Definition.Policy !== undefined);
     const withCedar = policies.filter((p) => p.Properties.Definition.Cedar !== undefined);
-    expect(withPolicy).toHaveLength(5);
-    expect(withCedar).toHaveLength(policies.length - 5);
+    expect(withPolicy).toHaveLength(3);
+    expect(withCedar).toHaveLength(policies.length - 3);
     const clauses = withPolicy.filter((p) => /when (guardrails|temporal)/.test(JSON.stringify(p.Properties.Definition.Policy.Statement)));
-    expect(clauses).toHaveLength(4); // the fifth, approve-claim-permit-records-response, has no clause
+    expect(clauses).toHaveLength(3);
   });
 
-  it("enforces every policy with FAIL_ON_ANY_FINDINGS", () => {
-    expect(policies.every((p) => p.Properties.ValidationMode === "FAIL_ON_ANY_FINDINGS" && p.Properties.EnforcementMode === "ACTIVE")).toBe(true);
+  it("enforces every policy with FAIL_ON_ANY_FINDINGS, except the guardrail forbid", () => {
+    // A forbid that invokes a guardrail is refused under FAIL_ON_ANY_FINDINGS (first live apply), so the guardrails/ file uses IGNORE_ALL_FINDINGS.
+    const guardrail = policies.filter((p) => JSON.stringify(p.Properties.Definition).includes("when guardrails"));
+    expect(guardrail.length).toBeGreaterThan(0);
+    expect(guardrail.every((p) => p.Properties.ValidationMode === "IGNORE_ALL_FINDINGS")).toBe(true);
+    const rest = policies.filter((p) => !guardrail.includes(p));
+    expect(rest.every((p) => p.Properties.ValidationMode === "FAIL_ON_ANY_FINDINGS")).toBe(true);
+    expect(policies.every((p) => p.Properties.EnforcementMode === "ACTIVE")).toBe(true);
+  });
+
+  it("skips the statements whose tools have no target", () => {
+    const names = policies.map((p) => p.Properties.Name as string);
+    expect(names.some((n) => n.startsWith("triage_") || n.startsWith("memory_forensics_"))).toBe(false);
+    const fewer = Object.values(gateway().findResources("AWS::BedrockAgentCore::Policy")) as Array<{ Properties: Record<string, any> }>;
+    expect(fewer.length).toBeLessThan(policies.length);
   });
 
   it("names the MCP Gateway in every statement and leaves no token behind", () => {
     for (const p of policies) {
       const statement = JSON.stringify(p.Properties.Definition);
       expect(statement).not.toContain("<<");
-      if (p.Properties.Name !== "mcp_output_suppress_sensitive_information") expect(statement).toMatch(/Fn::GetAtt|Fn::Join/);
+      expect(statement).toMatch(/Fn::GetAtt|Fn::Join/);
     }
     expect(JSON.stringify(policies.map((p) => p.Properties.Definition))).toContain("McpGateway");
   });

@@ -126,8 +126,11 @@ variables {
   set_index_mode_with_aws_cli     = false
 
   mcp_lambda_targets = {
-    "finance-tools" = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-finance-tools" }
-    "customer-db"   = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-customer-db" }
+    "finance-tools"  = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-finance-tools" }
+    "customer-db"    = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-customer-db" }
+    "policy-auditor" = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-customer-db" }
+    "private-repo"   = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-customer-db" }
+    "public-issue"   = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-customer-db" }
   }
 
   runtimes = {
@@ -166,8 +169,8 @@ run "wires_all_modules" {
   command = apply
 
   assert {
-    condition     = length(output.policy_names["definition.cedar"]) == 21 && length(output.policy_names["definition.policy"]) == 5
-    error_message = "All control-library statements are loaded (21 Cedar, 5 Guardrails/Dogwood)."
+    condition     = length(output.policy_names["definition.cedar"]) == 16 && length(output.policy_names["definition.policy"]) == 3
+    error_message = "Every statement whose tools have a target is loaded (16 Cedar, 3 Guardrails/Dogwood); the triage-tools and memory-forensics statements are not."
   }
   assert {
     condition     = output.playground_env.COGNITO_CLIENT_ID == "exampleclientid" && startswith(output.playground_env.COGNITO_DOMAIN, "https://shield-demo-auth.auth.us-east-1.amazoncognito.com")

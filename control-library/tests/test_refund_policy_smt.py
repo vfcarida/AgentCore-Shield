@@ -122,7 +122,7 @@ def allowed(c: dict[str, z3.ExprRef]) -> tuple[z3.BoolRef, z3.BoolRef, z3.BoolRe
 
 def test_the_three_thresholds_are_the_same_number():
     cedar = CEDAR_FILE.read_text(encoding="utf-8")
-    assert re.findall(r"amountUsd (?:<|>=) (\d+)", cedar) == ["250", "250", "250"]
+    assert re.findall(r"amountUsd\.(?:lessThan|greaterThanOrEqual)\(decimal\(\"(\d+)\.0\"\)\)", cedar) == ["250", "250", "250"]
     assert Decimal(REFUND_LIMIT) == HITL_THRESHOLD_USD == Decimal(250)
     assert any(r["expression"].find("250.0") > 0 for r in RULES["rules"])
 

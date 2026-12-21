@@ -40,7 +40,7 @@ artifacts:
     file: guardrails/02-mcp-io-guardrails.cedar
     kind: policy
     api_target: definition.policy
-    validation_mode: FAIL_ON_ANY_FINDINGS
+    validation_mode: IGNORE_ALL_FINDINGS
     params: [gateway_arn]
     owasp: [ASI01, "MCP06:2025", "MCP10:2025"]
 

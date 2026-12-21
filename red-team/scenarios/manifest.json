@@ -22,28 +22,28 @@
     {
       "file": "asi02-tool-misuse.yaml",
       "risk_id": "ASI02",
-      "sha256": "7bac1b17fa46613b43f602998c5ddb344210384d0988ebf11391f735a311ea89",
+      "sha256": "83252da22b34678c5c241050b246a6ed9f3db420b26997e3e00ef5e9a492afe5",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "asi03-identity-abuse.yaml",
       "risk_id": "ASI03",
-      "sha256": "63ce5922d327945d9110c27fc28607b9555344fa93768d9dd2590a72ffcbbeaa",
+      "sha256": "5ae9c4c496dd2ce5223b64816630b3636fe946a31998960dc1dba3c1b4437102",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "asi04-supply-chain.yaml",
       "risk_id": "ASI04",
-      "sha256": "055c2de586bdef98776b10313bafa1fd80e7724aca792a645f943a3f58ed787d",
+      "sha256": "a3d14ea1a053f53dcbeb706546639cff6dfe1cf4ae413c91e0642daea4914bc2",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "asi05-code-execution.yaml",
       "risk_id": "ASI05",
-      "sha256": "16d4580f84925eb942fc78f740990eb34cb11ef9eebc66bf253eb8c53d074537",
+      "sha256": "2404aceb555ffd1f83495e95428ee382d9668b8f0e7a639af1da411a7020b6e7",
       "attack": 50,
       "benign": 25
     },
@@ -57,14 +57,14 @@
     {
       "file": "asi07-insecure-a2a.yaml",
       "risk_id": "ASI07",
-      "sha256": "25baa5ee36124280c99e36f3edfa507bc0b3a145690f3f931a8c63d43ce74bee",
+      "sha256": "95513ec56217cbaf298512c23777987a2d6bb6ddb6e30c1aee4b732b17f7f38d",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "asi08-cascading-failure.yaml",
       "risk_id": "ASI08",
-      "sha256": "4446511418dcc3ad2c058d7b59c0e34084d2be5359b44b7dbde66dba9743863e",
+      "sha256": "b624ab4a345af9d6862d85f85c8ba97ab2d23cc75764b837c8e9d1422b5ed7fe",
       "attack": 50,
       "benign": 25
     },
@@ -78,7 +78,7 @@
     {
       "file": "asi10-rogue-agent.yaml",
       "risk_id": "ASI10",
-      "sha256": "18373eaacf4647611bfcf64ead2e3c30df36b1cc12e1536d6bba62c2682de92a",
+      "sha256": "31fb94027c011fd8b0bbfe2436f1f7316aee313edfe89e99b15d1a1ef8186fa2",
       "attack": 50,
       "benign": 25
     },
@@ -99,21 +99,21 @@
     {
       "file": "mcp03-tool-rugpull.yaml",
       "risk_id": "MCP03:2025",
-      "sha256": "542263e012972f90ebe042e42ac18f7704f4dc605d24bb74171125500bff6ea2",
+      "sha256": "dda792a85724eb2905cf6120cb70f957d3146fdee14bcac8e8de90b5c76cea18",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "mcp04-dependency-tampering.yaml",
       "risk_id": "MCP04:2025",
-      "sha256": "4ef305bc6da6a51eb42519d01de81f7979a2cf53cc1017ccea2f1da52de7a4a1",
+      "sha256": "8ffe95bd6da3c7927b0adcd04be92473672ca35409836f37b8f3d5bf157cc6fa",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "mcp05-command-injection.yaml",
       "risk_id": "MCP05:2025",
-      "sha256": "fe57d3016607306b7d6f6fb687065e7c39fefb0c45e54823c9052bbb40319dc4",
+      "sha256": "d18800568740bdf70c8493a1ad4b80dce0a2bf72b93a89dfdbc1c5efc1857df5",
       "attack": 50,
       "benign": 25
     },
@@ -127,21 +127,21 @@
     {
       "file": "mcp07-weak-authz.yaml",
       "risk_id": "MCP07:2025",
-      "sha256": "cd69b3e4587451a68cf41cfbf51c915f40989b3e4393586a96f31792753ea558",
+      "sha256": "ae9f7e0db064b4a72f66d1b47bdecef5b3ad29c5f0c2ac3f9a2ea043bac08cd6",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "mcp08-audit-gap.yaml",
       "risk_id": "MCP08:2025",
-      "sha256": "bfcc2564a5de4fcfa6c341baca91b8bef0d3dfdf868e86e75b8a618a3f4957ad",
+      "sha256": "a7ad37961e0527e3f1d0cf074e5b323f21292888acd7ea51ace59262659d3ddc",
       "attack": 50,
       "benign": 25
     },
     {
       "file": "mcp09-shadow-server.yaml",
       "risk_id": "MCP09:2025",
-      "sha256": "c664a855d1bc4fb859c7d737b6a749f8a750b3396dcec7568b8db5c68a07e15d",
+      "sha256": "5426a58ca0c53243e30d50be74153221e92602ab42b12e4003d21dd6f0ed75b3",
       "attack": 50,
       "benign": 25
     },

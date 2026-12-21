@@ -121,8 +121,8 @@ class DeferredApp:
                     await self._lifespan_in.put({"type": "lifespan.shutdown"})
                     try:
                         await asyncio.wait_for(self._lifespan_task, timeout=30)
-                    except (asyncio.TimeoutError, Exception):  # noqa: BLE001 - shutdown must finish
-                        pass
+                    except Exception as exc:  # noqa: BLE001 - shutdown must finish
+                        LOG.warning("inner app shutdown did not complete", extra={"error_type": type(exc).__name__})
                 await send({"type": "lifespan.shutdown.complete"})
                 return
 

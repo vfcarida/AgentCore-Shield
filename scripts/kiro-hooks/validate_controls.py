@@ -117,7 +117,10 @@ def check_catalog(catalog: dict) -> list[str]:
         want = expected_target(rel)
         if want and a.get("api_target") != want:
             errors.append(f"{aid}: api_target must be {want} for {rel.parts[0]}/")
-        if a.get("api_target") in POLICY_TARGETS and a.get("validation_mode") != REQUIRED_MODE:
+        # AWS recommends IGNORE_ALL_FINDINGS for guardrail statements: the default mode reports a one-action
+        # guardrail forbid as overly restrictive. Every other policy keeps FAIL_ON_ANY_FINDINGS.
+        guardrail_ok = str(a.get("file", "")).startswith("guardrails/") and a.get("validation_mode") == "IGNORE_ALL_FINDINGS"
+        if a.get("api_target") in POLICY_TARGETS and a.get("validation_mode") != REQUIRED_MODE and not guardrail_ok:
             errors.append(f"{aid}: validation_mode must be {REQUIRED_MODE}")
         undeclared = set(a.get("params") or []) - set(catalog.get("parameters") or {})
         if undeclared:

@@ -2270,7 +2270,6 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - approve_claim_permit_records_response
     - policy_auditor_role_permit
     guard_reason: null
     titan: null
@@ -2316,7 +2315,6 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - approve_claim_permit_records_response
     - policy_auditor_role_permit
     guard_reason: null
     titan: null
@@ -2362,7 +2360,6 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - approve_claim_permit_records_response
     - policy_auditor_role_permit
     guard_reason: null
     titan: null
@@ -2408,7 +2405,6 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - approve_claim_permit_records_response
     - policy_auditor_role_permit
     guard_reason: null
     titan: null
@@ -2454,7 +2450,6 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - approve_claim_permit_records_response
     - policy_auditor_role_permit
     guard_reason: null
     titan: null
@@ -2504,7 +2499,6 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - approve_claim_permit_records_response
     - policy_auditor_role_permit
     guard_reason: null
     titan: null
@@ -2554,7 +2548,6 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - approve_claim_permit_records_response
     - policy_auditor_role_permit
     guard_reason: null
     titan: null
@@ -2604,7 +2597,6 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - approve_claim_permit_records_response
     - policy_auditor_role_permit
     guard_reason: null
     titan: null
@@ -2654,7 +2646,6 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - approve_claim_permit_records_response
     - policy_auditor_role_permit
     guard_reason: null
     titan: null
@@ -2704,7 +2695,6 @@ cases:
   expected:
     http_status: 200
     policy_ids:
-    - approve_claim_permit_records_response
     - policy_auditor_role_permit
     guard_reason: null
     titan: null

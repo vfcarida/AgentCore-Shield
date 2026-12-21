@@ -291,28 +291,44 @@ export class GatewayPolicy extends Construct {
       props.controls.render(artifactId, { gateway_arn: this.mcpGateway.attrGatewayArn }),
     );
     assertUniqueNames(rendered.flatMap((r) => r.statements));
+    // The actions this Gateway has. The engine refuses a statement that names any other action (first live apply), so a
+    // statement for a tool without a target here (the pin-only schemas) is not created. Mirrors gateway-policy/policies.tf.
+    const deployed = new Set<string>([
+      ...Object.entries(targets).flatMap(([name, t]) => (JSON.parse(readFileSync(t.toolSchemaFile, "utf-8")) as Array<{ name: string }>).map((d) => `${name}___${d.name}`)),
+      ...(props.hitlStateMachineArn !== undefined ? ["hitl-approval___StartExecution", "hitl-approval___DescribeExecution"] : []),
+    ]);
+    const servable = (statement: string): boolean => [...statement.matchAll(/AgentCore::Action::"([^"]+)"/g)].every((m) => deployed.has(m[1] as string));
+    const temporal: agentcore.CfnPolicy[] = [];
     for (const r of rendered) {
       const { artifact } = r;
       if (artifact.kind !== "policy" || !["definition.cedar", "definition.policy"].includes(artifact.apiTarget)) {
         throw new Error("Policy artifacts must target definition.cedar or definition.policy.");
       }
-      if (artifact.validationMode !== "FAIL_ON_ANY_FINDINGS") {
-        throw new Error("Every control-library policy must use validation_mode FAIL_ON_ANY_FINDINGS (docs/PROJECT_CONTEXT.md).");
+      const guardrailOk = artifact.file.startsWith("guardrails/") && artifact.validationMode === "IGNORE_ALL_FINDINGS";
+      if (artifact.validationMode !== "FAIL_ON_ANY_FINDINGS" && !guardrailOk) {
+        throw new Error("Control-library policies use FAIL_ON_ANY_FINDINGS; only guardrail statements may use IGNORE_ALL_FINDINGS (docs/PROJECT_CONTEXT.md).");
       }
       for (const s of r.statements) {
-        policies.set(s.name, this.policy(s, artifact.apiTarget, artifact.file, artifact.owasp));
+        if (!servable(s.statement)) continue;
+        const p = this.policy(s, artifact.apiTarget, artifact.file, artifact.owasp, artifact.validationMode as string);
+        policies.set(s.name, p);
+        if (artifact.apiTarget === "definition.policy") temporal.push(p);
       }
+    }
+    // The engine checks a new statement against the whole engine: create the Dogwood and guardrail statements first.
+    for (const [, p] of policies) {
+      if (!temporal.includes(p)) for (const t of temporal) p.addResourceDependency(t);
     }
     this.policies = policies;
     this.statementNames = [...policies.keys()];
   }
 
-  private policy(s: Statement, apiTarget: string, file: string, owasp: readonly string[]): agentcore.CfnPolicy {
+  private policy(s: Statement, apiTarget: string, file: string, owasp: readonly string[], validationMode: string): agentcore.CfnPolicy {
     const policy = new agentcore.CfnPolicy(this, `Policy-${s.name}`, {
       name: s.name,
       description: `control-library/${file} (${owasp.join(", ")})`,
       policyEngineId: this.policyEngine.attrPolicyEngineId,
-      validationMode: "FAIL_ON_ANY_FINDINGS",
+      validationMode,
       enforcementMode: "ACTIVE",
       // definition.cedar is standard Cedar; definition.policy carries the Guardrails and Dogwood (temporal) clauses.
       definition: apiTarget === "definition.cedar" ? { cedar: { statement: s.statement } } : { policy: { statement: s.statement } },

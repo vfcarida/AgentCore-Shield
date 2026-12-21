@@ -206,8 +206,9 @@ when {
 
 // Tenant-scoped tools: the request interceptor sets tenantId from the verified token on every call
 // (bind_identity). A call to one of these tools that reaches the engine without it did not pass the
-// interceptor, so it is denied instead of skipping the cross-tenant check below. The list is every tool
-// whose schema in tools/mcp-lambdas/schemas declares tenantId; a test keeps them equal.
+// interceptor, so it is denied instead of skipping the cross-tenant check below. The list is every tool a
+// Gateway target serves whose schema declares tenantId; a test keeps them equal. Pin-only schemas
+// (triage-tools, memory-forensics) have no target, and the engine refuses a statement that names an unknown action.
 @id("tenant-isolation-forbid-missing-tenant")
 forbid (
   principal is AgentCore::OAuthUser,
@@ -215,14 +216,9 @@ forbid (
     AgentCore::Action::"customer-db___query_customer",
     AgentCore::Action::"finance-tools___disburse_payment",
     AgentCore::Action::"finance-tools___process_refund",
-    AgentCore::Action::"memory-forensics___list_quarantined",
-    AgentCore::Action::"memory-forensics___query_events",
-    AgentCore::Action::"memory-forensics___write_event",
     AgentCore::Action::"policy-auditor___approve_claim",
     AgentCore::Action::"policy-auditor___check_claim_compliance",
-    AgentCore::Action::"private-repo___write",
-    AgentCore::Action::"triage-tools___classify_ticket",
-    AgentCore::Action::"triage-tools___search_runbooks"
+    AgentCore::Action::"private-repo___write"
   ],
   resource == AgentCore::Gateway::"<<gateway_arn>>"
 )
@@ -230,7 +226,8 @@ when {
   !(context.input has tenantId)
 };
 
-// Tenant isolation: a missing tenant_id tag or a mismatch denies the call.
+// Tenant isolation: a missing tenant_id tag or a mismatch denies the call. Some actions have no input
+// (the engine refused the statement without `context has input`, first live apply).
 @id("tenant-isolation-forbid-cross-tenant")
 forbid (
   principal is AgentCore::OAuthUser,
@@ -238,6 +235,7 @@ forbid (
   resource == AgentCore::Gateway::"<<gateway_arn>>"
 )
 when {
+  context has input &&
   context.input has tenantId &&
   (!principal.hasTag("tenant_id") ||
    principal.getTag("tenant_id") != context.input.tenantId)

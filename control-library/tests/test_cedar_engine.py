@@ -14,8 +14,7 @@ Limits, stated so the result is not read as more than it is:
 * AgentCore builds the principal's tags and ``context.input`` from the token and the tool call. The shape used here
   (a ``scope`` tag with the space-separated scopes, a ``tenant_id`` tag, the tool arguments as ``context.input``) is
   what the policies assume; it has not been read from a live Gateway.
-* Amounts are whole numbers: Cedar has no floating-point type. How AgentCore passes a JSON number with a fraction is
-  open (spec 02 task 16).
+* Amounts are passed as Cedar decimals, as the AgentCore engine types a JSON number (first live apply, 2026-12).
 """
 
 from __future__ import annotations
@@ -103,6 +102,14 @@ def _grid():
 GRID = list(_grid())
 
 
+def _cedar_input(arguments: dict) -> dict:
+    """The tool arguments as the engine types them: amountUsd is a JSON number in the schema, so a Cedar decimal."""
+    out = dict(arguments)
+    if isinstance(out.get("amountUsd"), (int, float)):
+        out["amountUsd"] = {"__extn": {"fn": "decimal", "arg": f"{float(out['amountUsd']):.1f}"}}
+    return out
+
+
 def _cedar(tool: str, scopes: tuple[str, ...], tag: str | None, arguments: dict) -> tuple[str, frozenset[str]]:
     tags = {}
     if scopes:
@@ -114,7 +121,7 @@ def _cedar(tool: str, scopes: tuple[str, ...], tag: str | None, arguments: dict)
         "principal": 'AgentCore::OAuthUser::"caller"',
         "action": f'AgentCore::Action::"{tool}"',
         "resource": f'AgentCore::Gateway::"{GATEWAY}"',
-        "context": {"input": arguments},
+        "context": {"input": _cedar_input(arguments)},
     }
     result = cedarpy.is_authorized(request, POLICIES, entities)
     reasons = frozenset(IDS[int(r.removeprefix("policy"))] for r in result.diagnostics.reasons)
@@ -154,7 +161,7 @@ def test_the_engine_reports_no_evaluation_errors_for_well_formed_requests():
             continue  # the amount rules read amountUsd without a `has` guard; a missing amount is an error, by design
         tags = ({"scope": " ".join(scopes)} if scopes else {}) | ({"tenant_id": tag} if tag else {})
         entities = [{"uid": {"type": "AgentCore::OAuthUser", "id": "caller"}, "attrs": {}, "parents": [], "tags": tags}]
-        request = {"principal": 'AgentCore::OAuthUser::"caller"', "action": f'AgentCore::Action::"{tool}"', "resource": f'AgentCore::Gateway::"{GATEWAY}"', "context": {"input": arguments}}
+        request = {"principal": 'AgentCore::OAuthUser::"caller"', "action": f'AgentCore::Action::"{tool}"', "resource": f'AgentCore::Gateway::"{GATEWAY}"', "context": {"input": _cedar_input(arguments)}}
         if cedarpy.is_authorized(request, POLICIES, entities).diagnostics.errors:
             errored.append((tool, scopes, tag))
     assert not errored, errored[:5]
