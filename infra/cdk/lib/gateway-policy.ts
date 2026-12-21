@@ -124,8 +124,22 @@ export class GatewayPolicy extends Construct {
         },
       ],
     };
+    this.policyEngine = new agentcore.CfnPolicyEngine(this, "PolicyEngine", {
+      name: `${prefix}_policies`.replaceAll("-", "_"),
+      description: "AgentCore Shield control-library policies",
+      encryptionKeyArn: props.kmsKeyArn,
+    });
+    // The Gateway reads its policy engine and asks it for every decision. Without GetPolicyEngine, CreateGateway fails
+    // (first live apply, 2026-12). Mirrors modules/gateway-policy/iam.tf.
+    const usePolicyEngine = {
+      Sid: "UsePolicyEngine", Effect: "Allow",
+      Action: ["bedrock-agentcore:GetPolicyEngine", "bedrock-agentcore:AuthorizeAction", "bedrock-agentcore:PartiallyAuthorizeActions"],
+      // AuthorizeAction is evaluated on the Gateway itself; its ARN ends in a service-chosen suffix.
+      Resource: [this.policyEngine.attrPolicyEngineArn, `${this.policyEngine.attrPolicyEngineArn}/*`, `arn:${partition}:bedrock-agentcore:${region}:${account}:gateway/${prefix}-*`],
+    };
     const lambdaArns = [...new Set([props.requestInterceptorLambdaArn, props.responseInterceptorLambdaArn, ...Object.values(targets).map((t) => t.lambdaArn)])];
     const mcpStatements: object[] = [
+      usePolicyEngine,
       { Sid: "InvokeInterceptorsAndTools", Effect: "Allow", Action: "lambda:InvokeFunction", Resource: lambdaArns },
     ];
     if (props.hitlStateMachineArn !== undefined) {
@@ -140,8 +154,8 @@ export class GatewayPolicy extends Construct {
     mcpStatements.push(
       { Sid: "ReadToolSchemas", Effect: "Allow", Action: "s3:GetObject", Resource: `${this.toolSchemaBucket.bucketArn}/*` },
       {
+        // No kms:ViaService condition: it denied CreateGateway (first live apply). Mirrors modules/gateway-policy/iam.tf.
         Sid: "UseDataKey", Effect: "Allow", Action: ["kms:Decrypt", "kms:GenerateDataKey"], Resource: props.kmsKeyArn,
-        Condition: { StringEquals: { "kms:ViaService": [`bedrock-agentcore.${region}.amazonaws.com`, `s3.${region}.amazonaws.com`] } },
       },
     );
     this.mcpGatewayRole = new iam.CfnRole(this, "McpGatewayRole", {
@@ -152,6 +166,7 @@ export class GatewayPolicy extends Construct {
 
     if (createHttp) {
       const httpStatements: object[] = [
+        usePolicyEngine,
         { Sid: "InvokeInterceptors", Effect: "Allow", Action: "lambda:InvokeFunction", Resource: [props.requestInterceptorLambdaArn, props.responseInterceptorLambdaArn] },
       ];
       if (Object.keys(runtimeTargets).length > 0) {
@@ -168,8 +183,8 @@ export class GatewayPolicy extends Construct {
         });
       }
       httpStatements.push({
+        // No kms:ViaService condition: it denied CreateGateway (first live apply). Mirrors modules/gateway-policy/iam.tf.
         Sid: "UseDataKey", Effect: "Allow", Action: ["kms:Decrypt", "kms:GenerateDataKey"], Resource: props.kmsKeyArn,
-        Condition: { StringEquals: { "kms:ViaService": `bedrock-agentcore.${region}.amazonaws.com` } },
       });
       this.httpGatewayRole = new iam.CfnRole(this, "HttpGatewayRole", {
         roleName: `${prefix}-http-gateway`,
@@ -179,11 +194,6 @@ export class GatewayPolicy extends Construct {
     }
 
     // ---- policy engine and Gateways ------------------------------------------------------------------
-    this.policyEngine = new agentcore.CfnPolicyEngine(this, "PolicyEngine", {
-      name: `${prefix}_policies`.replaceAll("-", "_"),
-      description: "AgentCore Shield control-library policies",
-      encryptionKeyArn: props.kmsKeyArn,
-    });
     const interceptors = [
       { interceptionPoints: ["REQUEST"], interceptor: { lambda: { arn: props.requestInterceptorLambdaArn } }, inputConfiguration: { passRequestHeaders: true } },
       // At most one REQUEST and one RESPONSE interceptor (spec 04), hence request-pipeline.

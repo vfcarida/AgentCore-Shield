@@ -32,7 +32,7 @@ from shield_redteam.engines import REFUND, REFUND_LIMIT, PolicyEngineModel, Sess
 RULES_FILE = REPO / "control-library" / "automated-reasoning" / "refund-compliance-rules.json"
 CEDAR_FILE = REPO / "control-library" / "cedar" / "01-refund-abac.cedar"
 RULES = json.loads(RULES_FILE.read_text(encoding="utf-8"))
-SORTS = {"REAL": z3.Real, "INT": z3.Int, "BOOL": z3.Bool}
+SORTS = {"NUMBER": z3.Real, "INT": z3.Int, "BOOL": z3.Bool}  # Bedrock accepts NUMBER, INT and BOOL; REAL is refused (first live apply)
 
 # Rules that the declared policy has and the request path does not enforce. See the module docstring.
 KNOWN_UNENFORCED = {"R2-within-30-days", "R3-item-must-be-returned", "R5-hard-maximum-5000"}

@@ -8,7 +8,7 @@
 //   same mapping (see verify_parity.py).
 // - AR checks return findings and never block content; the caller (the Supervisor) must act on them.
 import { createHash } from "node:crypto";
-import { Stack, Token, aws_bedrock as bedrock } from "aws-cdk-lib";
+import { Aws, Stack, Token, aws_bedrock as bedrock } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import type { ControlLibrary } from "./control-renderer.js";
 
@@ -129,6 +129,8 @@ export class GuardrailsAr extends Construct {
               policies: [policyVersionArn],
               confidenceThreshold: props.automatedReasoningConfidenceThreshold ?? 1,
             },
+            // A guardrail with Automated Reasoning needs a cross-Region guardrail profile (first live apply, 2026-12).
+            crossRegionConfig: { guardrailProfileArn: `arn:${Aws.PARTITION}:bedrock:${Aws.REGION}:${Aws.ACCOUNT_ID}:guardrail-profile/${guardrailProfileId(Stack.of(this).region)}` },
           }
         : {}),
     });
@@ -143,4 +145,11 @@ export class GuardrailsAr extends Construct {
       description: `AgentCore Shield control-library ${digest}`,
     });
   }
+}
+
+/** Guardrail profile of the geography of ``region`` (Bedrock user guide, cross-Region guardrail inference). */
+export function guardrailProfileId(region: string): string {
+  if (region.startsWith("eu-")) return "eu.guardrail.v1:0";
+  if (region === "ap-southeast-2") return "au.guardrail.v1:0";
+  return "us.guardrail.v1:0";
 }

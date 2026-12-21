@@ -12,10 +12,12 @@ from strands_agentcore_shield.a2a_card_jws import JWSAgentCardVerifier
 from strands_agentcore_shield.a2a_client import VerifiedA2AAgent
 from strands_agentcore_shield.a2a_sigv4 import SigV4A2AAuth, build_runtime_url, runtime_host
 from strands_agentcore_shield.a2ui_strands_adapter import ShieldA2UIStrandsAgent
+from strands_agentcore_shield.deferred_app import DeferredApp
 from strands_agentcore_shield.obo_identity import AgentCoreOBOClient, OBOConfig
 from strands_agentcore_shield.request_identity import JwksKeyResolver, JwtVerifier
 from strands_agentcore_shield.runtime_support import (
     ModeProvider,
+    ShutdownCoordinator,
     bootstrap_from_env,
     configure_json_logging,
     create_server,
@@ -78,15 +80,22 @@ def build_deps(cfg: SupervisorConfig, ssm_client: Any) -> SupervisorDeps:
 
 
 def main() -> None:
-    """Load configuration from SSM, build the app, and serve on ``0.0.0.0:8080``."""
+    """Serve on ``0.0.0.0:8080``; load the SSM configuration and build the app on the first request."""
     configure_json_logging()
     bootstrap = bootstrap_from_env()
-    ssm = boto3.client("ssm", region_name=bootstrap.region)
-    values = load_ssm_config(ssm, bootstrap.ssm_prefix, REQUIRED_KEYS, OPTIONAL_KEYS)
-    cfg = SupervisorConfig.from_ssm(values, bootstrap.region)
-    deps = build_deps(cfg, ssm)
+    shutdown = ShutdownCoordinator()
+
+    def build() -> Any:
+        # DeferredApp: the specialists' ARNs and the other values exist only after the runtimes are created.
+        ssm = boto3.client("ssm", region_name=bootstrap.region)
+        values = load_ssm_config(ssm, bootstrap.ssm_prefix, REQUIRED_KEYS, OPTIONAL_KEYS)
+        cfg = SupervisorConfig.from_ssm(values, bootstrap.region)
+        deps = build_deps(cfg, ssm)
+        deps.shutdown = shutdown
+        return create_app(deps)
+
     # The AgentCore Runtime reaches the container on all interfaces.
-    server = create_server(create_app(deps), "0.0.0.0", PORT, deps.shutdown)  # nosec B104
+    server = create_server(DeferredApp(build), "0.0.0.0", PORT, shutdown)  # nosec B104
     server.run()
 
 

@@ -44,6 +44,19 @@ resource "aws_iam_role" "mcp_gateway" {
 }
 
 data "aws_iam_policy_document" "mcp_gateway" {
+  # The Gateway reads its policy engine and asks it for every decision. Without GetPolicyEngine, CreateGateway fails
+  # ("Access denied while calling GetPolicyEngine", first live apply, 2026-12).
+  statement {
+    sid     = "UsePolicyEngine"
+    actions = ["bedrock-agentcore:GetPolicyEngine", "bedrock-agentcore:AuthorizeAction", "bedrock-agentcore:PartiallyAuthorizeActions"]
+    resources = [
+      aws_bedrockagentcore_policy_engine.this.policy_engine_arn,
+      "${aws_bedrockagentcore_policy_engine.this.policy_engine_arn}/*",
+      # AuthorizeAction is evaluated on the Gateway (first live apply). Its ARN ends in a service-chosen suffix.
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:gateway/${var.name_prefix}-*",
+    ]
+  }
+
   statement {
     sid       = "InvokeInterceptorsAndTools"
     actions   = ["lambda:InvokeFunction"]
@@ -78,11 +91,8 @@ data "aws_iam_policy_document" "mcp_gateway" {
     sid       = "UseDataKey"
     actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
     resources = [var.kms_key_arn]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["bedrock-agentcore.${local.region}.amazonaws.com", "s3.${local.region}.amazonaws.com"]
-    }
+    # No kms:ViaService condition: the Gateway encrypts its targets with the role's own credentials, not through
+    # another service, and the condition denied CreateGateway (first live apply, 2026-12). The key is still the only resource.
   }
 }
 
@@ -102,6 +112,19 @@ resource "aws_iam_role" "http_gateway" {
 
 data "aws_iam_policy_document" "http_gateway" {
   count = var.create_http_gateway ? 1 : 0
+
+  # The Gateway reads its policy engine and asks it for every decision. Without GetPolicyEngine, CreateGateway fails
+  # ("Access denied while calling GetPolicyEngine", first live apply, 2026-12).
+  statement {
+    sid     = "UsePolicyEngine"
+    actions = ["bedrock-agentcore:GetPolicyEngine", "bedrock-agentcore:AuthorizeAction", "bedrock-agentcore:PartiallyAuthorizeActions"]
+    resources = [
+      aws_bedrockagentcore_policy_engine.this.policy_engine_arn,
+      "${aws_bedrockagentcore_policy_engine.this.policy_engine_arn}/*",
+      # AuthorizeAction is evaluated on the Gateway (first live apply). Its ARN ends in a service-chosen suffix.
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:gateway/${var.name_prefix}-*",
+    ]
+  }
 
   statement {
     sid       = "InvokeInterceptors"
@@ -137,11 +160,8 @@ data "aws_iam_policy_document" "http_gateway" {
     sid       = "UseDataKey"
     actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
     resources = [var.kms_key_arn]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["bedrock-agentcore.${local.region}.amazonaws.com"]
-    }
+    # No kms:ViaService condition: the Gateway encrypts its targets with the role's own credentials, not through
+    # another service, and the condition denied CreateGateway (first live apply, 2026-12). The key is still the only resource.
   }
 }
 

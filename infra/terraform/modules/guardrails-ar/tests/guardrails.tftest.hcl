@@ -4,6 +4,12 @@ mock_provider "aws" {
   mock_data "aws_region" {
     defaults = { region = "us-east-1" }
   }
+  mock_data "aws_partition" {
+    defaults = { partition = "aws" }
+  }
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "111122223333" }
+  }
   mock_resource "aws_bedrock_guardrail" {
     defaults = { guardrail_arn = "arn:aws:bedrock:us-east-1:111122223333:guardrail/abcdefghij34" }
   }

@@ -15,7 +15,12 @@ output "memory_provider" {
 
 output "strategy_ids" {
   description = "Strategy IDs in creation order."
-  value = compact([
+  value = local.use_awscc_memory ? compact([
+    for m in awscc_bedrockagentcore_memory.this[0].memory_strategies : coalesce(
+      try(m.episodic_memory_strategy.strategy_id, null), try(m.semantic_memory_strategy.strategy_id, null),
+      try(m.summary_memory_strategy.strategy_id, null), try(m.user_preference_memory_strategy.strategy_id, null), "pending",
+    )
+    ]) : compact([
     module.strategy_0.strategy_id, module.strategy_1.strategy_id, module.strategy_2.strategy_id,
     module.strategy_3.strategy_id, module.strategy_4.strategy_id, module.strategy_5.strategy_id,
   ])

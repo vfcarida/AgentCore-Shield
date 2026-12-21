@@ -10,6 +10,10 @@ Session IDs, per-session serialization, Runtime helpers and trace context.
 
 ::: strands_agentcore_shield.runtime_support
 
+## `deferred_app`
+
+::: strands_agentcore_shield.deferred_app
+
 ## `specialist_runtime`
 
 ::: strands_agentcore_shield.specialist_runtime
