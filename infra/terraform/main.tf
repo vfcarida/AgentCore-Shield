@@ -149,6 +149,9 @@ module "mcp_tools" {
   # The claim compliance check (policy-auditor___check_claim_compliance) applies this guardrail behind the Gateway.
   guardrail_arn     = module.guardrails_ar.guardrail_arn
   guardrail_version = module.guardrails_ar.guardrail_version
+  # The guardrail's cross-Region profile and Automated Reasoning policy, which ApplyGuardrail also checks.
+  guardrail_profile_id                   = module.guardrails_ar.guardrail_profile_id
+  automated_reasoning_policy_version_arn = module.guardrails_ar.automated_reasoning_policy_version_arn
 }
 
 module "gdpr_erasure" {

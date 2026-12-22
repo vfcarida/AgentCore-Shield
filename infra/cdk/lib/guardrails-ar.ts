@@ -60,6 +60,10 @@ export class GuardrailsAr extends Construct {
   readonly guardrail: bedrock.CfnGuardrail;
   readonly guardrailVersion: bedrock.CfnGuardrailVersion;
   readonly automatedReasoningPolicy?: bedrock.CfnAutomatedReasoningPolicy;
+  /** Versioned Automated Reasoning policy ARN of the Guardrail, or undefined. */
+  readonly automatedReasoningPolicyVersionArn?: string;
+  /** Cross-Region guardrail profile of the Guardrail (with Automated Reasoning), or undefined. */
+  readonly guardrailProfileId?: string;
   readonly ruleIds: Readonly<Record<string, string>>;
 
   constructor(scope: Construct, id: string, props: GuardrailsArProps) {
@@ -96,6 +100,8 @@ export class GuardrailsAr extends Construct {
         lastUpdatedDefinitionHash: this.automatedReasoningPolicy.attrDefinitionHash,
       });
       policyVersionArn = `${this.automatedReasoningPolicy.attrPolicyArn}:${arVersion.attrVersion}`;
+      this.automatedReasoningPolicyVersionArn = policyVersionArn;
+      this.guardrailProfileId = guardrailProfileId(region);
     }
 
     const filters = guardrailFile.contentPolicyConfig?.filtersConfig ?? [];

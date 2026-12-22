@@ -197,7 +197,16 @@ export class ShieldStack extends Stack {
         // The claim compliance check (policy-auditor___check_claim_compliance) applies this guardrail behind the Gateway.
         guardrailArn: this.guardrailsAr.guardrail.attrGuardrailArn,
         guardrailVersion: this.guardrailsAr.guardrailVersion.attrVersion,
+        // The guardrail's cross-Region profile and Automated Reasoning policy, which ApplyGuardrail also checks.
+        guardrailProfileId: this.guardrailsAr.guardrailProfileId,
+        automatedReasoningPolicyVersionArn: this.guardrailsAr.automatedReasoningPolicyVersionArn,
       });
+    }
+    // EventBridge receives "AWS API Call via CloudTrail" events only while a trail logs management events. Without one the
+    // policy-change alert never fires (first live run). A warning, because the account may already have a trail.
+    // Mirrors the check policy_change_alert_needs_a_trail in infra/terraform/main.tf.
+    if (config.alertOnPolicyChanges && !config.createAuditTrail) {
+      Annotations.of(this).addWarningV2("shield:policy-change-alert-needs-a-trail", "alertOnPolicyChanges needs a CloudTrail trail with management events in this account. Set createAuditTrail, or make sure a trail you already have is logging.");
     }
     if (config.createAuditTrail) {
       this.auditTrail = new AuditTrail(this, "AuditTrail", {

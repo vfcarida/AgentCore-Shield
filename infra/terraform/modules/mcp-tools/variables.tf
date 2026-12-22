@@ -80,3 +80,15 @@ variable "enable_adversarial_fixtures" {
   type        = bool
   default     = false
 }
+
+variable "guardrail_profile_id" {
+  description = "Cross-Region guardrail profile of the guardrail (for example us.guardrail.v1:0), or null. ApplyGuardrail needs the permission on it in every destination Region."
+  type        = string
+  default     = null
+}
+
+variable "automated_reasoning_policy_version_arn" {
+  description = "Versioned Automated Reasoning policy ARN of the guardrail, or null. ApplyGuardrail needs bedrock:InvokeAutomatedReasoningPolicy on it."
+  type        = string
+  default     = null
+}

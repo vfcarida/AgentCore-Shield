@@ -32,6 +32,10 @@ export interface McpToolsProps extends FunctionSettings {
   readonly guardrailArn?: string;
   /** Pinned guardrail version. Needed when guardrailArn is set. */
   readonly guardrailVersion?: string;
+  /** Cross-Region guardrail profile (for example us.guardrail.v1:0). ApplyGuardrail needs the permission on it in every destination Region. */
+  readonly guardrailProfileId?: string;
+  /** Versioned Automated Reasoning policy ARN of the guardrail. ApplyGuardrail needs bedrock:InvokeAutomatedReasoningPolicy on it. */
+  readonly automatedReasoningPolicyVersionArn?: string;
 }
 
 export class McpTools extends Construct {
@@ -75,9 +79,22 @@ export class McpTools extends Construct {
         // Spend a human approval token: look it up by its hash, then mark it used.
         { Sid: "SpendApprovals", Effect: "Allow", Action: ["dynamodb:GetItem", "dynamodb:UpdateItem"], Resource: props.approvalsTableArn },
         { Sid: "FindApprovalByTokenHash", Effect: "Allow", Action: ["dynamodb:Query"], Resource: `${props.approvalsTableArn}/index/token-hash-index` },
-        // The claim compliance check applies the pinned guardrail to the stored claim text.
+        // The claim compliance check applies the pinned guardrail to the stored claim text. A cross-Region profile needs the
+        // permission in each destination Region, and the Automated Reasoning policy needs InvokeAutomatedReasoningPolicy:
+        // without them ApplyGuardrail answered ValidationException (first live run). Mirrors modules/mcp-tools/main.tf.
         ...(props.guardrailArn !== undefined
-          ? [{ Sid: "ApplyClaimGuardrail", Effect: "Allow", Action: ["bedrock:ApplyGuardrail"], Resource: [props.guardrailArn] }]
+          ? [{
+              Sid: "ApplyClaimGuardrail", Effect: "Allow", Action: ["bedrock:ApplyGuardrail"],
+              Resource: [props.guardrailArn, ...(props.guardrailProfileId !== undefined ? [`arn:${Stack.of(this).partition}:bedrock:*:${Stack.of(this).account}:guardrail-profile/${props.guardrailProfileId}`] : [])],
+            }]
+          : []),
+        // The guardrail and its Automated Reasoning policy are encrypted with the data key; Bedrock decrypts them with the
+        // caller's permission.
+        ...(props.guardrailArn !== undefined
+          ? [{ Sid: "DecryptGuardrail", Effect: "Allow", Action: "kms:Decrypt", Resource: props.kmsKeyArn, Condition: { StringEquals: { "kms:ViaService": `bedrock.${Stack.of(this).region}.amazonaws.com` } } }]
+          : []),
+        ...(props.guardrailArn !== undefined && props.automatedReasoningPolicyVersionArn !== undefined
+          ? [{ Sid: "InvokeClaimReasoningPolicy", Effect: "Allow", Action: "bedrock:InvokeAutomatedReasoningPolicy", Resource: props.automatedReasoningPolicyVersionArn }]
           : []),
         {
           Sid: "UseDataKey", Effect: "Allow", Action: ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource: props.kmsKeyArn,

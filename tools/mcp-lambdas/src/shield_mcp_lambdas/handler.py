@@ -68,7 +68,10 @@ def handle(event: Any, tool_name: str, env: ToolEnv) -> dict[str, Any]:
     except ToolError as error:
         return failure(error)
     except Exception as exc:  # noqa: BLE001 - fail closed: log the type, give the caller no internal detail
-        LOG.error("tool failed", extra={"event": "tool_error", "tool": tool_name, "error_type": type(exc).__name__})
+        # For an AWS error, the operation that failed (for example ApplyGuardrail or UpdateItem); never its message,
+        # which can echo request data.
+        operation = getattr(exc, "operation_name", None)
+        LOG.error("tool failed", extra={"event": "tool_error", "tool": tool_name, "error_type": type(exc).__name__, "reason": operation})
         return failure(ToolError(500, "internal_error", "the tool failed"))
 
 

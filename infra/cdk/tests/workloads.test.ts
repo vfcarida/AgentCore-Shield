@@ -92,6 +92,17 @@ describe("McpTools", () => {
     expect(() => tools({ guardrailArn: g })).toThrow(/set together/);
   });
 
+  it("grants the guardrail profile in every destination Region and the Automated Reasoning policy version", () => {
+    const g = "arn:aws:bedrock:us-east-1:111122223333:guardrail/abc123";
+    const ar = "arn:aws:bedrock:us-east-1:111122223333:automated-reasoning-policy/xyz:1";
+    const on = tools({ guardrailArn: g, guardrailVersion: "3", guardrailProfileId: "us.guardrail.v1:0", automatedReasoningPolicyVersionArn: ar });
+    const all = statements(on, "shield-mcp-tools", "tools");
+    const resources = sid(all, "ApplyClaimGuardrail")["Resource"];
+    expect(resources[0]).toBe(g);
+    expect(JSON.stringify(resources[1])).toMatch(/:bedrock:\*:111122223333:guardrail-profile\/us\.guardrail\.v1:0/);
+    expect(sid(all, "InvokeClaimReasoningPolicy")).toMatchObject({ Action: "bedrock:InvokeAutomatedReasoningPolicy", Resource: ar });
+  });
+
   it.each([
     [{ packageDir: PACKAGE_X86 }, /built for x86_64/],
     [{ adotLayerArn: "not-an-arn" }, /layer version ARN/],
