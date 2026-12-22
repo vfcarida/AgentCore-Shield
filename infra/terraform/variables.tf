@@ -464,7 +464,7 @@ variable "kms_deletion_window_days" {
 # --- policy-mode guard (docs/RUNBOOK.md, Policy-mode change) --------------------------------------
 
 variable "alert_on_policy_changes" {
-  description = "Alert the alerts topic when a Gateway, policy or policy engine is changed (EventBridge on CloudTrail management events)."
+  description = "Alert the alerts topic when a Gateway, policy or policy engine is changed (EventBridge on CloudTrail management events). EventBridge gets these events only while a CloudTrail trail logs management events in the account: create_audit_trail, or a trail you already have."
   type        = bool
   default     = true
 }

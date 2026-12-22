@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { App } from "aws-cdk-lib";
-import { Match, Template } from "aws-cdk-lib/assertions";
+import { Annotations, Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../lib/config.js";
 import { arRuleId } from "../lib/guardrails-ar.js";
@@ -23,6 +23,15 @@ describe("security foundation", () => {
     });
     expect(JSON.stringify(t.toJSON())).toContain("PolicyChangeRulePublishes");
     synth({ alertOnPolicyChanges: false }).resourcePropertiesCountIs("AWS::Events::Rule", { Name: "shield-policy-changes" }, 0);
+  });
+
+  it("warns that the policy-change alert needs a CloudTrail trail, as the Terraform check does", () => {
+    const warnings = (settings: unknown) => {
+      const stack = new ShieldStack(new App(), "w", { config: loadConfig(settings), env: { account: "111122223333", region: "us-east-1" } });
+      return Annotations.fromStack(stack).findWarning("*", Match.stringLikeRegexp("needs a CloudTrail trail"));
+    };
+    expect(warnings(undefined)).toHaveLength(1);
+    expect(warnings({ alertOnPolicyChanges: false })).toHaveLength(0);
   });
 
   it("has a data key that rotates yearly and an ES256 signing key that does not rotate", () => {

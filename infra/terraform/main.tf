@@ -357,3 +357,13 @@ module "org_scps" {
   target_ids                     = var.scp_target_ids
   policy_admin_principal_arn     = var.policy_admin_principal_arn
 }
+
+# EventBridge receives "AWS API Call via CloudTrail" events only while a trail logs management events. Without one the
+# policy-change alert never fires (first live run: no trail, UpdateGateway matched nothing). A warning, because the
+# account may already have a trail that this stack does not manage.
+check "policy_change_alert_needs_a_trail" {
+  assert {
+    condition     = !var.alert_on_policy_changes || var.create_audit_trail
+    error_message = "alert_on_policy_changes needs a CloudTrail trail with management events in this account. Set create_audit_trail = true, or make sure a trail you already have is logging."
+  }
+}

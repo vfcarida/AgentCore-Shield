@@ -163,6 +163,10 @@ variables {
     Admin   = ["arn:aws:iam::111122223333:role/platform-admin"]
     Curator = ["arn:aws:iam::111122223333:role/security-reviewer"]
   }
+
+  # The policy-change alert needs a CloudTrail trail (check policy_change_alert_needs_a_trail). The runs below create
+  # none, so the alert is off unless a run turns both on.
+  alert_on_policy_changes = false
 }
 
 run "wires_all_modules" {
@@ -283,6 +287,8 @@ run "org_scps_with_the_policy_mode_guard" {
     enable_org_scps            = true
     scp_target_ids             = ["ou-abcd-12345678"]
     policy_admin_principal_arn = "arn:aws:iam::111122223333:role/shield-deployer"
+    alert_on_policy_changes    = true
+    create_audit_trail         = true
   }
   assert {
     condition     = module.org_scps[0].policy_mode_guard_arn != null
@@ -290,8 +296,17 @@ run "org_scps_with_the_policy_mode_guard" {
   }
   assert {
     condition     = module.security_foundation.policy_change_rule_arn != null
-    error_message = "Policy changes alert by default."
+    error_message = "Policy changes alert, with the trail that delivers the CloudTrail events."
   }
+}
+
+run "the_policy_change_alert_warns_without_a_trail" {
+  command = plan
+  variables {
+    alert_on_policy_changes = true
+    create_audit_trail      = false
+  }
+  expect_failures = [check.policy_change_alert_needs_a_trail]
 }
 
 run "creates_the_interceptor_lambdas_with_adot_and_gives_their_arns_to_the_gateways" {

@@ -2,7 +2,7 @@
 // infra/terraform (steering 10-iac-parity-cdk-tf). Controls come only from control-library/.
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { Lazy, Stack, type StackProps, Tags } from "aws-cdk-lib";
+import { Annotations, Lazy, Stack, type StackProps, Tags } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import type { ShieldConfig } from "./config.js";
 import { ControlLibrary } from "./control-renderer.js";
