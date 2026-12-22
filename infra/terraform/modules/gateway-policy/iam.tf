@@ -63,6 +63,27 @@ data "aws_iam_policy_document" "mcp_gateway" {
     resources = local.lambda_arns
   }
 
+  # The engine holds temporal (Dogwood) policies, so the Gateway mints a workload access token for the caller's
+  # policy session on every call. Without it every tool call failed with "Failed to get workload identity token"
+  # (first live run). The Gateway's workload identity is named after its ID, <prefix>-mcp-<suffix>.
+  statement {
+    sid     = "PolicySessionWorkloadIdentity"
+    actions = ["bedrock-agentcore:GetWorkloadAccessToken"]
+    resources = [
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default",
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default/workload-identity/${var.name_prefix}-mcp-*",
+    ]
+  }
+
+  # The guardrail forbid (control-library/guardrails/) asks Bedrock Guardrails for a score during policy evaluation.
+  # Without it the engine answered "Insufficient Permissions for Policy Evaluation" (first live run). The action has
+  # no resource-level permission (docs/adr/0001-wildcard-resources.md).
+  statement {
+    sid       = "EvaluatePolicyGuardrails"
+    actions   = ["bedrock:InvokeGuardrailChecks"]
+    resources = ["*"]
+  }
+
   # Only StartExecution and DescribeExecution are exposed (spec 04): task tokens never reach an agent.
   dynamic "statement" {
     for_each = local.hitl_enabled ? [1] : []
@@ -130,6 +151,16 @@ data "aws_iam_policy_document" "http_gateway" {
     sid       = "InvokeInterceptors"
     actions   = ["lambda:InvokeFunction"]
     resources = [var.request_interceptor_lambda_arn, var.response_interceptor_lambda_arn]
+  }
+
+  # The same policy engine holds temporal policies: the Gateway mints a workload access token for the policy session.
+  statement {
+    sid     = "PolicySessionWorkloadIdentity"
+    actions = ["bedrock-agentcore:GetWorkloadAccessToken"]
+    resources = [
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default",
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default/workload-identity/${var.name_prefix}-http-*",
+    ]
   }
 
   dynamic "statement" {

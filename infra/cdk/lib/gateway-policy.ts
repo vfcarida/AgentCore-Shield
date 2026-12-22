@@ -138,9 +138,23 @@ export class GatewayPolicy extends Construct {
       Resource: [this.policyEngine.attrPolicyEngineArn, `${this.policyEngine.attrPolicyEngineArn}/*`, `arn:${partition}:bedrock-agentcore:${region}:${account}:gateway/${prefix}-*`],
     };
     const lambdaArns = [...new Set([props.requestInterceptorLambdaArn, props.responseInterceptorLambdaArn, ...Object.values(targets).map((t) => t.lambdaArn)])];
+    // The engine holds temporal (Dogwood) policies, so the Gateway mints a workload access token for the caller's
+    // policy session on every call ("Failed to get workload identity token", first live run). The Gateway's workload
+    // identity is named after its ID. Mirrors modules/gateway-policy/iam.tf.
+    const sessionIdentity = (gatewayName: string): object => ({
+      Sid: "PolicySessionWorkloadIdentity", Effect: "Allow", Action: "bedrock-agentcore:GetWorkloadAccessToken",
+      Resource: [
+        `arn:${partition}:bedrock-agentcore:${region}:${account}:workload-identity-directory/default`,
+        `arn:${partition}:bedrock-agentcore:${region}:${account}:workload-identity-directory/default/workload-identity/${gatewayName}-*`,
+      ],
+    });
     const mcpStatements: object[] = [
       usePolicyEngine,
       { Sid: "InvokeInterceptorsAndTools", Effect: "Allow", Action: "lambda:InvokeFunction", Resource: lambdaArns },
+      sessionIdentity(`${prefix}-mcp`),
+      // The guardrail forbid asks Bedrock Guardrails for a score during policy evaluation ("Insufficient Permissions for
+      // Policy Evaluation", first live run). No resource-level permission (docs/adr/0001-wildcard-resources.md).
+      { Sid: "EvaluatePolicyGuardrails", Effect: "Allow", Action: "bedrock:InvokeGuardrailChecks", Resource: "*" },
     ];
     if (props.hitlStateMachineArn !== undefined) {
       // Only StartExecution and DescribeExecution are exposed (spec 04): task tokens never reach an agent.
@@ -168,6 +182,7 @@ export class GatewayPolicy extends Construct {
       const httpStatements: object[] = [
         usePolicyEngine,
         { Sid: "InvokeInterceptors", Effect: "Allow", Action: "lambda:InvokeFunction", Resource: [props.requestInterceptorLambdaArn, props.responseInterceptorLambdaArn] },
+        sessionIdentity(`${prefix}-http`),
       ];
       if (Object.keys(runtimeTargets).length > 0) {
         httpStatements.push({

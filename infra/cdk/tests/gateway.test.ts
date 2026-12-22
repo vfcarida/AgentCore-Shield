@@ -132,6 +132,18 @@ describe("gateways", () => {
     });
   });
 
+  it("lets each Gateway mint the policy-session token for its own workload identity, and only the MCP Gateway score guardrails", () => {
+    const statements = (logical: string): Array<Record<string, any>> =>
+      (Object.entries(t.findResources("AWS::IAM::Role")).find(([id]) => id.includes(logical))![1] as { Properties: Record<string, any> }).Properties.Policies[0].PolicyDocument.Statement;
+    const sid = (all: Array<Record<string, any>>, name: string) => all.find((s) => s.Sid === name);
+    const mcp = statements("McpGatewayRole");
+    const http = statements("HttpGatewayRole");
+    expect(JSON.stringify(sid(mcp, "PolicySessionWorkloadIdentity")!.Resource)).toContain("workload-identity/shield-mcp-*");
+    expect(JSON.stringify(sid(http, "PolicySessionWorkloadIdentity")!.Resource)).toContain("workload-identity/shield-http-*");
+    expect(sid(mcp, "EvaluatePolicyGuardrails")).toMatchObject({ Action: "bedrock:InvokeGuardrailChecks", Resource: "*" });
+    expect(sid(http, "EvaluatePolicyGuardrails")).toBeUndefined();
+  });
+
   it("puts runtime targets on the HTTP Gateway only", () => {
     const targets = Object.values(t.findResources("AWS::BedrockAgentCore::GatewayTarget")) as Array<{ Properties: Record<string, any> }>;
     expect(targets).toHaveLength(1);
