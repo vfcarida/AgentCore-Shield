@@ -1,0 +1,30 @@
+{
+  "source": "Live AgentCore MCP Gateway, sandbox account, us-east-1, 2026-12-21 (docs/LIVE_RUN_2026-12.md, L16). Bodies shortened; no token or identifier is recorded.",
+  "gateway_supported_versions": ["2025-03-26", "2025-06-18"],
+  "exchanges": [
+    {
+      "request": {"method": "tools/list", "mcp_session_id": false},
+      "response": {"status": 400, "body": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "message": "Missing required Mcp-Session-Id header"}}}
+    },
+    {
+      "request": {"method": "tools/call", "mcp_session_id": false},
+      "response": {"status": 400, "body": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "message": "Missing required Mcp-Session-Id header"}}}
+    },
+    {
+      "request": {"method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "shield-live-check", "version": "1"}}, "mcp_session_id": false},
+      "response": {"status": 200, "headers": {"Mcp-Session-Id": "<opaque>"}, "body": {"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-06-18"}}}
+    },
+    {
+      "request": {"method": "notifications/initialized", "mcp_session_id": true},
+      "response": {"status": 202, "body": null}
+    },
+    {
+      "request": {"method": "tools/call", "mcp_session_id": true},
+      "response": {"status": 200, "body": {"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": "<tool result>"}], "isError": false}}}
+    },
+    {
+      "request": {"method": "tools/call", "mcp_session_id": true, "note": "a policy denial"},
+      "response": {"status": 200, "body": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32002, "message": "Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]"}}}
+    }
+  ]
+}
