@@ -2,7 +2,7 @@
 
 The CDK stack deploys the same controls as `infra/terraform`, from the same `control-library/` files. The steering rule `10-iac-parity-cdk-tf` says both stacks must produce the same deployed result, and a change to one needs the matching change in the other.
 
-**Status.** The stack synthesizes and its tests pass. It has not been deployed to an AWS account, and none of the policies have been run through the AgentCore policy validator.
+**Status.** The stack synthesizes and its tests pass. It has not been deployed to an AWS account. The policies it loads come from the same `control-library/` files that the AgentCore policy validator accepted in the Terraform sandbox run, and it carries every fix of that run ([docs/LIVE_RUN_2026-12.md](../../docs/LIVE_RUN_2026-12.md)); its own templates have not been deployed.
 
 ## Layout
 

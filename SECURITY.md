@@ -5,8 +5,8 @@ privately.
 
 ## Supported versions
 
-The project is at version 0.1.0 and has not been applied to an AWS account yet (see the status table in the
-[README](README.md)). There are no release branches. Only the latest commit of `main` is supported: a fix goes there, and
+The project is at version 0.1.0. The Terraform stack was applied once to a sandbox account and destroyed
+([docs/LIVE_RUN_2026-12.md](docs/LIVE_RUN_2026-12.md)); there is no production deployment (see the status table in the [README](README.md)). There are no release branches. Only the latest commit of `main` is supported: a fix goes there, and
 you are asked to confirm a report against it.
 
 ## Report a vulnerability
