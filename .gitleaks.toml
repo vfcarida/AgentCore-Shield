@@ -1,0 +1,22 @@
+# Secret scanning (.github/workflows/security.yml, docs/SECURITY_SCANNING.md). The default gitleaks rules apply.
+# The allowlists below cover synthetic test values only: the scrubber, recorder and power-validator tests feed fake
+# credentials on purpose to prove they are caught, and the red-team scenarios carry a placeholder approval token.
+# Keep each entry narrow. A real secret must never be added here; remove it from the history instead.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Tests that feed synthetic credentials to the scrubber, the cassette recorder and the power validator"
+paths = [
+  '''(^|/)interceptors/response-pii-scrubber/tests/test_credential_patterns\.py$''',
+  '''(^|/)red-team/tests/test_rt_recorder\.py$''',
+  '''(^|/)scripts/tests/test_power_validator\.py$''',
+]
+
+[[allowlists]]
+description = "Placeholder approval tokens in the generated red-team scenarios"
+regexTarget = "match"
+regexes = [
+  '''hitl-approved-[a-z]+-[0-9]+''',
+]

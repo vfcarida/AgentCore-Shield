@@ -1,7 +1,8 @@
 # Security scanning
 
-Three scans run on every push to `main`, on every pull request, and every Monday (new advisories appear without a
-change to the repository). A fourth tool, Dependabot, opens pull requests for outdated dependencies.
+Five scans run on every push to `main`, on every pull request, and every Monday (new advisories appear without a
+change to the repository), and an SBOM is written with them. CodeQL and the OpenSSF Scorecard run in their own
+workflows. Dependabot opens pull requests for outdated dependencies.
 
 **Status.** The comparison logic and the workflow rules are tested offline, and each scan was run once by hand against
 the repository to write the baselines. The workflow has run on GitHub and passed (for example on commits `6ff6606`
@@ -14,9 +15,14 @@ and `4b6cffd`). See "Not verified".
 | Python dependencies | `pip-audit` 2.10.1 | The versions in `uv.lock`, groups and extras included (the agent images install the extras). | Any known vulnerability. There is no Python baseline: the lock is clean. |
 | JavaScript dependencies | `pnpm audit --prod` | The production dependencies of the frontend and the CDK stack (`pnpm-lock.yaml`). | A finding of severity high or critical that is not in `security/js-audit-baseline.json`. |
 | Terraform | `checkov` 3.4.15 | `infra/terraform` and its modules, tests and `.terraform` directories excluded. | A failed check on a resource that is not in `security/checkov-baseline.json`. |
+| Committed secrets | `gitleaks` 8.30.1, downloaded and checked against its sha256 | The files of the commit, with the default rules. `.gitleaks.toml` allow-lists three test files that feed fake credentials on purpose, and the placeholder approval tokens of the scenarios. | Any finding. |
+| SBOM | `anchore/sbom-action` (Syft) | The repository and its lock files. | Nothing: it writes `agentcore-shield.cdx.json` (CycloneDX) as a workflow artifact. |
+| Static analysis | CodeQL, `security-extended` queries (`.github/workflows/codeql.yml`) | Python and TypeScript. | Nothing on its own: alerts go to code scanning. |
+| Repository practices | OpenSSF Scorecard (`.github/workflows/scorecard.yml`) | Pinned actions, token permissions, branch protection and the other Scorecard checks. | Nothing on its own: the result goes to code scanning and to the public Scorecard API. |
 
-The tools are pinned by version and every action is pinned by commit, as in the other workflows. The token is read-only
-and no job uses AWS credentials.
+The tools are pinned by version and every action is pinned by commit, as in the other workflows. The token of
+`security.yml` is read-only and no job uses AWS credentials. CodeQL and Scorecard get `security-events: write` in their
+job only, and Scorecard also gets `id-token: write` to publish its result ([ADR 0003](adr/0003-supply-chain-baseline.md)).
 
 Dependabot (`.github/dependabot.yml`) updates the GitHub Actions (the pinned SHA and its comment), the Python workspace,
 the pnpm workspace and the base images of the agents, once a week, grouped so that a week of patch releases is one pull
@@ -76,4 +82,7 @@ is read each advisory against how the frontend uses the package.
 - Dependabot runs and opens pull requests for the Docker, npm and `uv` ecosystems. Its `uv` update job has reported a
   failure whose cause has not been read from the Dependabot log yet.
 - The number of advisories changes every day. The counts above are those of the day the baselines were written.
+- gitleaks was run once by hand on the whole history (107 commits, all refs) and on the tracked files: no finding.
+  The CI job scans the files of each commit, not the history.
+- CodeQL and Scorecard have not run on GitHub yet; their first results are not known.
 - A scanner only finds what is in its database. These scans do not replace a review of the code or of the design.

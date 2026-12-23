@@ -170,3 +170,51 @@ def test_the_page_and_the_readme():
         assert re.search(rf"^{re.escape(heading)}", DOC, flags=re.MULTILINE), heading
     assert "not been assessed for exploitability" in flat
     assert "docs/SECURITY_SCANNING.md" in README
+
+
+# ---- secrets, SBOM, Scorecard and CodeQL (docs/adr/0003-supply-chain-baseline.md) ----------------------------------
+
+WORKFLOWS = REPO / ".github" / "workflows"
+
+
+def _uses(text: str) -> list[str]:
+    return re.findall(r"^\s*-?\s*uses:\s*(\S+)", text, flags=re.MULTILINE)
+
+
+def test_gitleaks_is_pinned_by_version_and_checksum_and_uses_no_secret():
+    assert re.search(r'GITLEAKS_VERSION: "\d+\.\d+\.\d+"', WORKFLOW)
+    assert re.search(r'GITLEAKS_SHA256: "[0-9a-f]{64}"', WORKFLOW)
+    assert 'sha256sum -c -' in WORKFLOW and "--config .gitleaks.toml" in WORKFLOW and "--redact" in WORKFLOW
+
+
+def test_the_gitleaks_allowlist_is_narrow():
+    import tomllib
+
+    config = tomllib.loads((REPO / ".gitleaks.toml").read_text(encoding="utf-8"))
+    assert config["extend"]["useDefault"] is True
+    paths = [p for a in config["allowlists"] for p in a.get("paths", [])]
+    assert paths and all(p.endswith("$") and "tests/" in p for p in paths)  # single test files, never a directory
+    for a in config["allowlists"]:
+        assert len(a["description"]) > 20
+
+
+def test_the_sbom_is_cyclonedx_and_kept_as_an_artifact():
+    assert "format: cyclonedx-json" in WORKFLOW and "upload-artifact: true" in WORKFLOW
+
+
+def test_the_workflows_that_write_results_get_write_permission_only_in_their_job():
+    for name in ("scorecard.yml", "codeql.yml"):
+        text = (WORKFLOWS / name).read_text(encoding="utf-8")
+        top = text.split("\njobs:")[0]
+        assert not re.search(r"^\s*[a-z-]+: write", top, flags=re.MULTILINE), name  # the workflow default stays read-only
+        assert "security-events: write" in text.split("\njobs:")[1], name
+        assert "pull_request_target" not in text and "secrets." not in text, name
+        uses = _uses(text)
+        assert uses and all(re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", u) for u in uses), name
+    assert "id-token: write" in (WORKFLOWS / "scorecard.yml").read_text(encoding="utf-8")  # Scorecard publishing
+    assert "id-token" not in (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
+
+
+def test_codeql_covers_both_languages_of_the_repository():
+    text = (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
+    assert "language: [python, javascript-typescript]" in text and "security-extended" in text
