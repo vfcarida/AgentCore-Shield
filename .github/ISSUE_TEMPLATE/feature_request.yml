@@ -1,0 +1,23 @@
+name: Feature request
+description: A control, a scenario, or a change to how the stack works.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What risk or need is not covered today? Name the OWASP identifier if there is one (for example ASI06 or MCP03).
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you would change, and the other ways you considered.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How it would be proved
+      description: The test, scenario or live check that would show it works.

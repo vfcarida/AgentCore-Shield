@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use AgentCore Shield in research or a publication, please cite it with these metadata."
+title: "AgentCore Shield"
+abstract: >-
+  An open-source security reference stack for AI agents on Amazon Bedrock AgentCore: Cedar and Dogwood policies at the
+  Gateway, MCP interceptors, on-behalf-of identity, signed A2A Agent Cards, human approvals, and a red-team corpus
+  mapped to the OWASP Top 10 for Agentic Applications and the OWASP MCP Top 10.
+type: software
+authors:
+  - given-names: "Vinicius"
+    family-names: "Caridá"
+    alias: "vfcarida"
+repository-code: "https://github.com/vfcarida/AgentCore-Shield"
+license: Apache-2.0
+version: "0.1.0"
+keywords:
+  - ai-agents
+  - agent-security
+  - model-context-protocol
+  - cedar
+  - amazon-bedrock-agentcore
+  - owasp
+  - red-teaming

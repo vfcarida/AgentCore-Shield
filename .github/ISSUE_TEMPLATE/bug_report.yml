@@ -1,0 +1,56 @@
+name: Bug report
+description: Something does not work as documented. Do not use this for security vulnerabilities (see SECURITY.md).
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **A security vulnerability?** Do not open an issue. Report it privately as SECURITY.md explains.
+        Never paste tokens, account IDs, ARNs with real identifiers, or personal data here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The smallest set of commands or the test that shows it. Redact identifiers.
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - SDK (packages/strands-agentcore-shield)
+        - Agents
+        - Interceptors
+        - Tool Lambdas
+        - Control library
+        - Terraform
+        - CDK
+        - Red team
+        - Playground (frontend)
+        - Kiro Power
+        - Docs
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen
+      options:
+        - Offline (tests, mock mode)
+        - Deployed on AWS
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      placeholder: "for example 0.1.0 or a commit SHA"
