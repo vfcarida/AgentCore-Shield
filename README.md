@@ -131,35 +131,58 @@ After promotional credits end, the scale-to-zero stack costs $2.87 plus $0.0364 
 
 ## Documentation
 
+The pages are grouped by what you want to do ([Diataxis](https://diataxis.fr/)).
+
+### Learn (tutorials)
+
+| Document | Contents |
+|---|---|
+| [workshops/WORKSHOP_GUIDE.md](workshops/WORKSHOP_GUIDE.md) | A 2-minute onboarding and a build-along for 40 builders on a shared budget under about $60 |
+
+### Do a task (how-to guides)
+
+| Document | Contents |
+|---|---|
+| [docs/MIGRATION_GUIDE.md](docs/MIGRATION_GUIDE.md) | Moving an agent from Bedrock Agents (Classic) to AgentCore Runtime behind this Gateway, in eight steps, with the checks that run offline |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | What to check and do when each alarm fires |
+| [docs/GDPR_ERASURE.md](docs/GDPR_ERASURE.md) | Erasing one person (GDPR Article 17): what is deleted, how to submit a request, the audit record, and what is not covered |
+| [docs/TEARDOWN.md](docs/TEARDOWN.md) | The sandbox profile (no deletion protection, 7-day key windows, nothing that locks), the destroy order, and what can be left afterwards |
+| [docs/RECOVERY.md](docs/RECOVERY.md) | What is stored, how each store is protected, how to restore it, and the drills that would prove it (none has been run) |
+| [docs/LIVE_BENCHMARKS.md](docs/LIVE_BENCHMARKS.md) | The order to run the red-team and the matrix against AWS, what each guard does, and how to read a live result (none has been run) |
+| [docs/CONFERENCE_VCR_RUNBOOK.md](docs/CONFERENCE_VCR_RUNBOOK.md) | Running the offline demo on stage with no network |
+| [docs/RELEASE_VALIDATION.md](docs/RELEASE_VALIDATION.md) | The release gate (`scripts/validate_release.py`): everything that can be checked offline in one command, the last result, and what cannot be checked |
+| [docs/LAUNCH_PLAYBOOK.md](docs/LAUNCH_PLAYBOOK.md) | Registry, PyPI, awesome-list, and article submissions |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Set up, verify a change with one command, and the rules reviewers check |
+
+### Look something up (reference)
+
 | Document | Contents |
 |---|---|
 | [docs/sdk/index.md](docs/sdk/index.md) | SDK reference generated from the docstrings (MkDocs) and examples that run offline. Build it with `uv run --only-group docs mkdocs build --strict` |
-| [SECURITY.md](SECURITY.md) | How to report a vulnerability privately, what is in scope, and the 90-day coordinated disclosure target |
-| [docs/compliance/SOC2_CONTROLS.md](docs/compliance/SOC2_CONTROLS.md) | Which SOC 2 Trust Services Criteria (CC, A1, C1, PI1) the repository serves, with evidence paths, gaps and what an auditor still needs from you |
-| [docs/compliance/NIST_AI_RMF_MAPPING.md](docs/compliance/NIST_AI_RMF_MAPPING.md) | Which of the 19 NIST AI RMF 1.0 categories the controls serve, with evidence paths, gaps and what the adopting organization still owes |
-| [docs/MIGRATION_GUIDE.md](docs/MIGRATION_GUIDE.md) | Moving an agent from Bedrock Agents (Classic) to AgentCore Runtime behind this Gateway, in eight steps, with the checks that run offline |
-| [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | What is protected, the trust boundaries, which threats the controls answer and what remains |
-| [docs/RUNBOOK.md](docs/RUNBOOK.md) | What to check and do when each alarm fires |
-| [docs/GDPR_ERASURE.md](docs/GDPR_ERASURE.md) | Erasing one person (GDPR Article 17): what is deleted, how to submit a request, the audit record, and what is not covered |
-| [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) | A checklist in which a box is checked only when a check or a document shows it, the review results (mypy, bandit, coverage), and the steps to release |
-| [CHANGELOG.md](CHANGELOG.md) | What changed, from the commit history. Nothing has been released |
-| [docs/RELEASE_VALIDATION.md](docs/RELEASE_VALIDATION.md) | The release gate (`scripts/validate_release.py`): everything that can be checked offline in one command, the last result, and what cannot be checked |
-| [docs/AUTOMATED_REASONING.md](docs/AUTOMATED_REASONING.md) | What Automated Reasoning is here, a solver proof of which refund rules are enforced (two of five) and the decision that is open |
-| [docs/LIVE_BENCHMARKS.md](docs/LIVE_BENCHMARKS.md) | The order to run the red-team and the matrix against AWS, what each guard does, and how to read a live result (none has been run) |
-| [docs/CANARY.md](docs/CANARY.md) | The Gateway canary: one anonymous request every five minutes that must be denied fast, its alarm and dashboard, and what it does not cover |
 | [docs/SECURITY_SCANNING.md](docs/SECURITY_SCANNING.md) | The dependency and Terraform scans, the reviewed baselines they compare with, and the findings that are accepted for now |
-| [docs/TEARDOWN.md](docs/TEARDOWN.md) | The sandbox profile (no deletion protection, 7-day key windows, nothing that locks), the destroy order, and what can be left afterwards |
-| [docs/RECOVERY.md](docs/RECOVERY.md) | What is stored, how each store is protected, how to restore it, and the drills that would prove it (none has been run) |
+| [docs/CANARY.md](docs/CANARY.md) | The Gateway canary: one anonymous request every five minutes that must be denied fast, its alarm and dashboard, and what it does not cover |
+| [docs/SLO.md](docs/SLO.md) | The SLO dashboard and burn-rate alarms, what each widget reads, and what is not verified |
 | [docs/AUDIT_LOGGING.md](docs/AUDIT_LOGGING.md) | The audit trail (CloudTrail to an Object Lock bucket), what is and is not immutable, log retention, cost and the limits |
 | [docs/HITL_APPROVAL.md](docs/HITL_APPROVAL.md) | The approval workflow: the path of a request, who may decide (scope, group, tenant, not the requester) and who is told |
-| [docs/SLO.md](docs/SLO.md) | The SLO dashboard and burn-rate alarms, what each widget reads, and what is not verified |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, request path, trust boundaries, what is real and what is modeled |
-| [docs/FINOPS_AND_BUDGET.md](docs/FINOPS_AND_BUDGET.md) | AWS and Kiro credit budgets, unit costs, spend guards |
-| [docs/CONFERENCE_VCR_RUNBOOK.md](docs/CONFERENCE_VCR_RUNBOOK.md) | Running the offline demo on stage with no network |
-| [workshops/WORKSHOP_GUIDE.md](workshops/WORKSHOP_GUIDE.md) | A 2-minute onboarding and a build-along for 40 builders on a shared budget under about $60 |
-| [docs/LAUNCH_PLAYBOOK.md](docs/LAUNCH_PLAYBOOK.md) | Registry, PyPI, awesome-list, and article submissions |
+| [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) | A checklist in which a box is checked only when a check or a document shows it, the review results (mypy, bandit, coverage), and the steps to release |
+| [docs/compliance/SOC2_CONTROLS.md](docs/compliance/SOC2_CONTROLS.md) | Which SOC 2 Trust Services Criteria (CC, A1, C1, PI1) the repository serves, with evidence paths, gaps and what an auditor still needs from you |
+| [docs/compliance/NIST_AI_RMF_MAPPING.md](docs/compliance/NIST_AI_RMF_MAPPING.md) | Which of the 19 NIST AI RMF 1.0 categories the controls serve, with evidence paths, gaps and what the adopting organization still owes |
 | [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) | The declared invariants every other file is checked against |
+| [CHANGELOG.md](CHANGELOG.md) | What changed, from the commit history. Nothing has been released |
 | [red-team/README.md](red-team/README.md), [benchmarks/README.md](benchmarks/README.md) | Red/Blue runner, VCR recorder, and benchmark scripts |
+
+### Understand the design (explanation)
+
+| Document | Contents |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, request path, trust boundaries, what is real and what is modeled |
+| [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | What is protected, the trust boundaries, which threats the controls answer and what remains |
+| [docs/AUTOMATED_REASONING.md](docs/AUTOMATED_REASONING.md) | What Automated Reasoning is here, a solver proof of which refund rules are enforced (two of five) and the decision that is open |
+| [docs/FINOPS_AND_BUDGET.md](docs/FINOPS_AND_BUDGET.md) | AWS and Kiro credit budgets, unit costs, spend guards |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability privately, what is in scope, and the 90-day coordinated disclosure target |
+| [docs/LIVE_RUN_2026-12.md](docs/LIVE_RUN_2026-12.md) | The first deployment to AWS (a sandbox): what the account and the policy validator rejected, the live Gateway decisions, and what stayed open |
+| [docs/adr/](docs/adr/) | Architecture decisions: wildcard permissions (0001), MCP sessions in the Gateway client (0002), the supply-chain baseline (0003) |
+| [GOVERNANCE.md](GOVERNANCE.md) | Who maintains the project, how decisions are made, what stays open source, and the extension seams |
 
 ## Repository layout
 
