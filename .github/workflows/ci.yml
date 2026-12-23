@@ -36,11 +36,11 @@ jobs:
       - name: Install dependencies from the lock file
         run: uv sync --frozen
       - name: Property-based tests (Hypothesis)
-        run: uv run pytest red-team/pbt -q
+        run: uv run pytest red-team/pbt -q --cov --cov-report=
       - name: Unit, integration, and red-team tests (offline, mock mode)
         run: |
           set +e
-          uv run pytest -q --ignore=red-team/pbt --tb=short -rfE 2>&1 | tee "$RUNNER_TEMP/pytest.txt"
+          uv run pytest -q --ignore=red-team/pbt --tb=short -rfE --cov --cov-append --cov-report= 2>&1 | tee "$RUNNER_TEMP/pytest.txt"
           code="${PIPESTATUS[0]}"
           if [ "$code" -ne 0 ]; then
             # An annotation can be read without the job log, and it names the tests that failed.
@@ -48,6 +48,11 @@ jobs:
             echo "::error title=pytest failed::${summary}"
           fi
           exit "$code"
+      - name: Coverage of the shipped code (branch coverage, report only)
+        if: always()
+        run: |
+          uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+          uv run coverage report --format=total
 
   validate:
     name: Controls, power schema, docs

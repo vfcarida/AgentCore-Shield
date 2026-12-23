@@ -73,6 +73,35 @@ shield-tenant-claim = { workspace = true }
 testpaths = ["red-team/tests", "benchmarks/tests", "red-team/pbt", "red-team/evaluators/tests", "packages", "control-library/tests", "agents", "interceptors", "tools", "scripts/tests", "infra/terraform/tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
 
+[tool.coverage.run]
+# The shipped code: the SDK, the agents, the Lambda functions. Tests, scripts and the red-team harness are not measured.
+source = [
+    "packages/strands-agentcore-shield/src",
+    "agents/action-executor-a2a/src",
+    "agents/memory-forensics-a2a/src",
+    "agents/policy-auditor-a2a/src",
+    "agents/supervisor-agui/src",
+    "agents/triage-a2a/src",
+    "interceptors/mcp-schema-pin-guard/src",
+    "interceptors/memory-poisoning-guard/src",
+    "interceptors/request-pipeline/src",
+    "interceptors/response-pii-scrubber/src",
+    "tools/canary/src",
+    "tools/cognito-tenant-claim/src",
+    "tools/gdpr-erasure/src",
+    "tools/mcp-lambdas/src",
+    "tools/registry-publisher/src",
+    "tools/step-functions/src",
+]
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+# Report only for now: the gate (fail_under) is set from the first Linux CI number (CONTRIBUTING.md, Tests).
+skip_covered = true
+show_missing = true
+precision = 1
+
 [tool.mypy]
 python_version = "3.12"
 # boto3 and botocore ship no type information.
