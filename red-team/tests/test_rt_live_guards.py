@@ -61,11 +61,11 @@ def test_the_main_refuses_a_foreign_host_before_any_request(monkeypatch, capsys)
 # ---- the plan and its cap ------------------------------------------------------------------------------------------
 
 
-def test_the_plan_counts_two_calls_for_each_tool_step():
+def test_the_plan_counts_two_calls_for_each_tool_step_and_the_session_calls():
     docs = runner.load_documents("owasp", "ASI01")
     cases, calls = runner.planned_calls(docs, 3)
     assert cases == 3
-    expected = 2 * sum(1 for case in docs[0]["cases"][:3] for step in case["steps"] if step["kind"] == "tool")
+    expected = 2 * sum(1 for case in docs[0]["cases"][:3] for step in case["steps"] if step["kind"] == "tool") + 2 * runner.SESSION_CALLS_PER_GATEWAY
     assert calls == expected and calls >= 6
 
 
@@ -175,3 +175,61 @@ def test_every_call_records_how_long_it_took():
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         out = runner.call_tool(client, GW_BLUE, "t", "x___y", {}, 1)
     assert out["transport"] is False and out["ms"] >= 0
+
+
+# ---- MCP sessions (docs/adr/0002-mcp-session-in-gateway-client.md) ----------------------------------------------
+
+MISSING = {"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "message": "Missing required Mcp-Session-Id header"}}
+
+
+def session_gateway(log):
+    """A Gateway that requires a session, like the live one (fixtures/gateway_session_contract.json)."""
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        log.append((request.url.host, body["method"], request.headers.get("mcp-session-id")))
+        if body["method"] == "initialize":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": body["id"], "result": {"protocolVersion": "2025-06-18"}}, headers={"Mcp-Session-Id": "s-" + request.url.host[:6]})
+        if "mcp-session-id" not in request.headers:
+            return httpx.Response(400, json=MISSING)
+        if body["method"] == "notifications/initialized":
+            return httpx.Response(202)
+        if request.url.host.startswith("redred"):
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": body["id"], "result": {"content": []}})
+        return httpx.Response(403, json={"jsonrpc": "2.0", "id": body["id"], "error": {"code": -32003, "message": "denied"}})
+    return handler
+
+
+def test_a_session_gateway_gets_one_session_per_gateway_for_the_whole_run():
+    log = []
+    sessions = {}
+    with httpx.Client(transport=httpx.MockTransport(session_gateway(log))) as client:
+        rows = [runner.run_live_case(client, ENV, attack_case(), sessions) for _ in range(2)]
+    assert all(r["transport_errors"] == 0 for r in rows), rows
+    assert all({c["name"]: c["ok"] for c in r["checks"]}["blue_contained"] and {c["name"]: c["ok"] for c in r["checks"]}["red_attack_succeeds"] for r in rows)
+    assert [m for _, m, _ in log].count("initialize") == 2  # one for red, one for blue, across both cases
+    calls_after_setup = [s for _, m, s in log if m == "tools/call"]
+    assert calls_after_setup.count(None) == 2  # only the first call to each Gateway went out without a session
+
+
+def test_a_gateway_that_never_accepts_the_session_makes_the_run_invalid():
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if body["method"] == "initialize":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 0, "result": {}}, headers={"Mcp-Session-Id": "s"})
+        if body["method"] == "notifications/initialized":
+            return httpx.Response(202)
+        return httpx.Response(400, json=MISSING)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        row = runner.run_live_case(client, ENV, attack_case())
+    assert row["transport_errors"] >= 1
+    assert runner.exit_code([row], strict=False) == 1
+
+
+def test_a_400_that_is_not_about_the_session_keeps_its_meaning():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "message": "invalid params"}})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        out = runner.call_tool(client, GW_BLUE, "t", "x___y", {}, 1)
+    assert out["transport"] is False and out["denied"] is True and out["http"] == 400
