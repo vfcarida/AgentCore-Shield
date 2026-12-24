@@ -13,14 +13,14 @@
     "synth": "cdk synth --quiet"
   },
   "dependencies": {
-    "aws-cdk-lib": "2.278.0",
+    "aws-cdk-lib": "2.279.0",
     "constructs": "10.8.1",
     "yaml": "2.9.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
-    "aws-cdk": "2.1149.0",
-    "tsx": "4.23.15",
+    "aws-cdk": "2.1151.0",
+    "tsx": "4.23.16",
     "typescript": "~5.9.3",
     "vitest": "5.1.2"
   }
