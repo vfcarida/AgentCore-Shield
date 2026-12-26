@@ -33,6 +33,9 @@ import renderer
 LIBRARY_SUFFIXES = {".cedar", ".dw", ".json", ".yaml", ".yml"}
 POLICY_TARGETS = {"definition.cedar", "definition.policy"}
 REQUIRED_MODE = "FAIL_ON_ANY_FINDINGS"
+# The one statement validated with IGNORE_ALL_FINDINGS: a guardrail forbid for one action. Mirrors
+# ignore_findings_statements (policies.tf) and IGNORE_FINDINGS_STATEMENTS (gateway-policy.ts).
+IGNORE_FINDINGS_STATEMENTS = ("mcp-input-forbid-prompt-injection",)
 
 
 def expected_target(rel: Path) -> str | None:
@@ -122,6 +125,12 @@ def check_catalog(catalog: dict) -> list[str]:
         guardrail_ok = str(a.get("file", "")).startswith("guardrails/") and a.get("validation_mode") == "IGNORE_ALL_FINDINGS"
         if a.get("api_target") in POLICY_TARGETS and a.get("validation_mode") != REQUIRED_MODE and not guardrail_ok:
             errors.append(f"{aid}: validation_mode must be {REQUIRED_MODE}")
+        if guardrail_ok:
+            path = LIB / str(a["file"])
+            ids = re.findall(r'@id\("([^"]+)"\)', path.read_text(encoding="utf-8")) if path.is_file() else []
+            stray = [i for i in ids if i not in IGNORE_FINDINGS_STATEMENTS]
+            if stray:
+                errors.append(f"{aid}: IGNORE_ALL_FINDINGS is for {', '.join(IGNORE_FINDINGS_STATEMENTS)} only, not {', '.join(stray)}")
         undeclared = set(a.get("params") or []) - set(catalog.get("parameters") or {})
         if undeclared:
             errors.append(f"{aid}: params not declared: {sorted(undeclared)}")

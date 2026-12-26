@@ -27,12 +27,21 @@ locals {
   ))
   # Read from the unrendered files: the rendered statements hold the Gateway ARN, which is unknown at plan time,
   # and for_each keys must be known. The actions do not depend on any parameter.
-  statement_actions = merge([
+  statement_info = merge([
     for id in var.policy_artifact_ids : {
       for part in slice(split("@id(\"", file("${var.control_library_dir}/${local.artifacts[id].file}")), 1, length(split("@id(\"", file("${var.control_library_dir}/${local.artifacts[id].file}")))) :
-      replace(split("\"", part)[0], "-", "_") => flatten(regexall("AgentCore::Action::\"([^\"]+)\"", part))
+      replace(split("\"", part)[0], "-", "_") => {
+        actions = flatten(regexall("AgentCore::Action::\"([^\"]+)\"", part))
+        is_list = can(regex("action in \\[", part))
+      }
     }
   ]...)
+  # A statement for one action is skipped when that tool has no target: there is nothing to guard. A statement for a
+  # list of actions (the two tenant forbids) keeps the actions that exist, and is skipped only when none does. It is
+  # never dropped whole because one of its tools is missing: that would remove a forbid from the tools that are there.
+  kept_actions = {
+    for name, info in local.statement_info : name => [for a in info.actions : a if contains(local.deployed_actions, a)]
+  }
 
   policy_entries = flatten([
     for id, names in module.controls.statement_names : [
@@ -43,9 +52,14 @@ locals {
         api_target      = local.artifacts[id].api_target
         validation_mode = local.artifacts[id].validation_mode
         description     = "control-library/${local.artifacts[id].file} (${join(", ", local.artifacts[id].owasp)})"
-      } if alltrue([for a in lookup(local.statement_actions, name, []) : contains(local.deployed_actions, a)])
+        action_list     = local.statement_info[name].is_list ? "action in [${join(", ", [for a in local.kept_actions[name] : "AgentCore::Action::\"${a}\""])}]" : null
+      } if(local.statement_info[name].is_list ? length(local.kept_actions[name]) > 0 : length(local.kept_actions[name]) == length(local.statement_info[name].actions))
     ]
   ])
+
+  # The one statement that is validated with IGNORE_ALL_FINDINGS: a guardrail forbid for one action (AWS reports it as
+  # overly restrictive under FAIL_ON_ANY_FINDINGS). A new guardrail statement must be added here on purpose.
+  ignore_findings_statements = ["mcp_input_forbid_prompt_injection"]
 
   cedar_policies  = { for e in local.policy_entries : e.key => e if e.api_target == "definition.cedar" }
   policy_policies = { for e in local.policy_entries : e.key => e if e.api_target == "definition.policy" }
@@ -63,7 +77,8 @@ resource "aws_bedrockagentcore_policy" "cedar" {
 
   definition {
     cedar {
-      statement = module.controls.statements[each.value.artifact][each.value.index].statement
+      # The action list of a list statement is cut to the actions that have a target (see kept_actions).
+      statement = each.value.action_list == null ? module.controls.statements[each.value.artifact][each.value.index].statement : replace(module.controls.statements[each.value.artifact][each.value.index].statement, "/action in \\[[^\\]]*\\]/", each.value.action_list)
     }
   }
 }
@@ -85,8 +100,8 @@ resource "awscc_bedrockagentcore_policy" "policy" {
 
 check "policy_modes" {
   assert {
-    condition     = alltrue([for e in local.policy_entries : e.validation_mode == "FAIL_ON_ANY_FINDINGS" || (e.validation_mode == "IGNORE_ALL_FINDINGS" && startswith(local.artifacts[e.artifact].file, "guardrails/"))])
-    error_message = "Control-library policies use FAIL_ON_ANY_FINDINGS; only guardrail statements may use IGNORE_ALL_FINDINGS, as AWS recommends (docs/PROJECT_CONTEXT.md)."
+    condition     = alltrue([for e in local.policy_entries : e.validation_mode == "FAIL_ON_ANY_FINDINGS" || (e.validation_mode == "IGNORE_ALL_FINDINGS" && startswith(local.artifacts[e.artifact].file, "guardrails/") && contains(local.ignore_findings_statements, e.key))])
+    error_message = "Control-library policies use FAIL_ON_ANY_FINDINGS; only the guardrail forbid named in ignore_findings_statements may use IGNORE_ALL_FINDINGS, as AWS recommends (docs/PROJECT_CONTEXT.md)."
   }
   assert {
     condition     = alltrue([for e in local.policy_entries : contains(["definition.cedar", "definition.policy"], e.api_target)])

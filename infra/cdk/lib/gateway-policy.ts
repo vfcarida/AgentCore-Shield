@@ -49,6 +49,9 @@ export interface GatewayPolicyProps {
   readonly memoryArn?: string;
 }
 
+/** The one statement validated with IGNORE_ALL_FINDINGS: a guardrail forbid for one action (AWS reports it as overly restrictive under
+ * FAIL_ON_ANY_FINDINGS). A new guardrail statement must be added here on purpose. Mirrors ignore_findings_statements in policies.tf. */
+export const IGNORE_FINDINGS_STATEMENTS: readonly string[] = ["mcp_input_forbid_prompt_injection"];
 export const DEFAULT_POLICY_ARTIFACTS = ["refund-abac", "tenant-and-scope-isolation", "mcp-io-guardrails", "disburse-only-approved"] as const;
 
 export class GatewayPolicy extends Construct {
@@ -131,12 +134,13 @@ export class GatewayPolicy extends Construct {
     });
     // The Gateway reads its policy engine and asks it for every decision. Without GetPolicyEngine, CreateGateway fails
     // (first live apply, 2026-12). Mirrors modules/gateway-policy/iam.tf.
-    const usePolicyEngine = {
+    const usePolicyEngine = (gatewayName: string): object => ({
       Sid: "UsePolicyEngine", Effect: "Allow",
       Action: ["bedrock-agentcore:GetPolicyEngine", "bedrock-agentcore:AuthorizeAction", "bedrock-agentcore:PartiallyAuthorizeActions"],
-      // AuthorizeAction is evaluated on the Gateway itself; its ARN ends in a service-chosen suffix.
-      Resource: [this.policyEngine.attrPolicyEngineArn, `${this.policyEngine.attrPolicyEngineArn}/*`, `arn:${partition}:bedrock-agentcore:${region}:${account}:gateway/${prefix}-*`],
-    };
+      // AuthorizeAction is evaluated on the Gateway itself; its ARN ends in a service-chosen suffix, so each role is scoped
+      // to the name of its own Gateway and not to the other one.
+      Resource: [this.policyEngine.attrPolicyEngineArn, `${this.policyEngine.attrPolicyEngineArn}/*`, `arn:${partition}:bedrock-agentcore:${region}:${account}:gateway/${gatewayName}-*`],
+    });
     const lambdaArns = [...new Set([props.requestInterceptorLambdaArn, props.responseInterceptorLambdaArn, ...Object.values(targets).map((t) => t.lambdaArn)])];
     // The engine holds temporal (Dogwood) policies, so the Gateway mints a workload access token for the caller's
     // policy session on every call ("Failed to get workload identity token", first live run). The Gateway's workload
@@ -149,7 +153,7 @@ export class GatewayPolicy extends Construct {
       ],
     });
     const mcpStatements: object[] = [
-      usePolicyEngine,
+      usePolicyEngine(`${prefix}-mcp`),
       { Sid: "InvokeInterceptorsAndTools", Effect: "Allow", Action: "lambda:InvokeFunction", Resource: lambdaArns },
       sessionIdentity(`${prefix}-mcp`),
       // The guardrail forbid asks Bedrock Guardrails for a score during policy evaluation ("Insufficient Permissions for
@@ -180,7 +184,7 @@ export class GatewayPolicy extends Construct {
 
     if (createHttp) {
       const httpStatements: object[] = [
-        usePolicyEngine,
+        usePolicyEngine(`${prefix}-http`),
         { Sid: "InvokeInterceptors", Effect: "Allow", Action: "lambda:InvokeFunction", Resource: [props.requestInterceptorLambdaArn, props.responseInterceptorLambdaArn] },
         sessionIdentity(`${prefix}-http`),
       ];
@@ -312,7 +316,17 @@ export class GatewayPolicy extends Construct {
       ...Object.entries(targets).flatMap(([name, t]) => (JSON.parse(readFileSync(t.toolSchemaFile, "utf-8")) as Array<{ name: string }>).map((d) => `${name}___${d.name}`)),
       ...(props.hitlStateMachineArn !== undefined ? ["hitl-approval___StartExecution", "hitl-approval___DescribeExecution"] : []),
     ]);
-    const servable = (statement: string): boolean => [...statement.matchAll(/AgentCore::Action::"([^"]+)"/g)].every((m) => deployed.has(m[1] as string));
+    // A statement for one action is skipped when that tool has no target: there is nothing to guard. A statement for a list
+    // of actions (the two tenant forbids) keeps the actions that exist and is skipped only when none does. It is never dropped
+    // whole because one of its tools is missing: that would take a forbid off the tools that are there.
+    const LIST = /action in \[[^\]]*\]/;
+    const fitToTargets = (statement: string): string | undefined => {
+      const actions = [...statement.matchAll(/AgentCore::Action::"([^"]+)"/g)].map((m) => m[1] as string);
+      const kept = actions.filter((a) => deployed.has(a));
+      if (!LIST.test(statement)) return kept.length === actions.length ? statement : undefined;
+      if (kept.length === 0) return undefined;
+      return statement.replace(LIST, `action in [${kept.map((a) => `AgentCore::Action::"${a}"`).join(", ")}]`);
+    };
     const temporal: agentcore.CfnPolicy[] = [];
     for (const r of rendered) {
       const { artifact } = r;
@@ -324,8 +338,12 @@ export class GatewayPolicy extends Construct {
         throw new Error("Control-library policies use FAIL_ON_ANY_FINDINGS; only guardrail statements may use IGNORE_ALL_FINDINGS (docs/PROJECT_CONTEXT.md).");
       }
       for (const s of r.statements) {
-        if (!servable(s.statement)) continue;
-        const p = this.policy(s, artifact.apiTarget, artifact.file, artifact.owasp, artifact.validationMode as string);
+        if (artifact.validationMode === "IGNORE_ALL_FINDINGS" && !IGNORE_FINDINGS_STATEMENTS.includes(s.name)) {
+          throw new Error(`Only ${IGNORE_FINDINGS_STATEMENTS.join(", ")} may use IGNORE_ALL_FINDINGS; ${s.name} is in ${artifact.file}.`);
+        }
+        const fitted = fitToTargets(s.statement);
+        if (fitted === undefined) continue;
+        const p = this.policy({ ...s, statement: fitted }, artifact.apiTarget, artifact.file, artifact.owasp, artifact.validationMode as string);
         policies.set(s.name, p);
         if (artifact.apiTarget === "definition.policy") temporal.push(p);
       }

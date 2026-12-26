@@ -15,7 +15,7 @@ License: Apache-2.0. All code, comments, specs, and docs are in English.
 | Gateway | REQUEST and RESPONSE interceptors, v1.0. No client path may bypass the Gateway. |
 | Memory | Episodic strategy. `namespaceTemplates` use leading and trailing slashes (for example `/actors/{actorId}/`). |
 | Identity | On-behalf-of token exchange per RFC 8693, with JWT bearer assertions per RFC 7523. |
-| Policy | Cedar in `definition.cedar`. Guardrails/Dogwood in `definition.policy`. Both run in `ENFORCE` mode with `FAIL_ON_ANY_FINDINGS`, except the statements in `control-library/guardrails/`, which use `IGNORE_ALL_FINDINGS` (the service refuses a guardrail forbid under `FAIL_ON_ANY_FINDINGS`; see `docs/LIVE_RUN_2026-12.md`). |
+| Policy | Cedar in `definition.cedar`. Guardrails/Dogwood in `definition.policy`. Both run in `ENFORCE` mode with `FAIL_ON_ANY_FINDINGS`, except the statement `mcp-input-forbid-prompt-injection` in `control-library/guardrails/`, which uses `IGNORE_ALL_FINDINGS` (the service refuses a guardrail forbid under `FAIL_ON_ANY_FINDINGS`; see `docs/LIVE_RUN_2026-12.md`). |
 | Registry | AWS Agent Registry |
 | Content safety | Amazon Bedrock Guardrails plus Automated Reasoning |
 | Human in the loop | Step Functions task with `connectorId: "states"` and a pinned `stateMachineArn` |

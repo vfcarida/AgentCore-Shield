@@ -4,7 +4,7 @@ import { App, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { ControlLibrary } from "../lib/control-renderer.js";
-import { GatewayPolicy, type GatewayPolicyProps } from "../lib/gateway-policy.js";
+import { GatewayPolicy, IGNORE_FINDINGS_STATEMENTS, type GatewayPolicyProps } from "../lib/gateway-policy.js";
 import { loadConfig } from "../lib/config.js";
 import { CONTROL_LIBRARY_DIR, ShieldStack } from "../lib/shield-stack.js";
 
@@ -85,6 +85,41 @@ describe("policies", () => {
     expect(names.some((n) => n.startsWith("triage_") || n.startsWith("memory_forensics_"))).toBe(false);
     const fewer = Object.values(gateway().findResources("AWS::BedrockAgentCore::Policy")) as Array<{ Properties: Record<string, any> }>;
     expect(fewer.length).toBeLessThan(policies.length);
+  });
+
+  it("cuts a forbid for a list of tools to the tools that have a target, instead of dropping it", () => {
+    const finance = Object.fromEntries(Object.entries(servedTargets).filter(([name]) => name === "finance-tools"));
+    const only = Object.values(gateway({ mcpLambdaTargets: finance }).findResources("AWS::BedrockAgentCore::Policy")) as Array<{ Properties: Record<string, any> }>;
+    for (const name of ["tenant_isolation_forbid_cross_tenant", "tenant_isolation_forbid_missing_tenant"]) {
+      const policy = only.find((p) => p.Properties.Name === name);
+      expect(policy, name).toBeDefined();
+      const text = JSON.stringify(policy!.Properties.Definition.Cedar.Statement);
+      expect([...text.matchAll(/AgentCore::Action::\\"([^\\]+)\\"/g)].map((m) => m[1]).sort()).toEqual(["finance-tools___disburse_payment", "finance-tools___process_refund"]);
+      expect(text).not.toContain("private-repo___write");
+    }
+  });
+
+  it("skips a forbid for a list of tools when none of them has a target", () => {
+    const publicOnly = Object.fromEntries(Object.entries(servedTargets).filter(([name]) => name === "public-issue"));
+    const names = (Object.values(gateway({ mcpLambdaTargets: publicOnly }).findResources("AWS::BedrockAgentCore::Policy")) as Array<{ Properties: Record<string, any> }>).map((p) => p.Properties.Name);
+    expect(names).not.toContain("tenant_isolation_forbid_cross_tenant");
+    expect(names).not.toContain("tenant_isolation_forbid_missing_tenant");
+  });
+
+  it("allows IGNORE_ALL_FINDINGS for the prompt-injection forbid only", () => {
+    const ignoring = policies.filter((p) => p.Properties.ValidationMode === "IGNORE_ALL_FINDINGS").map((p) => p.Properties.Name);
+    expect(ignoring).toEqual(IGNORE_FINDINGS_STATEMENTS);
+  });
+
+  it("scopes each Gateway role to its own Gateway name", () => {
+    const resourcesOf = (logical: string): string => {
+      const role = Object.entries(t.findResources("AWS::IAM::Role")).find(([id]) => id.includes(logical))![1] as { Properties: Record<string, any> };
+      return JSON.stringify(role.Properties.Policies[0].PolicyDocument.Statement.find((x: Record<string, any>) => x.Sid === "UsePolicyEngine").Resource);
+    };
+    expect(resourcesOf("McpGatewayRole")).toContain("gateway/shield-mcp-*");
+    expect(resourcesOf("McpGatewayRole")).not.toContain("gateway/shield-http-*");
+    expect(resourcesOf("HttpGatewayRole")).toContain("gateway/shield-http-*");
+    expect(resourcesOf("HttpGatewayRole")).not.toContain("gateway/shield-mcp-*");
   });
 
   it("names the MCP Gateway in every statement and leaves no token behind", () => {

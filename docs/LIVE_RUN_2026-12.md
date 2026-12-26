@@ -90,6 +90,12 @@ Open after this run:
 - The agents were not invoked end to end: the sandbox profile has no OBO credential provider, so Blue delegation
   cannot exchange tokens. The supervisor configuration in SSM holds placeholders for the OBO keys.
 - The S3 Vectors index was not seeded: the seeder role had no permissions, and granting them was left out of this run.
+- The review of the fixes (2026-12-24) changed three things. A statement for a list of tools (the two tenant forbids) is cut to the
+  tools that have a target instead of being dropped whole, and is skipped only when none has one. `IGNORE_ALL_FINDINGS` is allowed
+  for `mcp-input-forbid-prompt-injection` only, not for every file in `guardrails/`. Each Gateway role is scoped to the name of its
+  own Gateway (`<prefix>-mcp-*`, `<prefix>-http-*`) for the policy engine, not to every Gateway of the prefix. That narrower
+  scope has not been run live. The `kms:ViaService` condition stays off the Gateway roles until a live run shows the Gateway
+  works with it. The `bedrock:InvokeGuardrailChecks` wildcard is approved (ADR 0001).
 - Two sandbox-only changes were made by hand and are not in either stack: `ALLOW_ADMIN_USER_PASSWORD_AUTH` on the web
   client, and the Gateway `exceptionLevel` set to `DEBUG` and back.
 

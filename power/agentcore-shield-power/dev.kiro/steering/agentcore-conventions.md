@@ -5,7 +5,7 @@ Defaults that the skills in this power assume. Change them only with a reason yo
 ## Policy
 
 - Cedar goes in `definition.cedar`. Guardrails and Dogwood go in `definition.policy`. Do not mix the two in one policy.
-- Run policy engines in `ENFORCE` mode with validation `FAIL_ON_ANY_FINDINGS`. Guardrail forbids name their actions and use `IGNORE_ALL_FINDINGS`.
+- Run policy engines in `ENFORCE` mode with validation `FAIL_ON_ANY_FINDINGS`. A guardrail forbid names its actions; only `mcp-input-forbid-prompt-injection` uses `IGNORE_ALL_FINDINGS`.
 - Every statement carries a unique `@id(...)`. Default deny: only explicit permits allow.
 - A statement uses a standard `when` or `when guardrails` or `when temporal`, never a combination.
 

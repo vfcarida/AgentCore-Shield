@@ -8,7 +8,7 @@ Terms: "Control Library" is the `control-library/` directory. "Renderer" is `con
 
 1. The Catalog SHALL declare every artifact in the Control Library with its file path, API target, required `<<param>>` tokens, mapped OWASP IDs, and validation mode.
 2. The Catalog SHALL use `definition.cedar` as the API target for files in `control-library/cedar/` and `definition.policy` for files in `control-library/guardrails/` and `control-library/dogwood/` that contain policy statements.
-3. The Catalog SHALL set the validation mode to `FAIL_ON_ANY_FINDINGS` for every artifact whose API target is `definition.cedar` or `definition.policy`, except artifacts in `control-library/guardrails/`, which SHALL use `IGNORE_ALL_FINDINGS`.
+3. The Catalog SHALL set the validation mode to `FAIL_ON_ANY_FINDINGS` for every artifact whose API target is `definition.cedar` or `definition.policy`, except the artifact in `control-library/guardrails/` whose only statement is `mcp-input-forbid-prompt-injection`, which SHALL use `IGNORE_ALL_FINDINGS`.
 4. The Catalog SHALL declare every `<<param>>` token with a description.
 
 ## R2. Refund ABAC (`cedar/01-refund-abac.cedar`)
@@ -65,4 +65,4 @@ Terms: "Control Library" is the `control-library/` directory. "Renderer" is `con
 3. The Validator SHALL fail IF a cataloged file's `params` list differs from the tokens it uses.
 4. The Validator SHALL fail IF a policy file is missing from the Catalog or a cataloged file does not exist.
 5. The Validator SHALL fail IF a policy statement mixes a standard `when` with `when guardrails`.
-6. The Validator SHALL fail IF an artifact with API target `definition.cedar` or `definition.policy` does not use `FAIL_ON_ANY_FINDINGS`, or `IGNORE_ALL_FINDINGS` for a file in `control-library/guardrails/`.
+6. The Validator SHALL fail IF an artifact with API target `definition.cedar` or `definition.policy` does not use `FAIL_ON_ANY_FINDINGS`, or `IGNORE_ALL_FINDINGS` for a file in `control-library/guardrails/` that holds a statement other than `mcp-input-forbid-prompt-injection`.

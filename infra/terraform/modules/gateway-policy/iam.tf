@@ -52,8 +52,9 @@ data "aws_iam_policy_document" "mcp_gateway" {
     resources = [
       aws_bedrockagentcore_policy_engine.this.policy_engine_arn,
       "${aws_bedrockagentcore_policy_engine.this.policy_engine_arn}/*",
-      # AuthorizeAction is evaluated on the Gateway (first live apply). Its ARN ends in a service-chosen suffix.
-      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:gateway/${var.name_prefix}-*",
+      # AuthorizeAction is evaluated on the Gateway (first live apply). Its ARN ends in a service-chosen suffix, so the
+      # role is scoped to the name of its own Gateway and not to the other one.
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:gateway/${var.name_prefix}-mcp-*",
     ]
   }
 
@@ -142,8 +143,9 @@ data "aws_iam_policy_document" "http_gateway" {
     resources = [
       aws_bedrockagentcore_policy_engine.this.policy_engine_arn,
       "${aws_bedrockagentcore_policy_engine.this.policy_engine_arn}/*",
-      # AuthorizeAction is evaluated on the Gateway (first live apply). Its ARN ends in a service-chosen suffix.
-      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:gateway/${var.name_prefix}-*",
+      # AuthorizeAction is evaluated on the Gateway (first live apply). Its ARN ends in a service-chosen suffix, so the
+      # role is scoped to the name of its own Gateway and not to the other one.
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:gateway/${var.name_prefix}-http-*",
     ]
   }
 

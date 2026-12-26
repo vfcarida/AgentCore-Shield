@@ -143,6 +143,60 @@ run "statements_for_tools_without_a_target_are_not_created" {
   }
 }
 
+# A forbid for a list of tools is cut to the tools that have a target. It is not dropped whole: that would take the
+# tenant check off the tools that are deployed (review of the live-run PR).
+run "a_forbid_for_a_list_of_tools_keeps_the_tools_that_exist" {
+  command = apply
+  assert {
+    condition = (
+      contains(keys(aws_bedrockagentcore_policy.cedar), "tenant_isolation_forbid_cross_tenant") &&
+      contains(keys(aws_bedrockagentcore_policy.cedar), "tenant_isolation_forbid_missing_tenant")
+    )
+    error_message = "The two tenant forbids exist with a partial set of targets."
+  }
+  assert {
+    condition = alltrue([
+      for name in ["tenant_isolation_forbid_cross_tenant", "tenant_isolation_forbid_missing_tenant"] :
+      length(regexall("AgentCore::Action::\"[^\"]+\"", aws_bedrockagentcore_policy.cedar[name].definition[0].cedar[0].statement)) == 2
+    ])
+    error_message = "With finance-tools as the only tenant-scoped target, each tenant forbid names its two actions and no other."
+  }
+  assert {
+    condition = alltrue([
+      for name in ["tenant_isolation_forbid_cross_tenant", "tenant_isolation_forbid_missing_tenant"] :
+      !strcontains(aws_bedrockagentcore_policy.cedar[name].definition[0].cedar[0].statement, "private-repo___write")
+    ])
+    error_message = "An action without a target is not in the list."
+  }
+}
+
+# Nothing to guard: no tenant-scoped tool has a target, so the list forbids are not created (and no empty list is rendered).
+run "a_forbid_for_a_list_of_tools_is_skipped_when_none_exists" {
+  command = apply
+  variables {
+    mcp_lambda_targets = {
+      "public-issue" = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-tools", tool_schema_file = "../../../../tools/mcp-lambdas/schemas/public-issue.json" }
+    }
+  }
+  assert {
+    condition     = !contains(keys(aws_bedrockagentcore_policy.cedar), "tenant_isolation_forbid_cross_tenant") && !contains(keys(aws_bedrockagentcore_policy.cedar), "tenant_isolation_forbid_missing_tenant")
+    error_message = "No tenant-scoped tool is deployed, so there is nothing for the tenant forbids to guard."
+  }
+  assert {
+    condition     = alltrue([for k, p in aws_bedrockagentcore_policy.cedar : !strcontains(p.definition[0].cedar[0].statement, "action in []")])
+    error_message = "No statement has an empty action list."
+  }
+}
+
+# Only the guardrail forbid named in ignore_findings_statements may use IGNORE_ALL_FINDINGS.
+run "only_the_prompt_injection_forbid_ignores_findings" {
+  command = apply
+  assert {
+    condition     = alltrue([for k, p in awscc_bedrockagentcore_policy.policy : p.validation_mode == "FAIL_ON_ANY_FINDINGS" || k == "mcp_input_forbid_prompt_injection"])
+    error_message = "IGNORE_ALL_FINDINGS is for the prompt-injection guardrail forbid only."
+  }
+}
+
 run "hitl_connector_exposes_only_start_and_describe" {
   command = apply
 
