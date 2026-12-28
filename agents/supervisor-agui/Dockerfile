@@ -3,7 +3,7 @@
 #   docker buildx build --platform linux/arm64 -f agents/supervisor-agui/Dockerfile -t shield-supervisor-agui:<version> .
 # Base images are pinned by version and digest. Update both together.
 
-FROM --platform=linux/arm64 ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
+FROM --platform=linux/arm64 ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 FROM --platform=linux/arm64 python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS builder
 COPY --from=uv /uv /usr/local/bin/uv
