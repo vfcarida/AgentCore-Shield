@@ -128,7 +128,9 @@ def test_blocked_urls_are_logged_without_the_url_query_or_userinfo(caplog: pytes
     with pytest.raises(UnsafeInputError):
         validate_safe_url("https://169.254.169.254/latest/meta-data?token=SECRET123")
     assert is_blocked_ip("http://user:PASSWORD9@127.1/path") is True
-    text = " ".join(f"{r.getMessage()} {r.__dict__}" for r in caplog.records)
+    # Only the message and the extra fields: a record's timing fields (msecs, relativeCreated) can read "127.1...".
+    standard = set(logging.makeLogRecord({}).__dict__)
+    text = " ".join(f"{r.getMessage()} {({k: v for k, v in r.__dict__.items() if k not in standard})}" for r in caplog.records)
     assert "url_blocked" in text and "host_sha256" in text
     for leak in ("SECRET123", "PASSWORD9", "meta-data", "169.254.169.254", "127.1"):
         assert leak not in text, leak
