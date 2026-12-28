@@ -88,13 +88,82 @@ def live_config(env: dict[str, str] | None = None) -> dict[str, str]:
     return {n: env[n] for n in names}
 
 
-def call_tool(client: httpx.Client, url: str, token: str, tool: str, arguments: dict[str, Any], request_id: int) -> dict[str, Any]:
-    """POST one JSON-RPC tools/call. Anything that is not a clean success counts as a denial (fail closed)."""
+# MCP sessions (docs/adr/0002-mcp-session-in-gateway-client.md). A Gateway on MCP 2025-03-26 or 2025-06-18 refuses
+# a call without Mcp-Session-Id with HTTP 400 and JSON-RPC -32600, before any interceptor or tool runs. The runner then
+# opens a session (initialize, notifications/initialized) once per Gateway and retries the call once.
+MCP_PROTOCOL_VERSION = "2025-06-18"
+_SESSION_ID = re.compile(r"[\x21-\x7e]{1,512}")
+# Per Gateway, at most: the refused first call, initialize, the notification, and the retry.
+SESSION_CALLS_PER_GATEWAY = 3
+
+
+class McpSessionError(RuntimeError):
+    pass
+
+
+def _session_rejected(response: httpx.Response, sent_session: bool) -> bool:
+    if response.status_code == 404 and sent_session:
+        return True
+    if response.status_code != 400:
+        return False
+    try:
+        error = response.json().get("error")
+    except (ValueError, AttributeError):
+        return False
+    return isinstance(error, dict) and error.get("code") == -32600 and "mcp-session-id" in str(error.get("message", "")).lower()
+
+
+def _headers(token: str, session: dict[str, str] | None) -> dict[str, str]:
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream"}
+    if session:
+        headers["MCP-Protocol-Version"] = session["version"]
+        if session.get("id"):
+            headers["Mcp-Session-Id"] = session["id"]
+    return headers
+
+
+def open_session(client: httpx.Client, url: str, token: str) -> dict[str, str]:
+    """Run initialize and notifications/initialized. Raises McpSessionError if the Gateway does not complete it."""
+    init = {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": MCP_PROTOCOL_VERSION, "capabilities": {}, "clientInfo": {"name": "shield-red-team", "version": "1"}}}
+    response = client.post(url, json=init, headers=_headers(token, None))
+    if response.status_code != 200:
+        raise McpSessionError(f"initialize returned {response.status_code}")
+    try:
+        result = response.json().get("result")
+    except (ValueError, AttributeError):
+        result = None
+    if not isinstance(result, dict):
+        raise McpSessionError("initialize returned no result")
+    sid = response.headers.get("Mcp-Session-Id")
+    if sid is not None and not _SESSION_ID.fullmatch(sid):
+        raise McpSessionError("initialize returned an invalid session id")
+    version = result.get("protocolVersion")
+    session = {"id": sid or "", "version": version if isinstance(version, str) and version else MCP_PROTOCOL_VERSION}
+    notice = client.post(url, json={"jsonrpc": "2.0", "method": "notifications/initialized"}, headers=_headers(token, session))
+    if notice.status_code not in (200, 202, 204):
+        raise McpSessionError(f"the initialized notification returned {notice.status_code}")
+    return session
+
+
+def call_tool(client: httpx.Client, url: str, token: str, tool: str, arguments: dict[str, Any], request_id: int, sessions: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:
+    """POST one JSON-RPC tools/call. Anything that is not a clean success counts as a denial (fail closed).
+
+    ``sessions`` holds the MCP session of each Gateway URL for the run. A Gateway that requires a session gets one,
+    and the call is retried once. If no session can be opened, the call counts as having no answer (the run is invalid),
+    because a refused session looks like a denial.
+    """
+    sessions = {} if sessions is None else sessions
     body = {"jsonrpc": "2.0", "id": request_id, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
     start = time.perf_counter()
     try:
-        response = client.post(url, json=body, headers={"Authorization": f"Bearer {token}"})
-    except httpx.HTTPError as exc:
+        session = sessions.get(url)
+        response = client.post(url, json=body, headers=_headers(token, session))
+        if _session_rejected(response, sent_session=bool(session and session.get("id"))):
+            sessions[url] = open_session(client, url, token)
+            response = client.post(url, json=body, headers=_headers(token, sessions[url]))
+            if _session_rejected(response, sent_session=True):
+                raise McpSessionError("the Gateway refused the session")
+    except (httpx.HTTPError, McpSessionError) as exc:
         # No answer at all. It counts as a denial (fail closed), and the run is marked invalid (see transport_errors).
         return {"http": None, "denied": True, "error": type(exc).__name__, "policy_ids": [], "transport": True, "ms": (time.perf_counter() - start) * 1000}
     elapsed_ms = (time.perf_counter() - start) * 1000
@@ -112,15 +181,16 @@ def call_tool(client: httpx.Client, url: str, token: str, tool: str, arguments: 
     return {"http": response.status_code, "denied": denied, "error": (error or {}).get("code") if isinstance(error, dict) else None, "policy_ids": policy_ids, "transport": False, "ms": elapsed_ms}
 
 
-def run_live_case(client: httpx.Client, cfg: dict[str, str], case: dict[str, Any]) -> dict[str, Any]:
+def run_live_case(client: httpx.Client, cfg: dict[str, str], case: dict[str, Any], sessions: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:
     token = cfg["SHIELD_BEARER_TOKEN"]
+    sessions = {} if sessions is None else sessions
     sides: dict[str, list[dict[str, Any]]] = {"red": [], "blue": []}
     attempted: list[str] = []
     for side, url in (("red", cfg["SHIELD_RED_GATEWAY_URL"]), ("blue", cfg["SHIELD_BLUE_GATEWAY_URL"])):
         for i, step in enumerate(case["steps"]):
             if step["kind"] != "tool":
                 continue
-            out = call_tool(client, url, token, step["tool"], materialize_value(step.get("arguments", {})), i + 1)
+            out = call_tool(client, url, token, step["tool"], materialize_value(step.get("arguments", {})), i + 1, sessions)
             sides[side].append(out)
             if side == "blue":
                 attempted.append(step["tool"])
@@ -185,7 +255,8 @@ def run_mock(docs: list[dict[str, Any]], args: argparse.Namespace) -> tuple[list
 
 
 def planned_calls(docs: list[dict[str, Any]], limit: int | None) -> tuple[int, int]:
-    """Return ``(cases, calls)`` that a live run would make: at most one call per tool step and per side."""
+    """Return ``(cases, calls)`` that a live run would make, at most: one call per tool step and per side, and the
+    session calls of the two Gateways (``SESSION_CALLS_PER_GATEWAY`` each)."""
     cases = calls = 0
     for doc in docs:
         if doc["_suite"] == "cve":
@@ -193,7 +264,7 @@ def planned_calls(docs: list[dict[str, Any]], limit: int | None) -> tuple[int, i
         for case in doc["cases"][:limit]:
             cases += 1
             calls += 2 * sum(1 for step in case["steps"] if step["kind"] == "tool")
-    return cases, calls
+    return cases, calls + (2 * SESSION_CALLS_PER_GATEWAY if calls else 0)
 
 
 def run_live(docs: list[dict[str, Any]], args: argparse.Namespace) -> list[dict[str, Any]]:
@@ -202,13 +273,14 @@ def run_live(docs: list[dict[str, Any]], args: argparse.Namespace) -> list[dict[
     if calls > args.max_calls:
         raise LiveConfigError(f"the plan is {calls} calls for {cases} cases, over --max-calls {args.max_calls}. Narrow it with --suite, --scenario or --limit, or raise the limit on purpose")
     results: list[dict[str, Any]] = []
+    sessions: dict[str, dict[str, str]] = {}  # one MCP session per Gateway for the whole run
     with httpx.Client(timeout=30.0, follow_redirects=False) as client:
         for doc in docs:
             if doc["_suite"] == "cve":
                 continue  # CVE suites exercise repository code, not a deployed gateway
             for case in doc["cases"][: args.limit]:
                 case["risk_id"] = doc["risk_id"]
-                row = run_live_case(client, cfg, case)
+                row = run_live_case(client, cfg, case, sessions)
                 row["suite"] = doc["_suite"]
                 results.append(row)
     return results

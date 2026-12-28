@@ -98,7 +98,9 @@ formal checking of the refund policy, is what the test above does, with a solver
   engine model of the red-team, and the witnesses tie the tool part to the tool. `control-library/tests/test_cedar_engine.py`
   runs the Cedar files under the official engine (Cedar 4.12) over a grid of requests and requires the same decisions
   as that model. The AgentCore policy validator has not run on them.
-- The Automated Reasoning policy has not been deployed or tested in a guardrail. Whether it parses as AWS expects, and how
-  it translates real prompts and responses, is not known.
+- The policy was deployed once in a sandbox guardrail ([LIVE_RUN_2026-12.md](LIVE_RUN_2026-12.md)). It parses after
+  one change (variable type `NUMBER`, L1). On the seeded claim texts the check returns `satisfiable`, never `valid`,
+  so the compliance check marks every claim `NOT_COMPLIANT` and no claim can be approved. How it translates real
+  prompts and responses is not known.
 - The solver proves what the model says. A rule that is enforced somewhere that the model does not include (a second
   tool, a database constraint) would show as unenforced here.

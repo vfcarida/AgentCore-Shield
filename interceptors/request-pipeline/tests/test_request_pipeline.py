@@ -83,3 +83,20 @@ def test_the_pipeline_fails_closed_when_either_guard_is_misconfigured(monkeypatc
     monkeypatch.setattr(memory_handler, "_GUARD", None)
     out = pipeline.lambda_handler(event({"actorId": "a1", "content": "note"}), None)
     assert out["mcp"]["transformedGatewayResponse"]["statusCode"] == 503
+
+
+def _handshake(body):
+    return {"interceptorInputVersion": "1.0", "mcp": {"rawGatewayRequest": {"body": json.dumps(body)}, "gatewayRequest": {"path": "/mcp", "httpMethod": "POST", "headers": {"Authorization": f"Bearer {jwt()}"}, "body": body}, "gatewayResponse": None}}
+
+
+def test_the_mcp_session_handshake_passes_both_guards_unchanged(monkeypatch, tmp_path):
+    """GatewayClient opens a session with these two bodies (MCP 2025-06-18); the live Gateway sent them through the
+    interceptor (2026-12-21). The notification has no id."""
+    from memory_poisoning_guard.guard import MemoryPoisoningGuard
+
+    install(monkeypatch, tmp_path, MemoryPoisoningGuard.__new__(MemoryPoisoningGuard))
+    initialize = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "strands-agentcore-shield", "version": "0.1.0"}}}
+    notification = {"jsonrpc": "2.0", "method": "notifications/initialized"}
+    for body in (initialize, notification):
+        out = pipeline.lambda_handler(_handshake(body), None)
+        assert out["mcp"]["transformedGatewayRequest"]["body"] == body

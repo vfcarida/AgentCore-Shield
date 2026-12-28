@@ -9,8 +9,10 @@ For every ``tools/call`` it does four things, in this order:
 4. Sets ``tenantId`` from the caller's token, replacing any value the caller sent.
 
 Other methods (``server/discover``, ``tools/list``, and ``initialize`` from revisions before 2026-07-28) are
-checked for shape and pass through. Nothing here depends on a protocol session: MCP 2026-07-28 removed
-``Mcp-Session-Id`` and the ``initialize`` handshake, and every request carries its version in ``params._meta``.
+checked for shape and pass through, and so does ``notifications/initialized``. The guard keeps no session state,
+but the Gateway may: a Gateway on MCP 2025-03-26 or 2025-06-18 requires ``initialize`` and ``Mcp-Session-Id``
+(first live run), which ``GatewayClient`` handles. MCP 2026-07-28 removed both and carries the version in
+``params._meta``.
 A ``tools/call`` with other params (for example the ``inputResponses`` of a multi round-trip retry) is refused,
 because no tool here asks for input.
 """

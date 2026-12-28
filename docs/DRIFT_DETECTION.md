@@ -2,7 +2,7 @@
 
 The workflow `.github/workflows/drift-detection.yml` runs every day at 08:00 UTC and on demand. It runs `terraform plan -refresh-only` against the remote state. That finds resources that someone changed outside Terraform (the console, the CLI, another tool). It does not report a merged change that nobody has applied yet, because that is a difference between code and state, not drift.
 
-**Status: not running.** The stack has not been applied to an AWS account and the repository has no remote state backend, so there is nothing to compare. Until you set the variables below, each run reports "skipped" in the job summary. A skipped run is not a pass.
+**Status: not running.** The only deployment so far was a sandbox that was destroyed the same day, and the repository has no remote state backend, so there is nothing to compare. Until you set the variables below, each run reports "skipped" in the job summary. A skipped run is not a pass.
 
 ## What the run does
 

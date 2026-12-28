@@ -2,8 +2,8 @@
 
 All notable changes to this repository. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-Nothing has been released. The packages are at version `0.1.0`, there are no git tags, and no version of this repository
-has been deployed to an AWS account. The first release needs a version number that the owner chooses (see
+Nothing has been released. The packages are at version `0.1.0` and there are no git tags. The Terraform stack was
+applied once to a sandbox account and destroyed ([docs/LIVE_RUN_2026-12.md](docs/LIVE_RUN_2026-12.md)). The first release needs a version number that the owner chooses (see
 [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md)). Every entry below is a commit in the history.
 
 ## [Unreleased]
@@ -42,6 +42,22 @@ has been deployed to an AWS account. The first release needs a version number th
 - Compliance mappings: NIST AI RMF 1.0 (19 categories) and SOC 2 Trust Services Criteria (43 criteria). They are mappings of
   evidence and gaps, not assessments, and they give no score.
 
+- CI scans for committed secrets (gitleaks), writes a CycloneDX SBOM, runs CodeQL and the OpenSSF Scorecard
+  ([ADR 0003](docs/adr/0003-supply-chain-baseline.md)), and reports branch coverage of the shipped code.
+- `CONTRIBUTING.md`, `GOVERNANCE.md` (with the open-core seams), `CODE_OF_CONDUCT.md`, `CITATION.cff`, issue forms and a pull
+  request template.
+### Fixed
+- What the first live apply rejected, in both stacks: the Automated Reasoning variable type, the header allowlist of IAM runtimes,
+  the runtime start before its SSM configuration exists (`DeferredApp`), memory strategies with namespace keys, the Gateway roles'
+  policy-engine, workload-token and guardrail-check permissions, the guardrail's cross-Region profile, and the KMS conditions.
+- Nine control-library statements the AgentCore policy validator refused (decimals, `context has input`, temporal field blocks,
+  guardrail forbids that name their actions and use `IGNORE_ALL_FINDINGS`). Statements for tools without a Gateway target are
+  not created.
+- Cognito access tokens carry no tenant: a pre token generation trigger now adds `tenant_id` from `custom:tenant_id`.
+- The request interceptor refused the live Gateway's events (`gatewayResponse: null`), and `JwtVerifier` refused Cognito access tokens.
+- `GatewayClient` and the red-team live runner open the MCP session that the Gateway requires ([ADR 0002](docs/adr/0002-mcp-session-in-gateway-client.md)).
+- The claim compliance check gets every permission `ApplyGuardrail` checks; both stacks warn when the policy-change alert has no trail.
+- The scrubber timing test measures the fastest run, so suite load cannot fail it.
 ### Changed
 
 - The repository's CI runs on Linux and found failures that Windows did not (a byte-order mark, line endings in generated SVGs, executable
@@ -53,4 +69,6 @@ has been deployed to an AWS account. The first release needs a version number th
   nowhere. It needs a decision from the owner ([docs/AUTOMATED_REASONING.md](docs/AUTOMATED_REASONING.md)).
 - Eight high JavaScript advisories, transitive dependencies of CopilotKit, are accepted in `security/js-audit-baseline.json` without an
   assessment of exploitability, until their review date.
-- Nothing has run against AWS. See the "Not verified" sections of each page and the end of every release report.
+- The Terraform stack ran once in a sandbox, and the CDK stack has not been deployed. The red-team live mode and the agents end to
+  end have not run against AWS. The Automated Reasoning check never returned `valid` on the seeded claims. See
+  [docs/LIVE_RUN_2026-12.md](docs/LIVE_RUN_2026-12.md), the "Not verified" sections of each page, and the end of every release report.
