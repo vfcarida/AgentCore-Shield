@@ -75,10 +75,10 @@ describe("the real control library", () => {
     expect(statements.every((s) => !s.statement.includes("<<") && s.statement.includes(gatewayArn))).toBe(true);
   });
 
-  it("uses FAIL_ON_ANY_FINDINGS on every policy", () => {
+  it("uses FAIL_ON_ANY_FINDINGS on every policy, and IGNORE_ALL_FINDINGS only for guardrails", () => {
     for (const id of lib.artifactIds()) {
       const a = lib.artifact(id);
-      if (a.kind === "policy") expect(a.validationMode).toBe("FAIL_ON_ANY_FINDINGS");
+      if (a.kind === "policy") expect(a.validationMode).toBe(a.file.startsWith("guardrails/") ? "IGNORE_ALL_FINDINGS" : "FAIL_ON_ANY_FINDINGS");
     }
   });
 });

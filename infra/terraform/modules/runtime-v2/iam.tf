@@ -95,9 +95,13 @@ data "aws_iam_policy_document" "runtime_base" {
 
   # SSM warm-up: large configuration lives in SSM because of the V2 environment size limit.
   statement {
-    sid       = "ReadConfig"
-    actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
-    resources = ["arn:${local.partition}:ssm:${local.region}:${local.account}:parameter${var.ssm_parameter_prefix}/${each.key}/*"]
+    sid     = "ReadConfig"
+    actions = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
+    # GetParametersByPath is authorized on the path itself, not on parameter/<path>/* (first live apply).
+    resources = [
+      "arn:${local.partition}:ssm:${local.region}:${local.account}:parameter${var.ssm_parameter_prefix}/${each.key}",
+      "arn:${local.partition}:ssm:${local.region}:${local.account}:parameter${var.ssm_parameter_prefix}/${each.key}/*",
+    ]
   }
   statement {
     sid       = "DecryptConfigAndData"

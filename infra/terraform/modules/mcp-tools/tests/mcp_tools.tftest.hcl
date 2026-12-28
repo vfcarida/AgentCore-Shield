@@ -97,6 +97,30 @@ run "red_team_fixtures_and_adot_are_passed_on_when_asked" {
   }
 }
 
+run "the_compliance_check_gets_the_pinned_guardrail_and_only_that_one" {
+  command = apply
+  variables {
+    guardrail_arn     = "arn:aws:bedrock:us-east-1:111122223333:guardrail/abcdefghij12"
+    guardrail_version = "3"
+  }
+  assert {
+    condition     = module.function.environment["GUARDRAIL_ID"] == var.guardrail_arn && module.function.environment["GUARDRAIL_VERSION"] == "3"
+    error_message = "The handler reads the guardrail and its version from the environment."
+  }
+  assert {
+    condition     = [for s in data.aws_iam_policy_document.tools.statement : s if s.sid == "ApplyClaimGuardrail"][0].actions == toset(["bedrock:ApplyGuardrail"]) && [for s in data.aws_iam_policy_document.tools.statement : s if s.sid == "ApplyClaimGuardrail"][0].resources == toset([var.guardrail_arn])
+    error_message = "ApplyGuardrail on the one guardrail."
+  }
+}
+
+run "without_a_guardrail_the_check_is_not_configured" {
+  command = apply
+  assert {
+    condition     = !contains(keys(module.function.environment), "GUARDRAIL_ID") && length([for s in data.aws_iam_policy_document.tools.statement : s if s.sid == "ApplyClaimGuardrail"]) == 0
+    error_message = "No guardrail, no permission and no setting: the check answers 503."
+  }
+}
+
 run "rejects_an_unknown_architecture" {
   command = plan
   variables {

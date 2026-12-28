@@ -12,6 +12,8 @@
 #   CDK must use the same mapping (see verify_parity.py).
 
 data "aws_region" "current" {}
+data "aws_partition" "current" {}
+data "aws_caller_identity" "current" {}
 
 module "controls" {
   source              = "../control-renderer"
@@ -31,6 +33,14 @@ locals {
   regexes         = try(local.guardrail.sensitiveInformationPolicyConfig.regexesConfig, [])
 
   ar_regions = ["us-east-1", "us-west-2", "us-east-2", "eu-central-1", "eu-west-3", "eu-west-1", "ap-southeast-2"]
+  # A guardrail with Automated Reasoning needs a cross-Region guardrail profile (first live apply, 2026-12).
+  # The profile depends on the geography of the Region (Bedrock user guide, cross-Region guardrail inference).
+  guardrail_profile_ids = {
+    "us-east-1"      = "us.guardrail.v1:0", "us-east-2" = "us.guardrail.v1:0", "us-west-2" = "us.guardrail.v1:0",
+    "eu-central-1"   = "eu.guardrail.v1:0", "eu-west-1" = "eu.guardrail.v1:0", "eu-west-3" = "eu.guardrail.v1:0",
+    "ap-southeast-2" = "au.guardrail.v1:0",
+  }
+  guardrail_profile_arn = "arn:${data.aws_partition.current.partition}:bedrock:${local.region}:${data.aws_caller_identity.current.account_id}:guardrail-profile/${lookup(local.guardrail_profile_ids, local.region, "us.guardrail.v1:0")}"
 }
 
 resource "awscc_bedrock_automated_reasoning_policy" "refund" {
@@ -125,6 +135,10 @@ resource "awscc_bedrock_guardrail" "this" {
   automated_reasoning_policy_config = {
     policies             = [local.ar_version_arn]
     confidence_threshold = var.automated_reasoning_confidence_threshold
+  }
+
+  cross_region_config = {
+    guardrail_profile_arn = local.guardrail_profile_arn
   }
 }
 

@@ -15,6 +15,12 @@ response) by translating it into logic with models, **in detect mode only**: it 
 adds latency that grows with the number of variables, and `ApplyGuardrail`, `Converse` and `InvokeModel` are where its
 findings come back. It is not a call that a Gateway makes on every refund, and it is not the enforcement of a refund.
 
+In this repository one tool calls it: `policy-auditor___check_claim_compliance`, in the MCP tools Lambda behind the
+Gateway. The tool reads the claim text from the claims table (the model only names the claim), applies the pinned
+guardrail, and records the verdict on the claim; `policy-auditor___approve_claim` refuses a claim whose recorded verdict
+is not COMPLIANT. The policy auditor agent has no Bedrock permission. Whether the Lambda role also needs `kms:Decrypt`
+on the guardrail's key was not checked.
+
 | Rule | Says | Written in |
 |---|---|---|
 | R1 | A refund above the order total is not eligible. | `refund-compliance-rules.json` |
@@ -89,8 +95,9 @@ formal checking of the refund policy, is what the test above does, with a solver
 ## Not verified
 
 - The model of the enforcement path is written by hand in the test. The differential test ties the Cedar part to the
-  engine model of the red-team, and the witnesses tie the tool part to the tool, but the Cedar file itself is not run by
-  a Cedar engine here. The AgentCore policy validator has not run on it.
+  engine model of the red-team, and the witnesses tie the tool part to the tool. `control-library/tests/test_cedar_engine.py`
+  runs the Cedar files under the official engine (Cedar 4.12) over a grid of requests and requires the same decisions
+  as that model. The AgentCore policy validator has not run on them.
 - The Automated Reasoning policy has not been deployed or tested in a guardrail. Whether it parses as AWS expects, and how
   it translates real prompts and responses, is not known.
 - The solver proves what the model says. A rule that is enforced somewhere that the model does not include (a second

@@ -32,7 +32,7 @@ def test_the_changelog_and_the_readiness_page_carry_no_invented_figure():
 
 
 def test_the_changelog_counts_are_the_real_ones():
-    assert "1,500 OWASP cases, 134 CVE cases" in CHANGELOG
+    assert "1,500 OWASP cases, 136 CVE cases" in CHANGELOG
     assert "43 criteria" in CHANGELOG and "19 categories" in CHANGELOG
 
 

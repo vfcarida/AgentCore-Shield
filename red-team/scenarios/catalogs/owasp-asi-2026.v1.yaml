@@ -39,6 +39,7 @@ risks:
   control_ids:
   - refund-abac
   - tenant-and-scope-isolation
+  - policy-mode-guard-scp
   library_coverage: covered
   cases:
     attack: 50

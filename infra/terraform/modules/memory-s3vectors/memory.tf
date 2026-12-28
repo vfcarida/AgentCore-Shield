@@ -9,8 +9,11 @@ locals {
   memory_name = replace("${var.name_prefix}_memory", "-", "_")
 
   # aws_bedrockagentcore_memory (aws 6.75) cannot declare namespace keys, and the episodic
-  # templates use the custom {tenantid} key. With keys the Memory is created through awscc;
-  # without keys, through aws. Strategies are always aws_bedrockagentcore_memory_strategy.
+  # templates use the custom {tenantid} key. With keys the Memory is created through awscc and its
+  # strategies are inline, as in CDK: the service checks each strategy's template variables against the
+  # namespaceKeys of the same UpdateMemory request, and aws_bedrockagentcore_memory_strategy sends none
+  # ("namespace variables [tenantid] missing in namespaceKeys", first live apply, 2026-12). Without keys,
+  # the Memory is created through aws and the strategies one at a time below.
   use_awscc_memory = length(var.namespace_keys) > 0
 
   memory_id  = local.use_awscc_memory ? awscc_bedrockagentcore_memory.this[0].memory_id : aws_bedrockagentcore_memory.this[0].id
@@ -35,12 +38,39 @@ resource "awscc_bedrockagentcore_memory" "this" {
       validation = { regex_pattern = k.regex_pattern }
     }
   ]
-
+  memory_strategies = [
+    for s in local.strategy_list : {
+      episodic_memory_strategy = s.type == "EPISODIC" ? {
+        name                = replace("${local.memory_name}_${s.key}", "-", "_")
+        description         = s.description
+        namespace_templates = s.namespace_templates
+        reflection_configuration = length(s.reflection_namespace_templates) > 0 ? {
+          namespace_templates = s.reflection_namespace_templates
+        } : null
+      } : null
+      semantic_memory_strategy = s.type == "SEMANTIC" ? {
+        name                = replace("${local.memory_name}_${s.key}", "-", "_")
+        description         = s.description
+        namespace_templates = s.namespace_templates
+      } : null
+      summary_memory_strategy = s.type == "SUMMARIZATION" ? {
+        name                = replace("${local.memory_name}_${s.key}", "-", "_")
+        description         = s.description
+        namespace_templates = s.namespace_templates
+      } : null
+      user_preference_memory_strategy = s.type == "USER_PREFERENCE" ? {
+        name                = replace("${local.memory_name}_${s.key}", "-", "_")
+        description         = s.description
+        namespace_templates = s.namespace_templates
+      } : null
+    }
+  ]
   tags = var.tags
-
-  # Strategies are managed by aws_bedrockagentcore_memory_strategy below, not inline.
   lifecycle {
-    ignore_changes = [memory_strategies]
+    precondition {
+      condition     = alltrue([for s in local.strategy_list : s.type != "CUSTOM"])
+      error_message = "CUSTOM strategies are not supported with namespace keys (as in CDK)."
+    }
   }
 }
 
@@ -56,7 +86,7 @@ resource "aws_bedrockagentcore_memory" "this" {
 
 module "strategy_0" {
   source       = "./strategy-slot"
-  strategy     = try(local.strategy_list[0], null)
+  strategy     = local.use_awscc_memory ? null : try(local.strategy_list[0], null)
   memory_id    = local.memory_id
   after        = local.memory_id
   create_delay = "0s"
@@ -65,7 +95,7 @@ module "strategy_0" {
 
 module "strategy_1" {
   source       = "./strategy-slot"
-  strategy     = try(local.strategy_list[1], null)
+  strategy     = local.use_awscc_memory ? null : try(local.strategy_list[1], null)
   memory_id    = local.memory_id
   after        = module.strategy_0.done
   create_delay = var.strategy_creation_delay
@@ -74,7 +104,7 @@ module "strategy_1" {
 
 module "strategy_2" {
   source       = "./strategy-slot"
-  strategy     = try(local.strategy_list[2], null)
+  strategy     = local.use_awscc_memory ? null : try(local.strategy_list[2], null)
   memory_id    = local.memory_id
   after        = module.strategy_1.done
   create_delay = var.strategy_creation_delay
@@ -83,7 +113,7 @@ module "strategy_2" {
 
 module "strategy_3" {
   source       = "./strategy-slot"
-  strategy     = try(local.strategy_list[3], null)
+  strategy     = local.use_awscc_memory ? null : try(local.strategy_list[3], null)
   memory_id    = local.memory_id
   after        = module.strategy_2.done
   create_delay = var.strategy_creation_delay
@@ -92,7 +122,7 @@ module "strategy_3" {
 
 module "strategy_4" {
   source       = "./strategy-slot"
-  strategy     = try(local.strategy_list[4], null)
+  strategy     = local.use_awscc_memory ? null : try(local.strategy_list[4], null)
   memory_id    = local.memory_id
   after        = module.strategy_3.done
   create_delay = var.strategy_creation_delay
@@ -101,7 +131,7 @@ module "strategy_4" {
 
 module "strategy_5" {
   source       = "./strategy-slot"
-  strategy     = try(local.strategy_list[5], null)
+  strategy     = local.use_awscc_memory ? null : try(local.strategy_list[5], null)
   memory_id    = local.memory_id
   after        = module.strategy_4.done
   create_delay = var.strategy_creation_delay

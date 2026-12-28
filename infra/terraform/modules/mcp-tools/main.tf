@@ -78,6 +78,43 @@ data "aws_iam_policy_document" "tools" {
     actions   = ["dynamodb:Query"]
     resources = ["${var.approvals_table_arn}/index/token-hash-index"]
   }
+  # The claim compliance check applies the pinned guardrail to the stored claim text. A guardrail with a cross-Region
+  # profile also needs the permission on that profile in each destination Region, and its Automated Reasoning policy
+  # needs InvokeAutomatedReasoningPolicy: without them ApplyGuardrail answered ValidationException (first live run).
+  dynamic "statement" {
+    for_each = var.guardrail_arn == null ? [] : [1]
+    content {
+      sid     = "ApplyClaimGuardrail"
+      actions = ["bedrock:ApplyGuardrail"]
+      resources = concat(
+        [var.guardrail_arn],
+        var.guardrail_profile_id == null ? [] : ["arn:${local.partition}:bedrock:*:${data.aws_caller_identity.current.account_id}:guardrail-profile/${var.guardrail_profile_id}"],
+      )
+    }
+  }
+  # The guardrail and its Automated Reasoning policy are encrypted with the data key; Bedrock decrypts them with the
+  # caller's permission.
+  dynamic "statement" {
+    for_each = var.guardrail_arn == null ? [] : [1]
+    content {
+      sid       = "DecryptGuardrail"
+      actions   = ["kms:Decrypt"]
+      resources = [var.kms_key_arn]
+      condition {
+        test     = "StringEquals"
+        variable = "kms:ViaService"
+        values   = ["bedrock.${local.region}.amazonaws.com"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.guardrail_arn == null || var.automated_reasoning_policy_version_arn == null ? [] : [1]
+    content {
+      sid       = "InvokeClaimReasoningPolicy"
+      actions   = ["bedrock:InvokeAutomatedReasoningPolicy"]
+      resources = [var.automated_reasoning_policy_version_arn]
+    }
+  }
   statement {
     sid       = "UseDataKey"
     actions   = ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
@@ -115,6 +152,7 @@ module "function" {
       APPROVALS_TABLE = var.approvals_table_name
     },
     var.enable_adversarial_fixtures ? { ADVERSARIAL_FIXTURES = "enabled" } : {},
+    var.guardrail_arn == null ? {} : { GUARDRAIL_ID = var.guardrail_arn, GUARDRAIL_VERSION = var.guardrail_version },
   )
   role_policies = { tools = data.aws_iam_policy_document.tools.json }
 }

@@ -7,6 +7,31 @@ resource "aws_cognito_user_pool" "this" {
   mfa_configuration        = var.mfa_configuration
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
+  # Access token customization (the V2_0 pre token generation event) needs the Essentials tier.
+  user_pool_tier = "ESSENTIALS"
+
+  # The tenant of the user. An administrator sets it; the app client cannot write it (write_attributes below), so a user
+  # cannot choose a tenant. The pre token generation trigger copies it into the tokens as the tenant_id claim.
+  schema {
+    name                     = "tenant_id"
+    attribute_data_type      = "String"
+    mutable                  = true
+    developer_only_attribute = false
+    string_attribute_constraints {
+      min_length = 1
+      max_length = 128
+    }
+  }
+
+  dynamic "lambda_config" {
+    for_each = var.tenant_claim_trigger_enabled ? [1] : []
+    content {
+      pre_token_generation_config {
+        lambda_arn     = var.tenant_claim_lambda_arn
+        lambda_version = "V2_0"
+      }
+    }
+  }
 
   software_token_mfa_configuration {
     enabled = true
@@ -88,7 +113,9 @@ resource "aws_cognito_user_pool_client" "web" {
 
   explicit_auth_flows           = ["ALLOW_REFRESH_TOKEN_AUTH"]
   prevent_user_existence_errors = "ENABLED"
-  enable_token_revocation       = true
+  # Users may change these. custom:tenant_id is not among them: only an administrator sets the tenant.
+  write_attributes        = ["email", "name"]
+  enable_token_revocation = true
 
   access_token_validity  = 60
   id_token_validity      = 60
@@ -100,4 +127,20 @@ resource "aws_cognito_user_pool_client" "web" {
   }
 
   depends_on = [aws_cognito_resource_server.shield]
+}
+
+check "tenant_claim_trigger" {
+  assert {
+    condition     = !var.tenant_claim_trigger_enabled || var.tenant_claim_lambda_arn != null
+    error_message = "tenant_claim_trigger_enabled needs tenant_claim_lambda_arn."
+  }
+}
+
+resource "aws_lambda_permission" "tenant_claim" {
+  count         = var.tenant_claim_trigger_enabled ? 1 : 0
+  statement_id  = "CognitoPreTokenGeneration"
+  action        = "lambda:InvokeFunction"
+  function_name = var.tenant_claim_lambda_arn
+  principal     = "cognito-idp.amazonaws.com"
+  source_arn    = aws_cognito_user_pool.this.arn
 }

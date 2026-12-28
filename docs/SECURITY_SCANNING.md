@@ -11,7 +11,7 @@ and `4b6cffd`). See "Not verified".
 
 | Scan | Tool | Covers | Fails on |
 |---|---|---|---|
-| Python dependencies | `pip-audit` 2.10.1 | The versions in `uv.lock`, groups and extras included (the agent images install the extras). | Any known vulnerability. There is no Python baseline: the lock is clean. |
+| Python dependencies | `pip-audit` 2.10.1 | The versions in `uv.lock`, groups and extras included (the agent images install the extras). | A vulnerability that is not in `security/python-audit-baseline.json` (new). The lock was clean until a pillow advisory appeared on 2026-12-22 with no fixed version. |
 | JavaScript dependencies | `pnpm audit --prod` | The production dependencies of the frontend and the CDK stack (`pnpm-lock.yaml`). | A finding of severity high or critical that is not in `security/js-audit-baseline.json`. |
 | Terraform | `checkov` 3.4.15 | `infra/terraform` and its modules, tests and `.terraform` directories excluded. | A failed check on a resource that is not in `security/checkov-baseline.json`. |
 
@@ -32,7 +32,8 @@ A scanner that fails on every old finding gets turned off, and one that never fa
   has to be read again, and the date moved by a person who did.
 - An entry that **no longer matches a finding** is a warning. Remove it.
 
-Each entry has a `reason`. For checkov the entry is a check ID with the resources it applies to, so a new resource that
+Each entry has a `reason`. For pip-audit and pnpm the entry is an advisory ID (pip-audit matches the ID or any alias,
+so a GHSA entry covers its CVE). For checkov the entry is a check ID with the resources it applies to, so a new resource that
 fails the same check is a new finding. To add or change an entry, run the scan on your machine, read the finding, write
 the reason, and set `reviewBy` no more than three months ahead.
 

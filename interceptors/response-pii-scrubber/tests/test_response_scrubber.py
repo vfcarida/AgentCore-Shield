@@ -203,3 +203,13 @@ def test_logs_contain_counts_not_values(caplog):
     with caplog.at_level("WARNING"):
         handler.lambda_handler(response_event(tool_result(f"{SSN} {AWS_KEY}")), None)
     assert SSN not in caplog.text and AWS_KEY not in caplog.text
+
+
+def test_a_2026_07_28_result_keeps_its_server_meta_next_to_the_redaction_counts():
+    """MCP 2026-07-28 servers identify themselves in each result's _meta; the scrubber must not drop it."""
+    server_info = {"name": "shield-tools", "version": "1"}
+    body = tool_result(f"ssn {SSN}", _meta={"io.modelcontextprotocol/serverInfo": server_info})
+    out = transformed(handler.lambda_handler(response_event(body), None))
+    meta = out["body"]["result"]["_meta"]
+    assert meta["io.modelcontextprotocol/serverInfo"] == server_info
+    assert meta["shield"]["redactions"] == {"US_SSN": 1}

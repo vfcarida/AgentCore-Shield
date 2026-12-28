@@ -130,7 +130,7 @@ export class RuntimeV2 extends Construct {
         { Sid: "WorkloadAccessToken", Effect: "Allow", Action: ["bedrock-agentcore:GetWorkloadAccessToken", "bedrock-agentcore:GetWorkloadAccessTokenForJWT"], Resource: [identity, `${identity}/workload-identity/${names[key]}-*`] },
         { Sid: "NoUserIdTokens", Effect: "Deny", Action: "bedrock-agentcore:GetWorkloadAccessTokenForUserId", Resource: "*" },
         // SSM warm-up: large configuration lives in SSM because of the V2 environment size limit.
-        { Sid: "ReadConfig", Effect: "Allow", Action: ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"], Resource: `arn:${partition}:ssm:${region}:${account}:parameter${ssmPrefix}/${key}/*` },
+        { Sid: "ReadConfig", Effect: "Allow", Action: ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"], Resource: [`arn:${partition}:ssm:${region}:${account}:parameter${ssmPrefix}/${key}`, `arn:${partition}:ssm:${region}:${account}:parameter${ssmPrefix}/${key}/*`] },
         { Sid: "DecryptConfigAndData", Effect: "Allow", Action: "kms:Decrypt", Resource: props.kmsKeyArn, Condition: { StringEquals: { "kms:ViaService": [`ssm.${region}.amazonaws.com`, `s3vectors.${region}.amazonaws.com`] } } },
       ];
       if ((r.bedrockModelArns ?? []).length > 0) s.push({ Sid: "InvokeModels", Effect: "Allow", Action: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"], Resource: [...(r.bedrockModelArns ?? [])] });
@@ -172,7 +172,8 @@ export class RuntimeV2 extends Construct {
         ...((r.inboundAuth ?? "iam") === "jwt"
           ? { authorizerConfiguration: { customJwtAuthorizer: { discoveryUrl: props.jwtDiscoveryUrl, allowedClients: [...props.jwtAllowedClients] } } }
           : {}),
-        requestHeaderConfiguration: { requestHeaderAllowlist: [...(r.requestHeaderAllowlist ?? DEFAULT_HEADER_ALLOWLIST)] },
+        // Authorization is accepted in the allowlist only for a JWT runtime (first live apply); mirrors runtime-v2/main.tf.
+        requestHeaderConfiguration: { requestHeaderAllowlist: [...(r.requestHeaderAllowlist ?? DEFAULT_HEADER_ALLOWLIST)].filter((h) => (r.inboundAuth ?? "iam") === "jwt" || h.toLowerCase() !== "authorization") },
         // SHIELD_SSM_PREFIX is the bootstrap variable the agents read (runtime_support.BOOTSTRAP_ENV_VARS); it is set
         // here so it always matches the ReadConfig scope of the execution role.
         environmentVariables: { ...(r.environmentVariables ?? {}), SHIELD_SSM_PREFIX: `${ssmPrefix}/${key}` },

@@ -143,6 +143,34 @@ reporting. Each run sends one request with no credentials and expects a denial i
 **Do.** Fix the cause. If the canary itself is wrong (the Gateway was changed on purpose and now answers another
 status), change the script and its test, not the alarm.
 
+## Policy-mode change
+
+**What it means.** The EventBridge rule `<prefix>-policy-changes` saw one of `UpdateGateway`, `DeleteGateway`,
+`CreatePolicy`, `UpdatePolicy`, `DeletePolicy`, `UpdatePolicyEngine` or `DeletePolicyEngine` in CloudTrail. The message on
+the alerts topic is the CloudTrail event. `UpdateGateway` is the call that can switch the policy engine from `ENFORCE` to
+`LOG_ONLY` or detach it; with `LOG_ONLY` every Cedar decision is logged and nothing is denied. A deploy also raises this
+alert, so the first question is whether a deploy was running.
+
+**Check first.**
+
+1. Who made the call: `detail.userIdentity.arn` in the event. Was it the deploy role, during a planned change?
+2. What the Gateway looks like now: `aws bedrock-agentcore-control get-gateway --gateway-identifier <id>`; look at
+   `policyEngineConfiguration` (mode `ENFORCE`, the engine ARN of this stack).
+3. For a policy call: `aws bedrock-agentcore-control list-policies --policy-engine-id <id>` and compare the names with
+   `output.policy_names` of Terraform (or the CDK template).
+
+**Do.**
+
+- If the change was not planned, apply the stack again from the reviewed commit (`terraform apply` or `cdk deploy`):
+  it sets `ENFORCE` and the policies back. Then treat the principal that made the call as compromised: rotate its
+  credentials and read CloudTrail for its other calls.
+- To deny the call next time instead of only seeing it, turn on the policy-mode guard SCP: `enable_org_scps = true` and
+  `policy_admin_principal_arn = "<the role that runs Terraform>"` (CDK: `approvedMcpServicePrincipal` and
+  `policyAdminPrincipalArn`). Only that principal may then make the seven calls. Apply it from the Organizations
+  management account; an SCP does not apply to that account itself. A wrong ARN locks every deployer out of the Gateway:
+  test on a sandbox OU first.
+- Do not turn the alert off because deploys raise it. Filter by `userIdentity.arn` in the subscriber instead.
+
 ## A payment waits for approval too long
 
 Not an alarm. The approval workflow has its own notification topic, separate from the alerts topic, so approval details
@@ -160,5 +188,8 @@ the approver.
 ## Not verified
 
 - No alarm on this page has fired in a real account. The steps follow how the stack is built, not an incident.
+- The policy-change rule assumes AgentCore control-plane calls reach EventBridge as `AWS API Call via CloudTrail` events
+  with `eventSource` `bedrock-agentcore.amazonaws.com`. No such event has been received. The CLI commands in
+  "Policy-mode change" were not run.
 - The dashboard rows and widgets are named as the templates define them. They have not been seen with data.
 - No on-call rota, escalation path or communication plan is defined here. Those belong to the adopting organization.

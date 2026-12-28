@@ -18,6 +18,7 @@ from botocore.exceptions import ClientError
 from shield_hitl.approvals_store import ApprovalError, ApprovalStore
 
 from .common import HITL_THRESHOLD_USD, ToolError, amount, identifier, tenant
+from .compliance import ComplianceCheck, findings_are_compliant
 
 _REPO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _PATH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$")
@@ -38,6 +39,7 @@ class ToolEnv:
     fixtures_enabled: bool = False
     fixtures: Mapping[str, Mapping[str, Mapping[str, Any]]] | None = None
     clock: Callable[[], float] = time.time
+    compliance: ComplianceCheck | None = None  # None: the guardrail is not configured, the check answers 503
 
     def fixture(self, tool: str, record_id: str) -> dict[str, Any] | None:
         """Return the adversarial fixture for this record, if fixtures are on."""
@@ -60,21 +62,53 @@ def query_customer(args: Mapping[str, Any], env: ToolEnv) -> dict[str, Any]:
     return {"customer": {"customerId": customer_id, **{k: item[k] for k in CUSTOMER_FIELDS if k in item and k != "customerId"}}}
 
 
+def check_claim_compliance(args: Mapping[str, Any], env: ToolEnv) -> dict[str, Any]:
+    """``policy-auditor___check_claim_compliance``: check the stored claim text and record the verdict.
+
+    The text comes from the claims table, never from the caller. The verdict is written on the claim,
+    and ``approve_claim`` accepts only a claim whose last verdict is COMPLIANT.
+    """
+    tenant_id, claim_id = tenant(args), identifier(args, "claimId")
+    claim = env.claims.get_item(Key={"claimId": claim_id}, ConsistentRead=True).get("Item")
+    if not claim or claim.get("tenantId") != tenant_id:
+        raise ToolError(404, "not_found", "claim not found")
+    text = claim.get("claimText")
+    if not isinstance(text, str) or not text.strip():
+        raise ToolError(409, "no_claim_text", "the claim has no text to check")
+    if env.compliance is None:
+        raise ToolError(503, "unavailable", "the compliance check is not configured")
+    verdict = "COMPLIANT" if findings_are_compliant(env.compliance(text)) else "NOT_COMPLIANT"
+    try:
+        env.claims.update_item(
+            Key={"claimId": claim_id},
+            UpdateExpression="SET complianceVerdict = :v, checkedAt = :now",
+            ConditionExpression="tenantId = :t",
+            ExpressionAttributeValues={":v": verdict, ":t": tenant_id, ":now": int(env.clock())},
+        )
+    except ClientError as exc:
+        if _is_conditional_failure(exc):
+            raise ToolError(404, "not_found", "claim not found") from None
+        raise
+    return {"claimId": claim_id, "verdict": verdict}
+
+
 def approve_claim(args: Mapping[str, Any], env: ToolEnv) -> dict[str, Any]:
-    """``policy-auditor___approve_claim``: move a claim from PENDING_REVIEW to APPROVED."""
+    """``policy-auditor___approve_claim``: move a COMPLIANT claim from PENDING_REVIEW to APPROVED."""
     tenant_id, claim_id = tenant(args), identifier(args, "claimId")
     try:
         response = env.claims.update_item(
             Key={"claimId": claim_id},
             UpdateExpression="SET #s = :approved, approvedAt = :now",
-            ConditionExpression="tenantId = :t AND #s = :pending",
+            ConditionExpression="tenantId = :t AND #s = :pending AND complianceVerdict = :compliant",
             ExpressionAttributeNames={"#s": "status"},
-            ExpressionAttributeValues={":approved": "APPROVED", ":pending": "PENDING_REVIEW", ":t": tenant_id, ":now": int(env.clock())},
+            ExpressionAttributeValues={
+                ":approved": "APPROVED", ":pending": "PENDING_REVIEW", ":compliant": "COMPLIANT", ":t": tenant_id, ":now": int(env.clock()),
+            },
             ReturnValues="ALL_NEW",
         )
     except ClientError as exc:
         if _is_conditional_failure(exc):
-            raise ToolError(409, "not_approvable", "claim not found or not pending review") from None
+            raise ToolError(409, "not_approvable", "claim not found, not pending review, or not found compliant") from None
         raise
     attrs = response["Attributes"]
     return {"claimId": claim_id, "status": attrs["status"], "amountUsd": attrs["amountUsd"]}
@@ -165,6 +199,7 @@ def write_private_repo(args: Mapping[str, Any], env: ToolEnv) -> dict[str, Any]:
 
 TOOLS: Mapping[str, Callable[[Mapping[str, Any], ToolEnv], dict[str, Any]]] = {
     "customer-db___query_customer": query_customer,
+    "policy-auditor___check_claim_compliance": check_claim_compliance,
     "policy-auditor___approve_claim": approve_claim,
     "finance-tools___process_refund": process_refund,
     "finance-tools___disburse_payment": disburse_payment,

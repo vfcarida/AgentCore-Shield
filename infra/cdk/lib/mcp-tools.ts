@@ -28,6 +28,14 @@ export interface McpToolsProps extends FunctionSettings {
   readonly timeoutSeconds?: number;
   /** Serve the adversarial tool outputs of the red-team fixtures. Only for a red-team stack. */
   readonly enableAdversarialFixtures?: boolean;
+  /** Guardrail with the Automated Reasoning refund policy, for policy-auditor___check_claim_compliance. Undefined: the check answers 503. */
+  readonly guardrailArn?: string;
+  /** Pinned guardrail version. Needed when guardrailArn is set. */
+  readonly guardrailVersion?: string;
+  /** Cross-Region guardrail profile (for example us.guardrail.v1:0). ApplyGuardrail needs the permission on it in every destination Region. */
+  readonly guardrailProfileId?: string;
+  /** Versioned Automated Reasoning policy ARN of the guardrail. ApplyGuardrail needs bedrock:InvokeAutomatedReasoningPolicy on it. */
+  readonly automatedReasoningPolicyVersionArn?: string;
 }
 
 export class McpTools extends Construct {
@@ -58,6 +66,9 @@ export class McpTools extends Construct {
     const arn = (key: string): string => (tables.get(key) as dynamodb.CfnTable).attrArn;
     const name = (key: string): string => `${prefix}-tools-${key}`;
 
+    if ((props.guardrailArn === undefined) !== (props.guardrailVersion === undefined)) {
+      throw new Error("guardrailArn and guardrailVersion are set together.");
+    }
     // Least privilege by table, from what tools.py does with each one.
     const policy = {
       Version: "2012-10-17",
@@ -68,6 +79,23 @@ export class McpTools extends Construct {
         // Spend a human approval token: look it up by its hash, then mark it used.
         { Sid: "SpendApprovals", Effect: "Allow", Action: ["dynamodb:GetItem", "dynamodb:UpdateItem"], Resource: props.approvalsTableArn },
         { Sid: "FindApprovalByTokenHash", Effect: "Allow", Action: ["dynamodb:Query"], Resource: `${props.approvalsTableArn}/index/token-hash-index` },
+        // The claim compliance check applies the pinned guardrail to the stored claim text. A cross-Region profile needs the
+        // permission in each destination Region, and the Automated Reasoning policy needs InvokeAutomatedReasoningPolicy:
+        // without them ApplyGuardrail answered ValidationException (first live run). Mirrors modules/mcp-tools/main.tf.
+        ...(props.guardrailArn !== undefined
+          ? [{
+              Sid: "ApplyClaimGuardrail", Effect: "Allow", Action: ["bedrock:ApplyGuardrail"],
+              Resource: [props.guardrailArn, ...(props.guardrailProfileId !== undefined ? [`arn:${Stack.of(this).partition}:bedrock:*:${Stack.of(this).account}:guardrail-profile/${props.guardrailProfileId}`] : [])],
+            }]
+          : []),
+        // The guardrail and its Automated Reasoning policy are encrypted with the data key; Bedrock decrypts them with the
+        // caller's permission.
+        ...(props.guardrailArn !== undefined
+          ? [{ Sid: "DecryptGuardrail", Effect: "Allow", Action: "kms:Decrypt", Resource: props.kmsKeyArn, Condition: { StringEquals: { "kms:ViaService": `bedrock.${Stack.of(this).region}.amazonaws.com` } } }]
+          : []),
+        ...(props.guardrailArn !== undefined && props.automatedReasoningPolicyVersionArn !== undefined
+          ? [{ Sid: "InvokeClaimReasoningPolicy", Effect: "Allow", Action: "bedrock:InvokeAutomatedReasoningPolicy", Resource: props.automatedReasoningPolicyVersionArn }]
+          : []),
         {
           Sid: "UseDataKey", Effect: "Allow", Action: ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"], Resource: props.kmsKeyArn,
           Condition: { StringEquals: { "kms:ViaService": `dynamodb.${region}.amazonaws.com` } },
@@ -90,6 +118,7 @@ export class McpTools extends Construct {
         REPO_TABLE: name("repo"),
         APPROVALS_TABLE: props.approvalsTableName,
         ...(props.enableAdversarialFixtures ? { ADVERSARIAL_FIXTURES: "enabled" } : {}),
+        ...(props.guardrailArn !== undefined ? { GUARDRAIL_ID: props.guardrailArn, GUARDRAIL_VERSION: props.guardrailVersion as string } : {}),
       },
       rolePolicies: { tools: policy },
     });

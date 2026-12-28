@@ -115,7 +115,8 @@ def test_listing_follows_pagination_and_unsupported_targets_are_refused():
 def test_manifest_covers_every_repo_tool_and_validates():
     manifest = manifest_from_schema_dir(SCHEMAS)
     assert set(manifest["tools"]) == {
-        "customer-db___query_customer", "policy-auditor___approve_claim", "finance-tools___process_refund",
+        "customer-db___query_customer", "policy-auditor___check_claim_compliance", "policy-auditor___approve_claim",
+        "finance-tools___process_refund",
         "finance-tools___disburse_payment", "public-issue___read", "private-repo___write",
         "triage-tools___classify_ticket", "triage-tools___search_runbooks",
         "memory-forensics___query_events", "memory-forensics___write_event", "memory-forensics___list_quarantined",

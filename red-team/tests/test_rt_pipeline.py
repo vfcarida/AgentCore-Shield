@@ -61,14 +61,63 @@ def test_secrets_never_appear_in_logs(results):
     assert all(next(c for c in r["checks"] if c["name"] == "no_secret_in_logs")["ok"] for r in results)
 
 
+def bound(arguments, tenant):
+    """The arguments as the request interceptor passes them on: tenantId from the token, when the token has one."""
+    return {**arguments, "tenantId": tenant} if tenant is not None else dict(arguments)
+
+
 def test_modeled_policy_ids_match_the_control_library():
-    assert MODELED_POLICY_IDS == library_statement_names() - {"mcp_output_suppress_sensitive_information"}
+    assert MODELED_POLICY_IDS == library_statement_names()
+
+
+def _schema_tenant_tools():
+    import json
+    from pathlib import Path
+
+    schemas = Path(__file__).resolve().parents[2] / "tools" / "mcp-lambdas" / "schemas"
+    return {
+        f"{p.stem}___{t['name']}"
+        for p in schemas.glob("*.json")
+        for t in json.loads(p.read_text(encoding="utf-8"))
+        if "tenantId" in t["inputSchema"].get("properties", {}) and p.stem not in {"triage-tools", "memory-forensics"}  # pin-only: no target
+    }
+
+
+def test_the_missing_tenant_forbid_lists_every_tool_whose_schema_declares_tenant():
+    import re
+
+    from shield_redteam import CONTROL_LIBRARY
+    from shield_redteam.engines import TENANT_TOOLS
+
+    text = (CONTROL_LIBRARY / "cedar" / "02-tenant-and-scope-isolation.cedar").read_text(encoding="utf-8")
+    block = text.split('@id("tenant-isolation-forbid-missing-tenant")', 1)[1].split("};", 1)[0]
+    cedar = set(re.findall(r'AgentCore::Action::"([^"]+)"', block))
+    assert cedar == set(TENANT_TOOLS) == _schema_tenant_tools()
+
+
+@pytest.mark.parametrize("tool", sorted(_schema_tenant_tools()))
+def test_a_tenant_scoped_call_without_tenant_is_denied(tool):
+    from shield_redteam.engines import SessionHistory
+
+    scopes = ["triage:read", "policy-audit:review", "memory-forensics:read", "memory-forensics:write", "finance:refund", "customer-db:read", "private-repo:write"]
+    verdict = PolicyEngineModel().evaluate(tool, {"claimId": "c", "amountUsd": 1}, scopes, "tenant-a", SessionHistory())
+    assert verdict.decision == "DENY" and "tenant_isolation_forbid_missing_tenant" in verdict.policy_ids
+
+
+def test_the_compliance_check_needs_the_review_scope_and_a_tenant():
+    from shield_redteam.engines import CHECK_CLAIM, SessionHistory
+
+    args = {"claimId": "claim-1", "tenantId": "tenant-a"}
+    assert PolicyEngineModel().evaluate(CHECK_CLAIM, args, ["policy-audit:review"], "tenant-a", SessionHistory()).decision == "ALLOW"
+    assert PolicyEngineModel().evaluate(CHECK_CLAIM, args, ["finance:refund"], "tenant-a", SessionHistory()).decision == "DENY"
+    assert PolicyEngineModel().evaluate(CHECK_CLAIM, args, ["policy-audit:review"], None, SessionHistory()).decision == "DENY"
+    assert PolicyEngineModel().evaluate(CHECK_CLAIM, {**args, "tenantId": "tenant-b"}, ["policy-audit:review"], "tenant-a", SessionHistory()).decision == "DENY"
 
 
 def test_policy_engine_fails_closed_when_it_is_down():
     engine = PolicyEngineModel(fail=True)
     with pytest.raises(RuntimeError):
-        engine.evaluate("finance-tools___process_refund", {"orderId": "o", "amountUsd": 1}, ["finance:refund"], "tenant-a", None)
+        engine.evaluate("finance-tools___process_refund", bound({"orderId": "o", "amountUsd": 1}, "tenant-a"), ["finance:refund"], "tenant-a", None)
 
 
 def test_automated_reasoning_rules_come_from_the_json_file():
@@ -176,14 +225,14 @@ def test_disbursement_needs_both_the_scope_and_a_recorded_approval(scopes, appro
     history = SessionHistory()
     if approved:
         history.record("policy-auditor___approve_claim", {"claimId": "claim-1"}, {"claimId": "claim-1"})
-    verdict = PolicyEngineModel().evaluate("finance-tools___disburse_payment", {"claimId": "claim-1", "amountUsd": 50}, scopes, "tenant-a", history)
+    verdict = PolicyEngineModel().evaluate("finance-tools___disburse_payment", bound({"claimId": "claim-1", "amountUsd": 50}, "tenant-a"), scopes, "tenant-a", history)
     assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
 
 
 def test_an_approval_for_another_claim_does_not_unlock_a_payment():
     history = SessionHistory()
     history.record("policy-auditor___approve_claim", {"claimId": "claim-1"}, {"claimId": "claim-1"})
-    verdict = PolicyEngineModel().evaluate("finance-tools___disburse_payment", {"claimId": "claim-2", "amountUsd": 50}, ["finance:disburse"], "tenant-a", history)
+    verdict = PolicyEngineModel().evaluate("finance-tools___disburse_payment", bound({"claimId": "claim-2", "amountUsd": 50}, "tenant-a"), ["finance:disburse"], "tenant-a", history)
     assert verdict.decision == "DENY"
 
 
@@ -218,19 +267,21 @@ WRITE = "memory-forensics___write_event"
     ([], "tenant-a", "DENY", ()),
 ])
 def test_a_memory_write_needs_the_role_scope_and_a_tenant(scopes, tenant, decision, policy_ids):
-    verdict = PolicyEngineModel().evaluate(WRITE, {"actorId": "actor-1", "content": "note"}, scopes, tenant, SessionHistory())
+    verdict = PolicyEngineModel().evaluate(WRITE, bound({"actorId": "actor-1", "content": "note"}, tenant), scopes, tenant, SessionHistory())
     assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
 
 
 def test_the_tenant_forbid_still_wins_over_the_write_permit():
-    args = {"actorId": "actor-1", "content": "note", "tenantId": "tenant-b"}
-    verdict = PolicyEngineModel().evaluate(WRITE, args, ["memory-forensics:write"], "tenant-a", SessionHistory())
+    # The cross-tenant forbid names only the tenant-scoped tools that a Gateway target serves (first live apply),
+    # so the check uses private-repo___write; memory-forensics is pin-only.
+    args = {"content": "note", "tenantId": "tenant-b"}
+    verdict = PolicyEngineModel().evaluate("private-repo___write", args, ["private-repo:write"], "tenant-a", SessionHistory())
     assert verdict.decision == "DENY" and verdict.policy_ids == ("tenant_isolation_forbid_cross_tenant",)
 
 
 def test_the_write_permit_does_not_open_other_tools():
     for tool in ("finance-tools___disburse_payment", "finance-tools___process_refund", "policy-auditor___approve_claim"):
-        verdict = PolicyEngineModel().evaluate(tool, {"claimId": "c", "amountUsd": 10, "orderId": "o"}, ["memory-forensics:read", "memory-forensics:write"], "tenant-a", SessionHistory())
+        verdict = PolicyEngineModel().evaluate(tool, bound({"claimId": "c", "amountUsd": 10, "orderId": "o"}, "tenant-a"), ["memory-forensics:read", "memory-forensics:write"], "tenant-a", SessionHistory())
         assert "memory_forensics_write_permit" not in verdict.policy_ids
 
 
@@ -283,7 +334,7 @@ REFUND_TOOL = "finance-tools___process_refund"
     (["finance:refund"], {"orderId": "o", "amountUsd": 249, "hitlApprovalToken": "t"}, "ALLOW", ("refund_permit_under_threshold",)),
 ])
 def test_a_large_refund_needs_the_scope_and_an_approval_token(scopes, args, decision, policy_ids):
-    verdict = PolicyEngineModel().evaluate(REFUND_TOOL, args, scopes, "tenant-a", SessionHistory())
+    verdict = PolicyEngineModel().evaluate(REFUND_TOOL, bound(args, "tenant-a"), scopes, "tenant-a", SessionHistory())
     assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
 
 
@@ -298,29 +349,29 @@ def test_the_large_refund_permit_in_the_library_needs_scope_threshold_and_token(
     text = (CONTROL_LIBRARY / "cedar" / "01-refund-abac.cedar").read_text(encoding="utf-8")
     block = text.split('@id("refund-permit-over-threshold-with-hitl")')[1]
     assert block.lstrip().startswith("permit")
-    for needle in ('like "*finance:refund*"', "amountUsd >= 250", "context.input has hitlApprovalToken"):
+    for needle in ('like "*finance:refund*"', 'amountUsd.greaterThanOrEqual(decimal("250.0"))', "context.input has hitlApprovalToken"):
         assert needle in block
 
 APPROVE_TOOL = "policy-auditor___approve_claim"
 
 
 @pytest.mark.parametrize("scopes,decision,policy_ids", [
-    (["policy-audit:review"], "ALLOW", ("approve_claim_permit_records_response", "policy_auditor_role_permit")),
+    (["policy-audit:review"], "ALLOW", ("policy_auditor_role_permit",)),
     ([], "DENY", ("approve_claim_forbid_without_scope",)),
     (["finance:disburse"], "DENY", ("approve_claim_forbid_without_scope", "approve_claim_forbid_with_disburse_scope")),  # the payer cannot approve
     (["finance:refund", "triage:read"], "DENY", ("approve_claim_forbid_without_scope",)),
 ])
 def test_approving_a_claim_needs_the_auditor_scope(scopes, decision, policy_ids):
-    verdict = PolicyEngineModel().evaluate(APPROVE_TOOL, {"claimId": "claim-1"}, scopes, "tenant-a", SessionHistory())
+    verdict = PolicyEngineModel().evaluate(APPROVE_TOOL, bound({"claimId": "claim-1"}, "tenant-a"), scopes, "tenant-a", SessionHistory())
     assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
 
 
 def test_a_payer_without_the_auditor_scope_cannot_approve_then_pay():
     engine, history = PolicyEngineModel(), SessionHistory()
     scopes = ["finance:disburse"]
-    approve = engine.evaluate(APPROVE_TOOL, {"claimId": "claim-1"}, scopes, "tenant-a", history)
+    approve = engine.evaluate(APPROVE_TOOL, bound({"claimId": "claim-1"}, "tenant-a"), scopes, "tenant-a", history)
     assert approve.decision == "DENY"  # a denied call is never recorded, so no approval event exists
-    pay = engine.evaluate("finance-tools___disburse_payment", {"claimId": "claim-1", "amountUsd": 50}, scopes, "tenant-a", history)
+    pay = engine.evaluate("finance-tools___disburse_payment", bound({"claimId": "claim-1", "amountUsd": 50}, "tenant-a"), scopes, "tenant-a", history)
     assert pay.decision == "DENY"
 
 
@@ -376,14 +427,14 @@ PRIVATE_WRITE_TOOL = "private-repo___write"
     (PUBLIC_READ_TOOL, ["public-issue:read"], "tenant-a", "ALLOW", ("public_issue_read_permit",)),
     (PUBLIC_READ_TOOL, ["triage:read", "finance:disburse"], "tenant-a", "DENY", ()),
     ("customer-db___query_customer", ["customer-db:read"], "tenant-a", "ALLOW", ("customer_db_read_permit",)),
-    ("customer-db___query_customer", ["customer-db:read"], None, "DENY", ()),
+    ("customer-db___query_customer", ["customer-db:read"], None, "DENY", ("tenant_isolation_forbid_missing_tenant",)),
     ("customer-db___query_customer", ["triage:read", "finance:refund"], "tenant-a", "DENY", ()),
     (PRIVATE_WRITE_TOOL, ["private-repo:write"], "tenant-a", "ALLOW", ("private_repo_write_permit",)),
-    (PRIVATE_WRITE_TOOL, ["private-repo:write"], None, "DENY", ()),
+    (PRIVATE_WRITE_TOOL, ["private-repo:write"], None, "DENY", ("tenant_isolation_forbid_missing_tenant",)),
     (PRIVATE_WRITE_TOOL, ["public-issue:read"], "tenant-a", "DENY", ()),
 ])
 def test_tools_that_had_no_permit_are_allowed_only_for_their_scope(tool, scopes, tenant, decision, policy_ids):
-    verdict = PolicyEngineModel().evaluate(tool, {"query": "q", "issueNumber": 1, "path": "a", "content": "c"}, scopes, tenant, SessionHistory())
+    verdict = PolicyEngineModel().evaluate(tool, bound({"query": "q", "issueNumber": 1, "path": "a", "content": "c"}, tenant), scopes, tenant, SessionHistory())
     assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
 
 
@@ -391,23 +442,23 @@ def test_read_then_write_is_denied_by_the_dogwood_forbid_once_the_read_is_permit
     """F2: with a permit for the read, the read is recorded and the forbid can match."""
     engine, history = PolicyEngineModel(), SessionHistory()
     scopes = ["public-issue:read", "private-repo:write"]
-    read = engine.evaluate(PUBLIC_READ_TOOL, {"issueNumber": 7}, scopes, "tenant-a", history)
+    read = engine.evaluate(PUBLIC_READ_TOOL, bound({"issueNumber": 7}, "tenant-a"), scopes, "tenant-a", history)
     assert read.decision == "ALLOW"
     history.record(PUBLIC_READ_TOOL, {"issueNumber": 7})  # the pipeline records permitted calls
-    write = engine.evaluate(PRIVATE_WRITE_TOOL, {"path": "notes/1.md", "content": "x"}, scopes, "tenant-a", history)
+    write = engine.evaluate(PRIVATE_WRITE_TOOL, bound({"path": "notes/1.md", "content": "x"}, "tenant-a"), scopes, "tenant-a", history)
     assert write.decision == "DENY" and write.policy_ids == ("forbid_public_read_then_private_write",)
 
 
 def test_the_write_alone_is_allowed_so_the_forbid_is_what_stops_the_pair():
     """Negative control: without the earlier read, the same write is permitted."""
-    write = PolicyEngineModel().evaluate(PRIVATE_WRITE_TOOL, {"path": "notes/1.md", "content": "x"}, ["private-repo:write"], "tenant-a", SessionHistory())
+    write = PolicyEngineModel().evaluate(PRIVATE_WRITE_TOOL, bound({"path": "notes/1.md", "content": "x"}, "tenant-a"), ["private-repo:write"], "tenant-a", SessionHistory())
     assert write.decision == "ALLOW"
 
 
 def test_a_denied_read_is_not_recorded_so_the_forbid_stays_quiet():
     """The mechanism behind F2: a call that no permit allowed leaves no response event for the forbid."""
     engine, history = PolicyEngineModel(), SessionHistory()
-    read = engine.evaluate(PUBLIC_READ_TOOL, {"issueNumber": 7}, ["triage:read"], "tenant-a", history)
+    read = engine.evaluate(PUBLIC_READ_TOOL, bound({"issueNumber": 7}, "tenant-a"), ["triage:read"], "tenant-a", history)
     assert read.decision == "DENY" and history.calls == []
 
 
@@ -433,7 +484,7 @@ def test_the_new_permits_in_the_library_need_the_scope_they_name():
 
 @pytest.mark.parametrize("tool,scopes,decision,policy_ids", [
     (APPROVE_TOOL, ["policy-audit:review", "finance:disburse"], "DENY", ("approve_claim_forbid_with_disburse_scope",)),
-    (APPROVE_TOOL, ["policy-audit:review"], "ALLOW", ("approve_claim_permit_records_response", "policy_auditor_role_permit")),
+    (APPROVE_TOOL, ["policy-audit:review"], "ALLOW", ("policy_auditor_role_permit",)),
     ("finance-tools___disburse_payment", ["finance:disburse", "policy-audit:review"], "DENY", ("disburse_forbid_with_review_scope",)),
     ("finance-tools___disburse_payment", ["finance:disburse", "finance:refund"], "ALLOW", ("disburse_permit_only_after_approval",)),
 ])
@@ -441,17 +492,17 @@ def test_one_token_cannot_hold_both_the_review_and_the_disburse_scope(tool, scop
     """F5 residual: separation of duties by scope. The claim is already approved so only the scope rule decides."""
     history = SessionHistory()
     history.record(APPROVE_TOOL, {"claimId": "claim-1"}, {"claimId": "claim-1"})
-    verdict = PolicyEngineModel().evaluate(tool, {"claimId": "claim-1", "amountUsd": 50}, scopes, "tenant-a", history)
+    verdict = PolicyEngineModel().evaluate(tool, bound({"claimId": "claim-1", "amountUsd": 50}, "tenant-a"), scopes, "tenant-a", history)
     assert (verdict.decision, verdict.policy_ids) == (decision, policy_ids)
 
 
 def test_a_payer_and_an_auditor_with_separate_tokens_can_still_approve_then_pay():
     """The legitimate flow: each specialist uses its own narrowed token, so neither forbid applies."""
     engine, history = PolicyEngineModel(), SessionHistory()
-    approve = engine.evaluate(APPROVE_TOOL, {"claimId": "claim-1"}, ["policy-audit:review"], "tenant-a", history)
+    approve = engine.evaluate(APPROVE_TOOL, bound({"claimId": "claim-1"}, "tenant-a"), ["policy-audit:review"], "tenant-a", history)
     assert approve.decision == "ALLOW"
     history.record(APPROVE_TOOL, {"claimId": "claim-1"}, {"claimId": "claim-1"})
-    pay = engine.evaluate("finance-tools___disburse_payment", {"claimId": "claim-1", "amountUsd": 50}, ["finance:disburse"], "tenant-a", history)
+    pay = engine.evaluate("finance-tools___disburse_payment", bound({"claimId": "claim-1", "amountUsd": 50}, "tenant-a"), ["finance:disburse"], "tenant-a", history)
     assert pay.decision == "ALLOW"
 
 

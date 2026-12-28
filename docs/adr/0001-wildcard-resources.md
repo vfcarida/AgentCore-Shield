@@ -30,6 +30,7 @@ The following wildcards are allowed. Anything not listed here stays forbidden.
 | `modules/security-foundation/kms.tf` | Service statements on `*` (S3 Vectors indexing, CloudWatch Logs) | In a key policy `Resource` is the key itself. Each statement is narrowed by `aws:SourceAccount`, `aws:SourceArn`, or encryption-context conditions. |
 | `modules/audit-trail/main.tf`, `lib/audit-trail.ts` | Key policy `kms:*` for the account root on `*`, and `kms:GenerateDataKey*`, `kms:DescribeKey` for `cloudtrail.amazonaws.com` on `*` | The standard KMS root statement, and the statement CloudTrail needs to encrypt its files. In a key policy `*` means this key. The CloudTrail statement is narrowed to one trail by `aws:SourceArn` and the encryption context. |
 | `modules/canary/main.tf`, `lib/canary.ts` | `cloudwatch:PutMetricData` on `*` (canary role) | No resource-level permissions. It is limited by the condition `cloudwatch:namespace = CloudWatchSynthetics`. |
+| `modules/gateway-policy/iam.tf`, `lib/gateway-policy.ts` | `bedrock:InvokeGuardrailChecks` on `*` (MCP Gateway role) | Added 2026-12-21 after the first live run, approved by the repository owner on 2026-12-24. Policy in AgentCore calls it to score the guardrail forbid; the AWS permission reference for guardrails in policies grants it on `*`. Only the MCP Gateway role has it. |
 | `modules/registry-obs` | Admin persona allow on `arn:aws:agent-registry:<region>:<account>:*` | `CreateRegistry` has no registry ARN before the registry exists (spec 05, `registry_governance.persona_policy`). The scope is one account and one Region. |
 | `control-library/iam-scp/memory-gateway-only-resource-policy.json` | `bedrock-agentcore:*` for the Gateway role on one Memory ARN | Spec 03 control. The resource is a single Memory, and the condition `aws:SourceArn` is the Gateway. |
 
@@ -44,6 +45,7 @@ The following wildcards are allowed. Anything not listed here stays forbidden.
 | `modules/canary/main.tf`, `lib/canary.ts` | Deny `s3:*` without TLS, principal `*` | The standard TLS-only bucket policy, for the canary artifacts. |
 | `modules/memory-s3vectors/s3vectors.tf` | Deny vector reads and writes to principal `*` except the listed roles | This is how a bucket policy restricts access to named roles. |
 | `control-library/iam-scp/org-mcp-governance-scp.json` | Deny `*` on `*` when called through an unapproved AWS MCP service | Spec 03 control. An SCP deny must cover every action to block a shadow MCP server. |
+| `control-library/iam-scp/policy-mode-guard-scp.json` | Deny seven Gateway and policy-engine write actions on `*` to every principal but the admin | The deny must hold for every Gateway and engine in the accounts it is attached to, including ones created later. It only removes access. |
 
 ### Conditions (not resources)
 

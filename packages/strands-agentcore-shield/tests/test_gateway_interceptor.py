@@ -46,6 +46,33 @@ def test_parse_request_and_response_events():
     assert res.point == "RESPONSE" and res.response.status_code == 403 and res.response.streaming
 
 
+def test_a_fail_closed_answer_echoes_the_request_id_even_if_the_event_does_not_parse():
+    # The live Gateway refuses a JSON-RPC error with "id": null as an invalid interceptor response.
+    event = {"interceptorInputVersion": "1.0", "mcp": {"gatewayRequest": {"body": {"jsonrpc": "2.0", "id": 7}}, "gatewayResponse": "x"}}
+    out = run_request_chain(event, [])
+    assert out["mcp"]["transformedGatewayResponse"]["body"]["id"] == 7
+    out = run_response_transform(event, lambda parsed, response: {})
+    assert out["mcp"]["transformedGatewayResponse"]["body"]["id"] == 7
+
+
+def test_a_response_event_whose_gateway_response_is_null_is_refused_not_passed_on():
+    # Null means absent (the live REQUEST event has it). A RESPONSE interceptor that gets such an event must fail closed
+    # and never return the body unscrubbed.
+    event = request_event()
+    event["mcp"]["gatewayResponse"] = None
+    out = run_response_transform(event, lambda parsed, response: response_output({"jsonrpc": "2.0", "id": 7, "result": {}}))
+    assert out["mcp"]["transformedGatewayResponse"]["statusCode"] == 502
+    assert out["mcp"]["transformedGatewayResponse"]["body"]["error"]["code"] == -32004
+
+
+def test_a_request_event_with_a_null_gateway_response_is_a_request():
+    # The live Gateway sends "gatewayResponse": null in REQUEST events (first live run).
+    event = request_event()
+    event["mcp"]["gatewayResponse"] = None
+    parsed = parse_event(event)
+    assert parsed.point == "REQUEST" and parsed.response is None
+
+
 @pytest.mark.parametrize(
     "event",
     [

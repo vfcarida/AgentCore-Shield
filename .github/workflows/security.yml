@@ -35,8 +35,10 @@ jobs:
           version: ${{ env.UV_VERSION }}
       - name: Export the locked dependencies, extras included (the agent images install them)
         run: uv export --frozen --no-hashes --all-groups --all-extras --no-emit-workspace -o "$RUNNER_TEMP/requirements.txt"
-      - name: Known vulnerabilities in the locked versions
-        run: uv tool run --from "pip-audit==${PIP_AUDIT_VERSION}" pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --progress-spinner off
+      - name: Known vulnerabilities in the locked versions (pip-audit exits non-zero when it finds any; the baseline decides)
+        run: uv tool run --from "pip-audit==${PIP_AUDIT_VERSION}" pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --progress-spinner off -f json -o "$RUNNER_TEMP/pip-audit.json" || true
+      - name: Fail on a finding that is not in the baseline
+        run: python3 scripts/security_baseline.py python --report "$RUNNER_TEMP/pip-audit.json" --baseline security/python-audit-baseline.json
   javascript-dependencies:
     name: JavaScript dependencies (pnpm audit)
     runs-on: ubuntu-latest

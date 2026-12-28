@@ -9,7 +9,7 @@ All examples use the `<<gateway_arn>>` sentinel that `control-library/` declares
 | `// definition.cedar` | `definition.cedar` | Standard Cedar: `permit`, `forbid`, `when { ... }` |
 | `// definition.policy` | `definition.policy` | Guardrails (`when guardrails`), Dogwood temporal rules (`when temporal`), `suppressOutput` |
 
-A statement uses one condition kind: standard, `when guardrails`, or `when temporal`. Do not combine them in one statement. Run both engines in `ENFORCE` mode with validation `FAIL_ON_ANY_FINDINGS`.
+A statement uses one condition kind: standard, `when guardrails`, or `when temporal`. Do not combine them in one statement. Run both engines in `ENFORCE` mode with validation `FAIL_ON_ANY_FINDINGS`. A forbid that invokes a guardrail must name its actions and is validated with `IGNORE_ALL_FINDINGS`. `suppressOutput` needs an output field that the tool declares in an output schema.
 
 ## Default deny and one permit per role
 

@@ -66,6 +66,11 @@ LAMBDAS: dict[str, dict[str, object]] = {
         "handler": "registry_publisher.handler.lambda_handler",
         "packages": [SDK, "tools/registry-publisher"],
     },
+    # Cognito pre token generation trigger: the tenant claim. Standard library only (Cognito allows 5 seconds).
+    "tenant-claim": {
+        "handler": "shield_tenant_claim.handler.lambda_handler",
+        "packages": ["tools/cognito-tenant-claim"],
+    },
 }
 
 # The Lambda Python runtime ships these, so they stay out of the package.

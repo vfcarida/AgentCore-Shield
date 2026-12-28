@@ -4,7 +4,7 @@ import { App, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { ControlLibrary } from "../lib/control-renderer.js";
-import { GatewayPolicy, type GatewayPolicyProps } from "../lib/gateway-policy.js";
+import { GatewayPolicy, IGNORE_FINDINGS_STATEMENTS, type GatewayPolicyProps } from "../lib/gateway-policy.js";
 import { loadConfig } from "../lib/config.js";
 import { CONTROL_LIBRARY_DIR, ShieldStack } from "../lib/shield-stack.js";
 
@@ -43,36 +43,90 @@ function terraformPolicyNames(): { cedar: string[]; policy: string[] } {
   return { cedar: names("keys(aws_bedrockagentcore_policy.cedar)"), policy: names("keys(awscc_bedrockagentcore_policy.policy)") };
 }
 
+/** The five schemas the tools Lambda serves; triage-tools and memory-forensics are pin-only (no target). */
+const SERVED = ["customer-db", "finance-tools", "policy-auditor", "private-repo", "public-issue"];
+const servedTargets = Object.fromEntries(
+  SERVED.map((name) => [name, { lambdaArn: "arn:aws:lambda:us-east-1:111122223333:function:shield-mcp-tools", toolSchemaFile: join(REPO, "tools", "mcp-lambdas", "schemas", `${name}.json`) }]),
+);
+
 describe("policies", () => {
-  const t = gateway();
+  const t = gateway({ mcpLambdaTargets: servedTargets, hitlStateMachineArn: STATE_MACHINE });
   const policies = Object.values(t.findResources("AWS::BedrockAgentCore::Policy")) as Array<{ Properties: Record<string, any> }>;
 
   it("has the same policy names as the Terraform module", () => {
     const expected = terraformPolicyNames();
     const names = policies.map((p) => p.Properties.Name as string);
-    expect(expected.cedar.length).toBeGreaterThanOrEqual(19);
-    expect(expected.policy).toHaveLength(5);
+    expect(expected.cedar).toHaveLength(16);
+    expect(expected.policy).toHaveLength(3);
     expect([...names].sort()).toEqual([...expected.cedar, ...expected.policy].sort());
   });
 
   it("carries standard Cedar in cedar policies and Guardrails and Dogwood in policy definitions, as in Terraform", () => {
     const withPolicy = policies.filter((p) => p.Properties.Definition.Policy !== undefined);
     const withCedar = policies.filter((p) => p.Properties.Definition.Cedar !== undefined);
-    expect(withPolicy).toHaveLength(5);
-    expect(withCedar).toHaveLength(policies.length - 5);
+    expect(withPolicy).toHaveLength(3);
+    expect(withCedar).toHaveLength(policies.length - 3);
     const clauses = withPolicy.filter((p) => /when (guardrails|temporal)/.test(JSON.stringify(p.Properties.Definition.Policy.Statement)));
-    expect(clauses).toHaveLength(4); // the fifth, approve-claim-permit-records-response, has no clause
+    expect(clauses).toHaveLength(3);
   });
 
-  it("enforces every policy with FAIL_ON_ANY_FINDINGS", () => {
-    expect(policies.every((p) => p.Properties.ValidationMode === "FAIL_ON_ANY_FINDINGS" && p.Properties.EnforcementMode === "ACTIVE")).toBe(true);
+  it("enforces every policy with FAIL_ON_ANY_FINDINGS, except the guardrail forbid", () => {
+    // A forbid that invokes a guardrail is refused under FAIL_ON_ANY_FINDINGS (first live apply), so the guardrails/ file uses IGNORE_ALL_FINDINGS.
+    const guardrail = policies.filter((p) => JSON.stringify(p.Properties.Definition).includes("when guardrails"));
+    expect(guardrail.length).toBeGreaterThan(0);
+    expect(guardrail.every((p) => p.Properties.ValidationMode === "IGNORE_ALL_FINDINGS")).toBe(true);
+    const rest = policies.filter((p) => !guardrail.includes(p));
+    expect(rest.every((p) => p.Properties.ValidationMode === "FAIL_ON_ANY_FINDINGS")).toBe(true);
+    expect(policies.every((p) => p.Properties.EnforcementMode === "ACTIVE")).toBe(true);
+  });
+
+  it("skips the statements whose tools have no target", () => {
+    const names = policies.map((p) => p.Properties.Name as string);
+    expect(names.some((n) => n.startsWith("triage_") || n.startsWith("memory_forensics_"))).toBe(false);
+    const fewer = Object.values(gateway().findResources("AWS::BedrockAgentCore::Policy")) as Array<{ Properties: Record<string, any> }>;
+    expect(fewer.length).toBeLessThan(policies.length);
+  });
+
+  it("cuts a forbid for a list of tools to the tools that have a target, instead of dropping it", () => {
+    const finance = Object.fromEntries(Object.entries(servedTargets).filter(([name]) => name === "finance-tools"));
+    const only = Object.values(gateway({ mcpLambdaTargets: finance }).findResources("AWS::BedrockAgentCore::Policy")) as Array<{ Properties: Record<string, any> }>;
+    for (const name of ["tenant_isolation_forbid_cross_tenant", "tenant_isolation_forbid_missing_tenant"]) {
+      const policy = only.find((p) => p.Properties.Name === name);
+      expect(policy, name).toBeDefined();
+      const text = JSON.stringify(policy!.Properties.Definition.Cedar.Statement);
+      expect([...text.matchAll(/AgentCore::Action::\\"([^\\]+)\\"/g)].map((m) => m[1]).sort()).toEqual(["finance-tools___disburse_payment", "finance-tools___process_refund"]);
+      expect(text).not.toContain("private-repo___write");
+    }
+  });
+
+  it("skips a forbid for a list of tools when none of them has a target", () => {
+    const publicOnly = Object.fromEntries(Object.entries(servedTargets).filter(([name]) => name === "public-issue"));
+    const names = (Object.values(gateway({ mcpLambdaTargets: publicOnly }).findResources("AWS::BedrockAgentCore::Policy")) as Array<{ Properties: Record<string, any> }>).map((p) => p.Properties.Name);
+    expect(names).not.toContain("tenant_isolation_forbid_cross_tenant");
+    expect(names).not.toContain("tenant_isolation_forbid_missing_tenant");
+  });
+
+  it("allows IGNORE_ALL_FINDINGS for the prompt-injection forbid only", () => {
+    const ignoring = policies.filter((p) => p.Properties.ValidationMode === "IGNORE_ALL_FINDINGS").map((p) => p.Properties.Name);
+    expect(ignoring).toEqual(IGNORE_FINDINGS_STATEMENTS);
+  });
+
+  it("scopes each Gateway role to its own Gateway name", () => {
+    const resourcesOf = (logical: string): string => {
+      const role = Object.entries(t.findResources("AWS::IAM::Role")).find(([id]) => id.includes(logical))![1] as { Properties: Record<string, any> };
+      return JSON.stringify(role.Properties.Policies[0].PolicyDocument.Statement.find((x: Record<string, any>) => x.Sid === "UsePolicyEngine").Resource);
+    };
+    expect(resourcesOf("McpGatewayRole")).toContain("gateway/shield-mcp-*");
+    expect(resourcesOf("McpGatewayRole")).not.toContain("gateway/shield-http-*");
+    expect(resourcesOf("HttpGatewayRole")).toContain("gateway/shield-http-*");
+    expect(resourcesOf("HttpGatewayRole")).not.toContain("gateway/shield-mcp-*");
   });
 
   it("names the MCP Gateway in every statement and leaves no token behind", () => {
     for (const p of policies) {
       const statement = JSON.stringify(p.Properties.Definition);
       expect(statement).not.toContain("<<");
-      if (p.Properties.Name !== "mcp_output_suppress_sensitive_information") expect(statement).toMatch(/Fn::GetAtt|Fn::Join/);
+      expect(statement).toMatch(/Fn::GetAtt|Fn::Join/);
     }
     expect(JSON.stringify(policies.map((p) => p.Properties.Definition))).toContain("McpGateway");
   });
@@ -111,6 +165,18 @@ describe("gateways", () => {
       RoleName: "shield-mcp-gateway",
       AssumeRolePolicyDocument: { Statement: [Match.objectLike({ Principal: { Service: "bedrock-agentcore.amazonaws.com" }, Condition: { StringEquals: { "aws:SourceAccount": "111122223333" }, ArnLike: Match.anyValue() } })] },
     });
+  });
+
+  it("lets each Gateway mint the policy-session token for its own workload identity, and only the MCP Gateway score guardrails", () => {
+    const statements = (logical: string): Array<Record<string, any>> =>
+      (Object.entries(t.findResources("AWS::IAM::Role")).find(([id]) => id.includes(logical))![1] as { Properties: Record<string, any> }).Properties.Policies[0].PolicyDocument.Statement;
+    const sid = (all: Array<Record<string, any>>, name: string) => all.find((s) => s.Sid === name);
+    const mcp = statements("McpGatewayRole");
+    const http = statements("HttpGatewayRole");
+    expect(JSON.stringify(sid(mcp, "PolicySessionWorkloadIdentity")!.Resource)).toContain("workload-identity/shield-mcp-*");
+    expect(JSON.stringify(sid(http, "PolicySessionWorkloadIdentity")!.Resource)).toContain("workload-identity/shield-http-*");
+    expect(sid(mcp, "EvaluatePolicyGuardrails")).toMatchObject({ Action: "bedrock:InvokeGuardrailChecks", Resource: "*" });
+    expect(sid(http, "EvaluatePolicyGuardrails")).toBeUndefined();
   });
 
   it("puts runtime targets on the HTTP Gateway only", () => {

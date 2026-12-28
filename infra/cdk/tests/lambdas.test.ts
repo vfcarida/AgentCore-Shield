@@ -88,7 +88,7 @@ describe("data", () => {
 
   it("encrypts the log groups with the data key and expires them", () => {
     const groups = Object.values(t.findResources("AWS::Logs::LogGroup")) as Resource[];
-    expect(groups).toHaveLength(2);
+    expect(groups).toHaveLength(3); // the two interceptors and the tenant claim trigger
     for (const g of groups) expect(g.Properties).toMatchObject({ RetentionInDays: 30, KmsKeyId: KEY });
   });
 });
@@ -167,11 +167,35 @@ describe("the whole stack", () => {
 
   it("gives the Gateways the ARNs of the functions it creates, with ADOT when asked", () => {
     const t = shield({ createLambdas: true, lambdaPackageDir: PACKAGE, adotLayerArn: ADOT });
-    t.resourceCountIs("AWS::Lambda::Function", 2);
+    t.resourceCountIs("AWS::Lambda::Function", 3); // the two interceptors and the tenant claim trigger
     const gateways = Object.values(t.findResources("AWS::BedrockAgentCore::Gateway")) as Resource[];
     expect(gateways).toHaveLength(2);
     for (const g of gateways) expect(JSON.stringify(g.Properties.InterceptorConfigurations)).toMatch(/Function-request|Function-response|Fn::GetAtt/);
     expect(JSON.stringify(t.toJSON())).toContain("/opt/otel-instrument");
+  });
+
+  it("attaches the tenant claim trigger to the user pool, lets only that pool invoke it, and keeps the tenant read-only for users", () => {
+    const t = shield({ createLambdas: true, lambdaPackageDir: PACKAGE, adotLayerArn: ADOT });
+    const pool = (Object.values(t.findResources("AWS::Cognito::UserPool")) as Resource[])[0]!.Properties;
+    expect(pool["UserPoolTier"]).toBe("ESSENTIALS");
+    expect(pool["LambdaConfig"]["PreTokenGenerationConfig"]["LambdaVersion"]).toBe("V2_0");
+    expect(JSON.stringify(pool["LambdaConfig"])).toContain("TenantClaim");
+    expect(pool["Schema"]).toEqual([expect.objectContaining({ Name: "tenant_id", AttributeDataType: "String", Mutable: true })]);
+    const client = (Object.values(t.findResources("AWS::Cognito::UserPoolClient")) as Resource[])[0]!.Properties;
+    expect(client["WriteAttributes"]).toEqual(["email", "name"]);
+    const permission = (Object.values(t.findResources("AWS::Lambda::Permission")) as Resource[]).find((r) => r.Properties["Principal"] === "cognito-idp.amazonaws.com")!.Properties;
+    expect(permission["Action"]).toBe("lambda:InvokeFunction");
+    expect(permission["SourceArn"]["Fn::GetAtt"][0]).toMatch(/UserPool/);
+    expect(permission["SourceArn"]["Fn::GetAtt"][1]).toBe("Arn");
+    const trigger = fn(t, "shield-tenant-claim");
+    expect(trigger["Timeout"]).toBe(5);
+    expect(JSON.stringify(trigger)).not.toContain("otel-instrument"); // no ADOT: Cognito waits 5 seconds
+  });
+
+  it("leaves the user pool without a trigger when the stack does not create the Lambdas", () => {
+    const t = shield({});
+    const pool = (Object.values(t.findResources("AWS::Cognito::UserPool")) as Resource[])[0]!.Properties;
+    expect(pool["LambdaConfig"]).toBeUndefined();
   });
 
   it("names the Gateway the same way the function looks it up", () => {

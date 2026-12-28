@@ -24,6 +24,20 @@ when {
   principal.getTag("scope") like "*policy-audit:review*"
 };
 
+// The compliance check runs behind the Gateway so the auditor agent holds no Bedrock permission. The tool reads
+// the stored claim of the caller's tenant and records the verdict that approve_claim requires.
+@id("policy-auditor-check-claim-permit")
+permit (
+  principal is AgentCore::OAuthUser,
+  action == AgentCore::Action::"policy-auditor___check_claim_compliance",
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  principal.hasTag("scope") &&
+  principal.getTag("scope") like "*policy-audit:review*" &&
+  principal.hasTag("tenant_id")
+};
+
 @id("memory-forensics-role-permit")
 permit (
   principal is AgentCore::OAuthUser,
@@ -153,8 +167,7 @@ when {
     principal.getTag("scope") like "*finance:disburse*")
 };
 
-// The Dogwood permit approve-claim-permit-records-response has no condition (it only makes the
-// ::response event exist). This forbid restricts who can call approve_claim to the auditor role.
+// Restricts approve_claim to the auditor role even if another permit for the action is added later.
 @id("approve-claim-forbid-without-scope")
 forbid (
   principal is AgentCore::OAuthUser,
@@ -190,15 +203,47 @@ when {
   principal.getTag("scope") like "*policy-audit:review*"
 };
 
-// Tenant isolation: a missing tenant_id tag or a mismatch denies the call.
+// Tenant-scoped tools: the request interceptor sets tenantId from the verified token on every call
+// (bind_identity). A call to one of these tools that reaches the engine without it did not pass the
+// interceptor, so it is denied instead of skipping the cross-tenant check below. The list is every tool a
+// Gateway target serves whose schema declares tenantId; a test keeps them equal. Pin-only schemas
+// (triage-tools, memory-forensics) have no target, and the engine refuses a statement that names an unknown action.
+@id("tenant-isolation-forbid-missing-tenant")
+forbid (
+  principal is AgentCore::OAuthUser,
+  action in [
+    AgentCore::Action::"customer-db___query_customer",
+    AgentCore::Action::"finance-tools___disburse_payment",
+    AgentCore::Action::"finance-tools___process_refund",
+    AgentCore::Action::"policy-auditor___approve_claim",
+    AgentCore::Action::"policy-auditor___check_claim_compliance",
+    AgentCore::Action::"private-repo___write"
+  ],
+  resource == AgentCore::Gateway::"<<gateway_arn>>"
+)
+when {
+  !(context.input has tenantId)
+};
+
+// Tenant isolation: a missing tenant_id tag or a mismatch denies the call. The engine refused this statement
+// for every action (first live apply): as "overly restrictive" for tools added later, and for actions without
+// an input. It names the same tenant-scoped tools as the forbid above. The tag test is written as
+// `!(hasTag && getTag == ...)`: the validator accepts getTag only behind a hasTag in an `&&`.
 @id("tenant-isolation-forbid-cross-tenant")
 forbid (
   principal is AgentCore::OAuthUser,
-  action,
+  action in [
+    AgentCore::Action::"customer-db___query_customer",
+    AgentCore::Action::"finance-tools___disburse_payment",
+    AgentCore::Action::"finance-tools___process_refund",
+    AgentCore::Action::"policy-auditor___approve_claim",
+    AgentCore::Action::"policy-auditor___check_claim_compliance",
+    AgentCore::Action::"private-repo___write"
+  ],
   resource == AgentCore::Gateway::"<<gateway_arn>>"
 )
 when {
   context.input has tenantId &&
-  (!principal.hasTag("tenant_id") ||
-   principal.getTag("tenant_id") != context.input.tenantId)
+  !(principal.hasTag("tenant_id") &&
+    principal.getTag("tenant_id") == context.input.tenantId)
 };

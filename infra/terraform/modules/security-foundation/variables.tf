@@ -144,3 +144,35 @@ variable "anomaly_threshold_usd" {
   type        = number
   default     = 10
 }
+
+variable "kms_deletion_window_days" {
+  description = "Days a destroyed key waits in PendingDeletion before it is deleted (7 to 30). Until then it can be recovered."
+  type        = number
+  default     = 30
+  validation {
+    condition     = var.kms_deletion_window_days >= 7 && var.kms_deletion_window_days <= 30 && floor(var.kms_deletion_window_days) == var.kms_deletion_window_days
+    error_message = "kms_deletion_window_days must be a whole number from 7 to 30."
+  }
+}
+
+variable "alert_on_policy_changes" {
+  description = "Send an alert when a Gateway, policy or policy engine is changed (EventBridge rule on the CloudTrail management events)."
+  type        = bool
+  default     = true
+}
+
+variable "tenant_claim_trigger_enabled" {
+  description = "Attach tenant_claim_lambda_arn as the pre token generation trigger. A known boolean, because the ARN may be unknown at plan time."
+  type        = bool
+  default     = false
+}
+
+variable "tenant_claim_lambda_arn" {
+  description = "Pre token generation Lambda (event version V2_0) that copies custom:tenant_id into the access token as tenant_id. Without it, Cognito tokens carry no tenant and every tenant-scoped tool call is denied."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.tenant_claim_lambda_arn == null || can(regex("^arn:aws[a-z-]*:lambda:[a-z0-9-]+:[0-9]{12}:function:[A-Za-z0-9_-]+$", var.tenant_claim_lambda_arn))
+    error_message = "tenant_claim_lambda_arn must be an unqualified Lambda function ARN."
+  }
+}

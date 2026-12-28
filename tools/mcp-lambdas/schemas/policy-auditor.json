@@ -1,7 +1,27 @@
 [
   {
+    "name": "check_claim_compliance",
+    "description": "Check a stored claim against the refund compliance policy and record the verdict. Returns COMPLIANT or NOT_COMPLIANT.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "claimId": {
+          "type": "string",
+          "description": "Claim ID, for example claim-2001. The claim text is read from the claim record."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Set by the gateway from the caller's token. Any value sent by the caller is replaced."
+        }
+      },
+      "required": [
+        "claimId"
+      ]
+    }
+  },
+  {
     "name": "approve_claim",
-    "description": "Approve a claim that is pending review. Records the approver and the time.",
+    "description": "Approve a claim that is pending review and whose last compliance check was COMPLIANT. Records the time.",
     "inputSchema": {
       "type": "object",
       "properties": {

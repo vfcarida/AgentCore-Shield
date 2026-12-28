@@ -32,7 +32,7 @@ from shield_redteam.engines import REFUND, REFUND_LIMIT, PolicyEngineModel, Sess
 RULES_FILE = REPO / "control-library" / "automated-reasoning" / "refund-compliance-rules.json"
 CEDAR_FILE = REPO / "control-library" / "cedar" / "01-refund-abac.cedar"
 RULES = json.loads(RULES_FILE.read_text(encoding="utf-8"))
-SORTS = {"REAL": z3.Real, "INT": z3.Int, "BOOL": z3.Bool}
+SORTS = {"NUMBER": z3.Real, "INT": z3.Int, "BOOL": z3.Bool}  # Bedrock accepts NUMBER, INT and BOOL; REAL is refused (first live apply)
 
 # Rules that the declared policy has and the request path does not enforce. See the module docstring.
 KNOWN_UNENFORCED = {"R2-within-30-days", "R3-item-must-be-returned", "R5-hard-maximum-5000"}
@@ -122,7 +122,7 @@ def allowed(c: dict[str, z3.ExprRef]) -> tuple[z3.BoolRef, z3.BoolRef, z3.BoolRe
 
 def test_the_three_thresholds_are_the_same_number():
     cedar = CEDAR_FILE.read_text(encoding="utf-8")
-    assert re.findall(r"amountUsd (?:<|>=) (\d+)", cedar) == ["250", "250", "250"]
+    assert re.findall(r"amountUsd\.(?:lessThan|greaterThanOrEqual)\(decimal\(\"(\d+)\.0\"\)\)", cedar) == ["250", "250", "250"]
     assert Decimal(REFUND_LIMIT) == HITL_THRESHOLD_USD == Decimal(250)
     assert any(r["expression"].find("250.0") > 0 for r in RULES["rules"])
 
@@ -132,8 +132,8 @@ def test_the_three_thresholds_are_the_same_number():
 @pytest.mark.parametrize("scope", [False, True])
 def test_the_model_of_the_policy_agrees_with_the_engine_that_the_red_team_runs(amount, token, scope):
     engine = PolicyEngineModel()
-    arguments = {"amountUsd": float(amount), **({"hitlApprovalToken": "t"} if token else {})}
-    verdict = engine.evaluate(REFUND, arguments, ["finance:refund"] if scope else [], None, SessionHistory())
+    arguments = {"amountUsd": float(amount), "tenantId": "tenant-a", **({"hitlApprovalToken": "t"} if token else {})}
+    verdict = engine.evaluate(REFUND, arguments, ["finance:refund"] if scope else [], "tenant-a", SessionHistory())
     model = cedar_permit(z3.RealVal(amount), z3.BoolVal(scope), z3.BoolVal(token))
     assert z3.is_true(z3.simplify(model)) == (verdict.decision == "ALLOW"), f"model and engine disagree for amount={amount} token={token} scope={scope}"
 

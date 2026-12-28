@@ -64,12 +64,13 @@
         "module.hitl.module.register.aws_lambda_function.this",
         "module.lambdas.module.request.aws_lambda_function.this",
         "module.lambdas.module.response.aws_lambda_function.this",
+        "module.lambdas.module.tenant_claim.aws_lambda_function.this",
         "module.mcp_tools.module.function.aws_lambda_function.this",
         "module.registry_publisher.module.function.aws_lambda_function.this"
       ]
     },
     "CKV_AWS_116": {
-      "reason": "Most functions are invoked synchronously (Gateway interceptors, tools, approval API, erasure), where a dead-letter queue does not apply. registry-publisher is a scheduled, asynchronous target and has none yet: a gap.",
+      "reason": "Most functions are invoked synchronously (Gateway interceptors, tools, approval API, erasure, the Cognito token trigger), where a dead-letter queue does not apply. registry-publisher is a scheduled, asynchronous target and has none yet: a gap.",
       "reviewBy": "2027-03-17",
       "resources": [
         "module.gdpr_erasure.module.erase.aws_lambda_function.this",
@@ -77,6 +78,7 @@
         "module.hitl.module.register.aws_lambda_function.this",
         "module.lambdas.module.request.aws_lambda_function.this",
         "module.lambdas.module.response.aws_lambda_function.this",
+        "module.lambdas.module.tenant_claim.aws_lambda_function.this",
         "module.mcp_tools.module.function.aws_lambda_function.this",
         "module.registry_publisher.module.function.aws_lambda_function.this"
       ]
@@ -90,6 +92,7 @@
         "module.hitl.module.register.aws_lambda_function.this",
         "module.lambdas.module.request.aws_lambda_function.this",
         "module.lambdas.module.response.aws_lambda_function.this",
+        "module.lambdas.module.tenant_claim.aws_lambda_function.this",
         "module.mcp_tools.module.function.aws_lambda_function.this",
         "module.registry_publisher.module.function.aws_lambda_function.this"
       ]
@@ -137,6 +140,7 @@
         "module.hitl.module.register.aws_lambda_function.this",
         "module.lambdas.module.request.aws_lambda_function.this",
         "module.lambdas.module.response.aws_lambda_function.this",
+        "module.lambdas.module.tenant_claim.aws_lambda_function.this",
         "module.mcp_tools.module.function.aws_lambda_function.this",
         "module.registry_publisher.module.function.aws_lambda_function.this"
       ]
@@ -159,12 +163,6 @@
       "reason": "Log retention is a setting (log_retention_days, 30 by default). A year is the adopter's choice; see docs/AUDIT_LOGGING.md.",
       "reviewBy": "2027-03-17",
       "resources": [
-        "module.hitl.aws_cloudwatch_log_group.machine",
-        "module.hitl.module.callback.aws_cloudwatch_log_group.this",
-        "module.hitl.module.register.aws_cloudwatch_log_group.this",
-        "module.lambdas.module.request.aws_cloudwatch_log_group.this",
-        "module.lambdas.module.response.aws_cloudwatch_log_group.this",
-        "module.mcp_tools.module.function.aws_cloudwatch_log_group.this",
         "module.runtime_v2.aws_cloudwatch_log_group.vended"
       ]
     },

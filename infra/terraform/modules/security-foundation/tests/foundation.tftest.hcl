@@ -14,7 +14,7 @@ mock_provider "aws" {
     defaults = { json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}" }
   }
   mock_resource "aws_cognito_user_pool" {
-    defaults = { id = "us-east-1_Example", endpoint = "cognito-idp.us-east-1.amazonaws.com/us-east-1_Example" }
+    defaults = { id = "us-east-1_Example", endpoint = "cognito-idp.us-east-1.amazonaws.com/us-east-1_Example", arn = "arn:aws:cognito-idp:us-east-1:111122223333:userpool/us-east-1_Example" }
   }
   mock_resource "aws_sns_topic" {
     defaults = { arn = "arn:aws:sns:us-east-1:111122223333:shield-alerts" }
@@ -239,4 +239,75 @@ run "drift_dashboard_plots_the_metric_the_workflow_publishes" {
     condition     = alltrue([for w in slice(jsondecode(aws_cloudwatch_dashboard.drift.dashboard_body).widgets, 0, 2) : w.properties.metrics[0][0] == "AgentCoreShield/Drift" && w.properties.metrics[0][1] == "DriftDetected"])
     error_message = "Both metric widgets use the namespace and metric name that the drift workflow publishes."
   }
+}
+
+run "policy_changes_reach_the_alerts_topic" {
+  command = apply
+  assert {
+    condition     = jsondecode(aws_cloudwatch_event_rule.policy_changes[0].event_pattern).detail.eventSource == ["bedrock-agentcore.amazonaws.com"]
+    error_message = "The rule matches AgentCore control-plane calls."
+  }
+  assert {
+    condition     = contains(jsondecode(aws_cloudwatch_event_rule.policy_changes[0].event_pattern).detail.eventName, "UpdateGateway")
+    error_message = "UpdateGateway, which can switch the engine to LOG_ONLY, raises an alert."
+  }
+  assert {
+    condition     = aws_cloudwatch_event_target.policy_changes[0].arn == aws_sns_topic.alerts.arn
+    error_message = "The alert goes to the alerts topic."
+  }
+  assert {
+    condition     = length([for s in data.aws_iam_policy_document.alerts_topic.statement : s if s.sid == "PolicyChangeRulePublishes"]) == 1
+    error_message = "EventBridge may publish to the topic, from this rule only."
+  }
+}
+
+run "policy_change_alerts_can_be_turned_off" {
+  command = plan
+  variables {
+    alert_on_policy_changes = false
+  }
+  assert {
+    condition     = length(aws_cloudwatch_event_rule.policy_changes) == 0
+    error_message = "No rule when the alert is off."
+  }
+}
+
+run "the_tenant_attribute_is_read_only_for_users_and_there_is_no_trigger_by_default" {
+  command = apply
+  assert {
+    condition     = aws_cognito_user_pool.this.user_pool_tier == "ESSENTIALS" && length(aws_cognito_user_pool.this.lambda_config) == 0 && length(aws_lambda_permission.tenant_claim) == 0
+    error_message = "Without a trigger the pool has no lambda_config (Essentials tier, for the V2_0 event, either way)."
+  }
+  assert {
+    condition     = anytrue([for a in aws_cognito_user_pool.this.schema : a.name == "tenant_id" && a.attribute_data_type == "String" && a.mutable])
+    error_message = "The pool has the custom tenant_id attribute."
+  }
+  assert {
+    condition     = toset(aws_cognito_user_pool_client.web.write_attributes) == toset(["email", "name"])
+    error_message = "The app client cannot write custom:tenant_id, so a user cannot choose a tenant."
+  }
+}
+
+run "attaches_the_tenant_claim_trigger_and_lets_only_the_pool_invoke_it" {
+  command = apply
+  variables {
+    tenant_claim_trigger_enabled = true
+    tenant_claim_lambda_arn      = "arn:aws:lambda:us-east-1:111122223333:function:shield-tenant-claim"
+  }
+  assert {
+    condition     = aws_cognito_user_pool.this.lambda_config[0].pre_token_generation_config[0].lambda_version == "V2_0" && aws_cognito_user_pool.this.lambda_config[0].pre_token_generation_config[0].lambda_arn == "arn:aws:lambda:us-east-1:111122223333:function:shield-tenant-claim"
+    error_message = "The trigger is the V2_0 pre token generation event, which can change the access token."
+  }
+  assert {
+    condition     = aws_lambda_permission.tenant_claim[0].principal == "cognito-idp.amazonaws.com" && aws_lambda_permission.tenant_claim[0].source_arn == aws_cognito_user_pool.this.arn
+    error_message = "Only this user pool may invoke the trigger."
+  }
+}
+
+run "the_trigger_needs_a_function_arn" {
+  command = plan
+  variables {
+    tenant_claim_lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-tenant-claim:1"
+  }
+  expect_failures = [var.tenant_claim_lambda_arn]
 }

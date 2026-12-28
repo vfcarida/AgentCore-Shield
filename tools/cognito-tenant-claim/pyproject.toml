@@ -1,0 +1,15 @@
+[project]
+name = "shield-tenant-claim"
+version = "0.1.0"
+description = "Cognito pre token generation trigger: puts the user's tenant into the access token as the tenant_id claim."
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+# No dependencies: Cognito gives the trigger 5 seconds, so the package holds only the standard library.
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/shield_tenant_claim"]

@@ -38,3 +38,13 @@ output "tracing" {
   description = "Whether ADOT is attached, and the layer."
   value       = { adot = var.adot_layer_arn != null, layer_arn = var.adot_layer_arn }
 }
+
+output "deletion_protection" {
+  description = "Whether the protected table of this module has deletion protection."
+  value       = aws_dynamodb_table.baseline.deletion_protection_enabled
+}
+
+output "tenant_claim_function_arn" {
+  description = "ARN of the Cognito pre token generation trigger that adds the tenant_id claim."
+  value       = module.tenant_claim.arn
+}

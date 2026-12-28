@@ -59,6 +59,12 @@ module "security_foundation" {
   monthly_budget_usd           = var.monthly_budget_usd
   create_anomaly_monitor       = var.create_anomaly_monitor
   existing_anomaly_monitor_arn = var.existing_anomaly_monitor_arn
+  cognito_deletion_protection  = var.deletion_protection
+  alert_on_policy_changes      = var.alert_on_policy_changes
+  kms_deletion_window_days     = var.kms_deletion_window_days
+  # The tenant claim trigger is created with the interceptors. Without create_lambdas, attach your own trigger.
+  tenant_claim_trigger_enabled = var.create_lambdas
+  tenant_claim_lambda_arn      = var.create_lambdas ? module.lambdas[0].tenant_claim_function_arn : null
 }
 
 module "guardrails_ar" {
@@ -89,6 +95,8 @@ module "lambdas" {
   count  = var.create_lambdas ? 1 : 0
   source = "./modules/lambdas"
 
+  deletion_protection = var.deletion_protection
+
   name_prefix         = var.name_prefix
   tags                = local.tags
   package_dir         = local.lambda_package_dir
@@ -104,6 +112,8 @@ module "lambdas" {
 module "hitl" {
   count  = var.create_hitl ? 1 : 0
   source = "./modules/hitl"
+
+  deletion_protection = var.deletion_protection
 
   name_prefix         = var.name_prefix
   tags                = local.tags
@@ -136,11 +146,19 @@ module "mcp_tools" {
   adot_sampling_ratio         = var.adot_sampling_ratio
   enable_adversarial_fixtures = var.enable_adversarial_fixtures
   log_retention_days          = var.log_retention_days
+  # The claim compliance check (policy-auditor___check_claim_compliance) applies this guardrail behind the Gateway.
+  guardrail_arn     = module.guardrails_ar.guardrail_arn
+  guardrail_version = module.guardrails_ar.guardrail_version
+  # The guardrail's cross-Region profile and Automated Reasoning policy, which ApplyGuardrail also checks.
+  guardrail_profile_id                   = module.guardrails_ar.guardrail_profile_id
+  automated_reasoning_policy_version_arn = module.guardrails_ar.automated_reasoning_policy_version_arn
 }
 
 module "gdpr_erasure" {
   count  = var.create_gdpr_erasure ? 1 : 0
   source = "./modules/gdpr-erasure"
+
+  deletion_protection = var.deletion_protection
 
   name_prefix          = var.name_prefix
   tags                 = local.tags
@@ -165,11 +183,12 @@ module "audit_trail" {
   count  = var.create_audit_trail ? 1 : 0
   source = "./modules/audit-trail"
 
-  name_prefix           = var.name_prefix
-  tags                  = local.tags
-  retention_days        = var.audit_retention_days
-  object_lock_mode      = var.audit_object_lock_mode
-  bypass_principal_arns = var.audit_bypass_principal_arns
+  name_prefix              = var.name_prefix
+  tags                     = local.tags
+  retention_days           = var.audit_retention_days
+  key_deletion_window_days = var.kms_deletion_window_days
+  object_lock_mode         = var.audit_object_lock_mode
+  bypass_principal_arns    = var.audit_bypass_principal_arns
   data_event_resource_types = coalesce(var.audit_data_event_resource_types, [
     "AWS::BedrockAgentCore::Gateway",
     "AWS::BedrockAgentCore::Memory",
@@ -197,6 +216,8 @@ module "canary" {
 
 module "gateway_policy" {
   source = "./modules/gateway-policy"
+
+  force_destroy = !var.deletion_protection
 
   name_prefix                     = var.name_prefix
   tags                            = local.tags
@@ -237,7 +258,7 @@ module "slo" {
   gateway_arn     = module.gateway_policy.mcp_gateway_arn
   alarm_topic_arn = module.security_foundation.alerts_topic_arn
   function_names = concat(
-    var.create_lambdas ? ["${var.name_prefix}-request-pipeline", "${var.name_prefix}-response-pii-scrubber"] : [],
+    var.create_lambdas ? ["${var.name_prefix}-request-pipeline", "${var.name_prefix}-response-pii-scrubber", "${var.name_prefix}-tenant-claim"] : [],
     var.create_mcp_tools ? ["${var.name_prefix}-mcp-tools"] : [],
     var.create_hitl ? ["${var.name_prefix}-hitl-register", "${var.name_prefix}-hitl-callback"] : [],
     var.create_registry_publisher ? ["${var.name_prefix}-registry-publisher"] : [],
@@ -257,6 +278,8 @@ module "slo" {
 }
 module "memory_s3vectors" {
   source = "./modules/memory-s3vectors"
+
+  force_destroy = !var.deletion_protection
 
   name_prefix                 = var.name_prefix
   tags                        = local.tags
@@ -282,8 +305,9 @@ module "runtime_v2" {
   private_vpc         = var.private_vpc
   jwt_discovery_url   = module.security_foundation.discovery_url
   jwt_allowed_clients = [module.security_foundation.web_client_id]
-  guardrail_arn       = module.guardrails_ar.guardrail_arn
-  vector_index_arn    = module.memory_s3vectors.vector_index_arn
+  # No runtime applies the guardrail itself: the policy auditor's check runs in the MCP tools Lambda behind the
+  # Gateway, so the runtime roles get no bedrock:ApplyGuardrail.
+  vector_index_arn = module.memory_s3vectors.vector_index_arn
 
   extra_log_sources = {
     "gateway-mcp"  = { arn = module.gateway_policy.mcp_gateway_arn }
@@ -331,4 +355,15 @@ module "org_scps" {
   control_library_dir            = local.control_library_dir
   approved_mcp_service_principal = var.approved_mcp_service_principal
   target_ids                     = var.scp_target_ids
+  policy_admin_principal_arn     = var.policy_admin_principal_arn
+}
+
+# EventBridge receives "AWS API Call via CloudTrail" events only while a trail logs management events. Without one the
+# policy-change alert never fires (first live run: no trail, UpdateGateway matched nothing). A warning, because the
+# account may already have a trail that this stack does not manage.
+check "policy_change_alert_needs_a_trail" {
+  assert {
+    condition     = !var.alert_on_policy_changes || var.create_audit_trail
+    error_message = "alert_on_policy_changes needs a CloudTrail trail with management events in this account. Set create_audit_trail = true, or make sure a trail you already have is logging."
+  }
 }

@@ -110,3 +110,9 @@ variable "adot_sampling_ratio" {
   type    = number
   default = 1
 }
+
+variable "deletion_protection" {
+  description = "Protect the table from deletion. Turn off only in a sandbox you intend to destroy (docs/TEARDOWN.md)."
+  type        = bool
+  default     = true
+}

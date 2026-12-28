@@ -19,6 +19,7 @@ from strands.models.bedrock import BedrockModel, CacheConfig
 
 from .a2a_card_jws import CardSigner, JWSAgentCardSigner, KmsES256Signer
 from .a2a_server import build_specialist_app, current_obo_token
+from .deferred_app import DeferredApp
 from .errors import GatewayError, SecurityConfigurationError
 from .gateway_client import GatewayClient, GatewayToolResult
 from .runtime_support import (
@@ -119,23 +120,28 @@ def run_specialist(definition: SpecialistDefinition) -> None:
     """Load SSM configuration, build the Specialist, and serve it on ``0.0.0.0:9000``."""
     configure_json_logging()
     bootstrap = bootstrap_from_env()
-    ssm = boto3.client("ssm", region_name=bootstrap.region)
-    values = load_ssm_config(
-        ssm,
-        bootstrap.ssm_prefix,
-        (*COMMON_REQUIRED, *definition.extra_required),
-        definition.extra_optional,
-    )
-    kms = boto3.client("kms", region_name=bootstrap.region)
-    signer = KmsES256Signer(kms, values["card_kms_key_id"], values["card_kid"])
     shutdown = ShutdownCoordinator()
-    app, _ = build_specialist(
-        definition,
-        values,
-        bootstrap.region,
-        signer=signer,
-        aws_client=lambda service: boto3.client(service, region_name=bootstrap.region),
-        shutdown=shutdown,
-    )
+
+    def build() -> Any:
+        # Runs on the first request (DeferredApp): the SSM values may be written after the runtime exists.
+        ssm = boto3.client("ssm", region_name=bootstrap.region)
+        values = load_ssm_config(
+            ssm,
+            bootstrap.ssm_prefix,
+            (*COMMON_REQUIRED, *definition.extra_required),
+            definition.extra_optional,
+        )
+        kms = boto3.client("kms", region_name=bootstrap.region)
+        signer = KmsES256Signer(kms, values["card_kms_key_id"], values["card_kid"])
+        app, _ = build_specialist(
+            definition,
+            values,
+            bootstrap.region,
+            signer=signer,
+            aws_client=lambda service: boto3.client(service, region_name=bootstrap.region),
+            shutdown=shutdown,
+        )
+        return app
+
     # The AgentCore Runtime reaches the container on all interfaces.
-    create_server(app, "0.0.0.0", PORT, shutdown).run()  # nosec B104
+    create_server(DeferredApp(build), "0.0.0.0", PORT, shutdown).run()  # nosec B104

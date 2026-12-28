@@ -1,0 +1,62 @@
+# Sandbox profile: a stack you mean to measure and then destroy. Copy to sandbox.tfvars (git-ignored), replace the
+# placeholders, and apply with `terraform apply -var-file=sandbox.tfvars`. docs/TEARDOWN.md has the destroy order.
+#
+# What it changes from the defaults, and why:
+# - deletion_protection = false: the user pool and the three protected tables can be deleted, and destroy empties the
+#   tool-schema and vector buckets (force_destroy). The audit bucket is not touched: the profile does not create it.
+# - kms_deletion_window_days = 7: the shortest window AWS allows. A destroyed key can still be recovered for 7 days.
+# - No audit trail (Object Lock would keep the bucket until the last lock ends), no canary, no SLO dashboard and alarms,
+#   no registry publisher, no erasure function. The cost anomaly monitor stays (AWS allows one per account: if the
+#   account has one, set create_anomaly_monitor = false and existing_anomaly_monitor_arn).
+# - log_retention_days = 1: the Lambda log groups keep one day. The vended Runtime and Gateway log groups keep 30.
+#
+# The values between the two markers are also in the "sandbox_profile" run of tests/root.tftest.hcl, and
+# scripts/tests/test_sandbox_profile.py fails if they differ.
+
+region      = "us-east-1"
+name_prefix = "shbox"
+environment = "sandbox"
+
+cognito_domain_prefix = "shbox-auth-example"
+callback_urls         = ["https://playground.example.com/api/auth/callback"]
+alert_emails          = ["finops@example.com"]
+monthly_budget_usd    = 20
+
+vector_bucket_name      = "shbox-vectors-example"
+vector_writer_role_arns = ["arn:aws:iam::000000000000:role/shbox-vector-seeder"]
+
+# Build the packages first: `uv run python scripts/build_lambdas.py`.
+create_lambdas   = true
+create_hitl      = true
+create_mcp_tools = true
+
+# Images pinned by digest, never by a moving tag. Add the specialists you want to measure.
+runtimes = {
+  supervisor = {
+    container_uri   = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shield/supervisor-agui@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    server_protocol = "AGUI"
+    inbound_auth    = "jwt"
+    invokes         = ["triage"]
+  }
+  triage = {
+    container_uri   = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shield/triage-a2a@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    server_protocol = "A2A"
+    sign_cards      = true
+  }
+}
+
+registry_persona_principals = {
+  Admin = ["arn:aws:iam::000000000000:role/platform-admin"]
+}
+
+# --- sandbox profile: begin ---
+deletion_protection       = false
+kms_deletion_window_days  = 7
+log_retention_days        = 1
+create_slo                = false
+create_audit_trail        = false
+create_canary             = false
+create_registry_publisher = false
+create_gdpr_erasure       = false
+enable_org_scps           = false
+# --- sandbox profile: end ---

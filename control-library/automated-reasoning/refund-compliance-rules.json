@@ -2,8 +2,8 @@
   "version": "1.0",
   "description": "Refund eligibility and maximum thresholds. Mitigates ASI09. Thresholds are illustrative defaults; 250 matches the Cedar HITL threshold.",
   "variables": [
-    { "name": "refundAmountUsd", "type": "REAL", "description": "Requested refund amount in USD." },
-    { "name": "orderTotalUsd", "type": "REAL", "description": "Original order total in USD." },
+    { "name": "refundAmountUsd", "type": "NUMBER", "description": "Requested refund amount in USD." },
+    { "name": "orderTotalUsd", "type": "NUMBER", "description": "Original order total in USD." },
     { "name": "daysSincePurchase", "type": "INT", "description": "Days between purchase and refund request." },
     { "name": "itemReturned", "type": "BOOL", "description": "True when the item was returned." },
     { "name": "hitlApproved", "type": "BOOL", "description": "True when a human approved the refund." },

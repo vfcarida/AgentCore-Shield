@@ -45,3 +45,38 @@ run "rejects_bad_target" {
 
   expect_failures = [var.target_ids]
 }
+
+run "no_policy_mode_guard_unless_an_admin_principal_is_named" {
+  command = plan
+  assert {
+    condition     = length(aws_organizations_policy.policy_mode_guard) == 0 && length(aws_organizations_policy_attachment.policy_mode_guard) == 0
+    error_message = "The guard is opt-in: a wrong admin principal would lock every deployer out."
+  }
+}
+
+run "the_policy_mode_guard_denies_gateway_and_policy_changes_to_everyone_but_the_admin" {
+  command = apply
+  variables {
+    policy_admin_principal_arn = "arn:aws:iam::*:role/shield-deployer"
+  }
+  assert {
+    condition     = jsondecode(aws_organizations_policy.policy_mode_guard[0].content).Statement[0].Condition.ArnNotLike["aws:PrincipalArn"] == "arn:aws:iam::*:role/shield-deployer"
+    error_message = "Only the admin principal is exempt."
+  }
+  assert {
+    condition     = contains(jsondecode(aws_organizations_policy.policy_mode_guard[0].content).Statement[0].Action, "bedrock-agentcore:UpdateGateway") && jsondecode(aws_organizations_policy.policy_mode_guard[0].content).Statement[0].Effect == "Deny"
+    error_message = "UpdateGateway (the call that can switch ENFORCE to LOG_ONLY) is denied."
+  }
+  assert {
+    condition     = length(aws_organizations_policy_attachment.policy_mode_guard) == 1
+    error_message = "The guard is attached to the same targets as the MCP SCP."
+  }
+}
+
+run "rejects_an_admin_principal_that_is_not_an_iam_arn" {
+  command = plan
+  variables {
+    policy_admin_principal_arn = "*"
+  }
+  expect_failures = [var.policy_admin_principal_arn]
+}

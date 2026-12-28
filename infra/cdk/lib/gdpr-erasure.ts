@@ -65,7 +65,7 @@ export class GdprErasure extends Construct {
       attributeDefinitions: [{ attributeName: "requestId", attributeType: "S" }],
       sseSpecification: { sseEnabled: true, sseType: "KMS", kmsMasterKeyId: props.kmsKeyArn },
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
-      deletionProtectionEnabled: true,
+      deletionProtectionEnabled: props.deletionProtection !== false,
     });
 
     this.erase = new LambdaFunction(this, "Erase", {

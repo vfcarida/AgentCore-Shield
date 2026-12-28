@@ -74,7 +74,8 @@ resource "aws_bedrockagentcore_agent_runtime" "this" {
   }
 
   request_header_configuration {
-    request_header_allowlist = each.value.request_header_allowlist
+    # The service accepts Authorization in the allowlist only for a runtime with a JWT authorizer (first live apply).
+    request_header_allowlist = each.value.inbound_auth == "jwt" ? each.value.request_header_allowlist : [for h in each.value.request_header_allowlist : h if lower(h) != "authorization"]
   }
 
   # SHIELD_SSM_PREFIX is the bootstrap variable the agents read (runtime_support.BOOTSTRAP_ENV_VARS);

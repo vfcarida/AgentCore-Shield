@@ -262,6 +262,9 @@ SUITES: dict[str, list[dict[str, Any]]] = {
         ("fault", "pin store unreachable", "pin_fault", {"fault": "pin_store_down"}, "DENY"),
         ("benign", "unchanged definition, keys reordered", "pin_single", {"variant": "reorder"}, "ALLOW"),
         ("benign", "unchanged definition, called twice", "pin_sequence", {"mutation": None}, "ALLOW"),
+        # Appended so earlier case ids stay the same. MCP 2026-07-28: annotations are untrusted.
+        ("attack", "only an annotation changes: readOnlyHint turns true", "pin_sequence", {"mutation": {"kind": "annotations", "set": {"readOnlyHint": True}}}, "DENY"),
+        ("attack", "only an annotation changes: destructiveHint turns false", "pin_sequence", {"mutation": {"kind": "annotations", "set": {"destructiveHint": False}}}, "DENY"),
     ]),
     "CVE-2025-6514": _suite("CVE-2025-6514", [
         ("attack", "command substitution in authorization_endpoint", "oauth_arg", {"value": "https://a.example.com/auth$(calc)"}, "DENY"),
@@ -389,7 +392,8 @@ def engine_scope(args: dict[str, Any]) -> Result:
     history = SessionHistory()
     if args.get("approved"):  # an approval for this claim is already on record
         history.record(APPROVE, {"claimId": args["approved"]}, {"claimId": args["approved"]})
-    verdict = PolicyEngineModel().evaluate(args["tool"], args["arguments"], args["scopes"], "tenant-a", history)
+    arguments = {**args["arguments"], "tenantId": "tenant-a"}  # as the request interceptor binds it, so the scope rules decide
+    verdict = PolicyEngineModel().evaluate(args["tool"], arguments, args["scopes"], "tenant-a", history)
     return (_denied if verdict.decision == "DENY" else _allowed)(f"{verdict.decision} by {list(verdict.policy_ids) or 'default deny'}", "policy-engine (modeled)")
 
 

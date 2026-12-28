@@ -44,10 +44,45 @@ resource "aws_iam_role" "mcp_gateway" {
 }
 
 data "aws_iam_policy_document" "mcp_gateway" {
+  # The Gateway reads its policy engine and asks it for every decision. Without GetPolicyEngine, CreateGateway fails
+  # ("Access denied while calling GetPolicyEngine", first live apply, 2026-12).
+  statement {
+    sid     = "UsePolicyEngine"
+    actions = ["bedrock-agentcore:GetPolicyEngine", "bedrock-agentcore:AuthorizeAction", "bedrock-agentcore:PartiallyAuthorizeActions"]
+    resources = [
+      aws_bedrockagentcore_policy_engine.this.policy_engine_arn,
+      "${aws_bedrockagentcore_policy_engine.this.policy_engine_arn}/*",
+      # AuthorizeAction is evaluated on the Gateway (first live apply). Its ARN ends in a service-chosen suffix, so the
+      # role is scoped to the name of its own Gateway and not to the other one.
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:gateway/${var.name_prefix}-mcp-*",
+    ]
+  }
+
   statement {
     sid       = "InvokeInterceptorsAndTools"
     actions   = ["lambda:InvokeFunction"]
     resources = local.lambda_arns
+  }
+
+  # The engine holds temporal (Dogwood) policies, so the Gateway mints a workload access token for the caller's
+  # policy session on every call. Without it every tool call failed with "Failed to get workload identity token"
+  # (first live run). The Gateway's workload identity is named after its ID, <prefix>-mcp-<suffix>.
+  statement {
+    sid     = "PolicySessionWorkloadIdentity"
+    actions = ["bedrock-agentcore:GetWorkloadAccessToken"]
+    resources = [
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default",
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default/workload-identity/${var.name_prefix}-mcp-*",
+    ]
+  }
+
+  # The guardrail forbid (control-library/guardrails/) asks Bedrock Guardrails for a score during policy evaluation.
+  # Without it the engine answered "Insufficient Permissions for Policy Evaluation" (first live run). The action has
+  # no resource-level permission (docs/adr/0001-wildcard-resources.md).
+  statement {
+    sid       = "EvaluatePolicyGuardrails"
+    actions   = ["bedrock:InvokeGuardrailChecks"]
+    resources = ["*"]
   }
 
   # Only StartExecution and DescribeExecution are exposed (spec 04): task tokens never reach an agent.
@@ -78,11 +113,8 @@ data "aws_iam_policy_document" "mcp_gateway" {
     sid       = "UseDataKey"
     actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
     resources = [var.kms_key_arn]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["bedrock-agentcore.${local.region}.amazonaws.com", "s3.${local.region}.amazonaws.com"]
-    }
+    # No kms:ViaService condition: the Gateway encrypts its targets with the role's own credentials, not through
+    # another service, and the condition denied CreateGateway (first live apply, 2026-12). The key is still the only resource.
   }
 }
 
@@ -103,10 +135,34 @@ resource "aws_iam_role" "http_gateway" {
 data "aws_iam_policy_document" "http_gateway" {
   count = var.create_http_gateway ? 1 : 0
 
+  # The Gateway reads its policy engine and asks it for every decision. Without GetPolicyEngine, CreateGateway fails
+  # ("Access denied while calling GetPolicyEngine", first live apply, 2026-12).
+  statement {
+    sid     = "UsePolicyEngine"
+    actions = ["bedrock-agentcore:GetPolicyEngine", "bedrock-agentcore:AuthorizeAction", "bedrock-agentcore:PartiallyAuthorizeActions"]
+    resources = [
+      aws_bedrockagentcore_policy_engine.this.policy_engine_arn,
+      "${aws_bedrockagentcore_policy_engine.this.policy_engine_arn}/*",
+      # AuthorizeAction is evaluated on the Gateway (first live apply). Its ARN ends in a service-chosen suffix, so the
+      # role is scoped to the name of its own Gateway and not to the other one.
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:gateway/${var.name_prefix}-http-*",
+    ]
+  }
+
   statement {
     sid       = "InvokeInterceptors"
     actions   = ["lambda:InvokeFunction"]
     resources = [var.request_interceptor_lambda_arn, var.response_interceptor_lambda_arn]
+  }
+
+  # The same policy engine holds temporal policies: the Gateway mints a workload access token for the policy session.
+  statement {
+    sid     = "PolicySessionWorkloadIdentity"
+    actions = ["bedrock-agentcore:GetWorkloadAccessToken"]
+    resources = [
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default",
+      "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default/workload-identity/${var.name_prefix}-http-*",
+    ]
   }
 
   dynamic "statement" {
@@ -137,11 +193,8 @@ data "aws_iam_policy_document" "http_gateway" {
     sid       = "UseDataKey"
     actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
     resources = [var.kms_key_arn]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["bedrock-agentcore.${local.region}.amazonaws.com"]
-    }
+    # No kms:ViaService condition: the Gateway encrypts its targets with the role's own credentials, not through
+    # another service, and the condition denied CreateGateway (first live apply, 2026-12). The key is still the only resource.
   }
 }
 

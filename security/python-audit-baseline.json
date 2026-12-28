@@ -1,0 +1,17 @@
+{
+  "entries": {
+    "GHSA-rr9w-vmjp-9cg9": {
+      "package": "pillow",
+      "installed": [
+        "13.0.0"
+      ],
+      "aliases": [
+        "CVE-2026-137940"
+      ],
+      "severity": "moderate",
+      "fixedIn": null,
+      "reason": "ImageMath integer divide and modulo can raise a hardware exception on INT32_MIN / -1 (CWE-190), reachable from a crafted TIFF. Published 2026-12-22 with no fixed version: 13.0.0 is the latest release and the last affected one. Pillow is a transitive dependency of matplotlib in the dev group only; the agent images install with --no-dev, and no code here calls ImageMath or opens untrusted images (matplotlib draws the generated diagrams). Move to the fixed release as soon as one exists.",
+      "reviewBy": "2027-01-31"
+    }
+  }
+}

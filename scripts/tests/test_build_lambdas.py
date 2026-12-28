@@ -59,7 +59,7 @@ def test_the_runtime_provided_libraries_are_not_packaged():
 
 def test_the_stacks_read_the_function_names_and_handlers_from_the_manifest_keys():
     """Terraform and CDK look the functions up by these keys in manifest.json."""
-    module_of = {"request-pipeline": "lambdas", "response-pii-scrubber": "lambdas", "mcp-tools": "mcp-tools", "hitl-register": "hitl", "hitl-callback": "hitl", "registry-publisher": "registry-publisher", "gdpr-erasure": "gdpr-erasure"}
+    module_of = {"request-pipeline": "lambdas", "response-pii-scrubber": "lambdas", "mcp-tools": "mcp-tools", "hitl-register": "hitl", "hitl-callback": "hitl", "registry-publisher": "registry-publisher", "gdpr-erasure": "gdpr-erasure", "tenant-claim": "lambdas"}
     assert set(module_of) == set(build_lambdas.LAMBDAS)
     for key, module in module_of.items():
         tf = (REPO / "infra" / "terraform" / "modules" / module / "main.tf").read_text(encoding="utf-8")

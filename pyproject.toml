@@ -24,6 +24,7 @@ dev = [
     "shield-registry-publisher",
     "shield-erasure",
     "shield-canary",
+    "shield-tenant-claim",
     "pytest>=8.3",
     "hypothesis>=6.120",
     "pyyaml>=6.0",
@@ -36,6 +37,7 @@ dev = [
     "mypy>=2.5.0",
     "pytest-cov>=7.1.0",
     "matplotlib>=3.9",
+    "cedarpy==4.12.2",
 ]
 docs = [
     "mkdocs>=1.6.1",
@@ -65,6 +67,7 @@ shield-mcp-lambdas = { workspace = true }
 shield-registry-publisher = { workspace = true }
 shield-erasure = { workspace = true }
 shield-canary = { workspace = true }
+shield-tenant-claim = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["red-team/tests", "benchmarks/tests", "red-team/pbt", "red-team/evaluators/tests", "packages", "control-library/tests", "agents", "interceptors", "tools", "scripts/tests", "infra/terraform/tests"]

@@ -2,23 +2,17 @@
 // AgentCore rule: a statement uses either a standard `when` or `when guardrails`, never both.
 // Gateway: <<gateway_arn>>
 
+// A guardrail forbid must name the actions it screens (first live apply). private-repo___write is the served tool
+// whose free text (content) leaves the system. The engine validates this statement with IGNORE_ALL_FINDINGS, as
+// AWS recommends for guardrail policies: the default mode reports a one-action forbid as overly restrictive.
 @id("mcp-input-forbid-prompt-injection")
 forbid (
   principal,
-  action,
+  action == AgentCore::Action::"private-repo___write",
   resource == AgentCore::Gateway::"<<gateway_arn>>"
 )
 when guardrails {
-  BedrockGuardrails::PromptAttack(["PROMPT_INJECTION"], [context.input.query])["PROMPT_INJECTION"].confidenceScore.greaterThan(decimal("0.6"))
+  BedrockGuardrails::PromptAttack(["PROMPT_INJECTION"], [context.input.content])["PROMPT_INJECTION"].confidenceScore.greaterThan(decimal("0.6"))
 };
-
-@id("mcp-output-suppress-sensitive-information")
-suppressOutput (
-  principal,
-  action,
-  resource == AgentCore::Gateway::"<<gateway_arn>>"
-)
-when guardrails {
-  BedrockGuardrails::SensitiveInformation(["US_SOCIAL_SECURITY_NUMBER", "CREDIT_DEBIT_CARD_NUMBER"], [context.output.text])["US_SOCIAL_SECURITY_NUMBER"].confidenceScore.greaterThan(decimal("0.5")) ||
-  BedrockGuardrails::SensitiveInformation(["US_SOCIAL_SECURITY_NUMBER", "CREDIT_DEBIT_CARD_NUMBER"], [context.output.text])["CREDIT_DEBIT_CARD_NUMBER"].confidenceScore.greaterThan(decimal("0.5"))
-};
+// The suppressOutput statement was removed: an output effect must name actions and read an output field the tool
+// declares, and the tools declare no output schema (first live apply). interceptors/response-pii-scrubber covers it.

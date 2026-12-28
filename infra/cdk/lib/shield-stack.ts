@@ -2,7 +2,7 @@
 // infra/terraform (steering 10-iac-parity-cdk-tf). Controls come only from control-library/.
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { Lazy, Stack, type StackProps, Tags } from "aws-cdk-lib";
+import { Annotations, Lazy, Stack, type StackProps, Tags } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import type { ShieldConfig } from "./config.js";
 import { ControlLibrary } from "./control-renderer.js";
@@ -67,7 +67,9 @@ export class ShieldStack extends Stack {
       cognitoDomainPrefix: config.cognitoDomainPrefix,
       callbackUrls: config.callbackUrls,
       logoutUrls: config.logoutUrls,
-      cognitoDeletionProtection: config.cognitoDeletionProtection,
+      cognitoDeletionProtection: config.cognitoDeletionProtection && config.deletionProtection,
+      kmsDeletionWindowDays: config.kmsDeletionWindowDays,
+      alertOnPolicyChanges: config.alertOnPolicyChanges,
       mfaConfiguration: config.cognitoMfaConfiguration,
       enableDemoScopes: config.enableDemoScopes,
       alertEmails: config.alertEmails,
@@ -116,7 +118,8 @@ export class ShieldStack extends Stack {
       jwtDiscoveryUrl: this.securityFoundation.discoveryUrl,
       jwtAllowedClients: [this.securityFoundation.webClient.ref],
       privateVpc: config.privateVpc,
-      guardrailArn: this.guardrailsAr.guardrail.attrGuardrailArn,
+      // No runtime applies the guardrail itself: the policy auditor's check runs in the MCP tools Lambda behind the
+      // Gateway, so the runtime roles get no bedrock:ApplyGuardrail. Mirrors infra/terraform/main.tf.
       vectorIndexArn: this.memoryS3Vectors.vectorIndex.attrIndexArn,
       runtimes: Object.fromEntries(
         Object.entries(config.runtimes).map(([key, r]) => [key, {
@@ -147,6 +150,7 @@ export class ShieldStack extends Stack {
       adotLayerArn: config.adotLayerArn === "" ? undefined : config.adotLayerArn,
       adotSamplingRatio: config.adotSamplingRatio,
       logRetentionDays: config.logRetentionDays,
+      deletionProtection: config.deletionProtection,
     };
 
     // The interceptors are created before the Gateway that calls them, so the request interceptor finds the
@@ -162,7 +166,10 @@ export class ShieldStack extends Stack {
         adotLayerArn: config.adotLayerArn === "" ? undefined : config.adotLayerArn,
         adotSamplingRatio: config.adotSamplingRatio,
         logRetentionDays: config.logRetentionDays,
+        deletionProtection: config.deletionProtection,
       });
+      // The tenant claim trigger is created with the interceptors. Without createLambdas, attach your own trigger.
+      this.securityFoundation.attachTenantClaimTrigger(this.lambdas.tenantClaim.functionArn);
     }
 
     if (config.createHitl) {
@@ -187,12 +194,25 @@ export class ShieldStack extends Stack {
         approvalsTableName: this.hitl.approvalsTableName,
         approvalsTableArn: this.hitl.approvalsTable.attrArn,
         enableAdversarialFixtures: config.enableAdversarialFixtures,
+        // The claim compliance check (policy-auditor___check_claim_compliance) applies this guardrail behind the Gateway.
+        guardrailArn: this.guardrailsAr.guardrail.attrGuardrailArn,
+        guardrailVersion: this.guardrailsAr.guardrailVersion.attrVersion,
+        // The guardrail's cross-Region profile and Automated Reasoning policy, which ApplyGuardrail also checks.
+        guardrailProfileId: this.guardrailsAr.guardrailProfileId,
+        automatedReasoningPolicyVersionArn: this.guardrailsAr.automatedReasoningPolicyVersionArn,
       });
+    }
+    // EventBridge receives "AWS API Call via CloudTrail" events only while a trail logs management events. Without one the
+    // policy-change alert never fires (first live run). A warning, because the account may already have a trail.
+    // Mirrors the check policy_change_alert_needs_a_trail in infra/terraform/main.tf.
+    if (config.alertOnPolicyChanges && !config.createAuditTrail) {
+      Annotations.of(this).addWarningV2("shield:policy-change-alert-needs-a-trail", "alertOnPolicyChanges needs a CloudTrail trail with management events in this account. Set createAuditTrail, or make sure a trail you already have is logging.");
     }
     if (config.createAuditTrail) {
       this.auditTrail = new AuditTrail(this, "AuditTrail", {
         namePrefix: config.namePrefix,
         retentionDays: config.auditRetentionDays,
+        keyDeletionWindowDays: config.kmsDeletionWindowDays,
         objectLockMode: config.auditObjectLockMode,
         bypassPrincipalArns: config.auditBypassPrincipalArns,
         dataEventResourceTypes: config.auditDataEventResourceTypes,
@@ -227,6 +247,7 @@ export class ShieldStack extends Stack {
 
     this.gatewayPolicy = new GatewayPolicy(this, "GatewayPolicy", {
       namePrefix: config.namePrefix,
+      forceDestroy: !config.deletionProtection,
       controls: this.controls,
       kmsKeyArn: this.securityFoundation.dataKey.attrArn,
       jwtDiscoveryUrl: this.securityFoundation.discoveryUrl,
@@ -282,7 +303,7 @@ export class ShieldStack extends Stack {
         alarmTopicArn: this.securityFoundation.alertsTopic.ref,
         // The names are fixed by the constructs that create the functions.
         functionNames: [
-          ...(config.createLambdas ? [`${prefix}-request-pipeline`, `${prefix}-response-pii-scrubber`] : []),
+          ...(config.createLambdas ? [`${prefix}-request-pipeline`, `${prefix}-response-pii-scrubber`, `${prefix}-tenant-claim`] : []),
           ...(config.createMcpTools ? [`${prefix}-mcp-tools`] : []),
           ...(config.createHitl ? [`${prefix}-hitl-register`, `${prefix}-hitl-callback`] : []),
           ...(config.createRegistryPublisher ? [`${prefix}-registry-publisher`] : []),
@@ -307,6 +328,7 @@ export class ShieldStack extends Stack {
         controls: this.controls,
         approvedMcpServicePrincipal: config.approvedMcpServicePrincipal,
         targetIds: config.orgTargetIds,
+        policyAdminPrincipalArn: config.policyAdminPrincipalArn,
       });
     }
   }

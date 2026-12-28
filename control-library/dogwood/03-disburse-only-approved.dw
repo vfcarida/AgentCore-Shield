@@ -1,16 +1,12 @@
 // definition.policy | Mitigates ASI02, ASI09, MCP02:2025
 // Gateway: <<gateway_arn>>
 
-// Prerequisite. Under default deny, an action that is never permitted never records
-// a ::response event, so the temporal rule below could never match.
-@id("approve-claim-permit-records-response")
-permit (
-  principal is AgentCore::OAuthUser,
-  action == AgentCore::Action::"policy-auditor___approve_claim",
-  resource == AgentCore::Gateway::"<<gateway_arn>>"
-);
+// The approval it waits for is permitted by policy-auditor-role-permit (cedar/02): only a permitted call
+// records a ::response event. An unconditioned permit here was refused as overly permissive (first live apply).
 
-// Disbursement requires an approval response for the same resource and claim in the last hour.
+// Disbursement requires an approval response for the same resource and claim in the last hour. The Lambda
+// target declares no output schema, so the event carries input fields only: the approval is correlated on the
+// claim it asked for (input.claimId), not on what it returned.
 @id("disburse-permit-only-after-approval")
 permit (
   principal is AgentCore::OAuthUser,
@@ -20,7 +16,7 @@ permit (
 when temporal {
   formerly within 1h AgentCore::Action::"policy-auditor___approve_claim"::response{
     eventResource: resource,
-    output.claimId: context.input.claimId
+    input.claimId: context.input.claimId
   }
 };
 
@@ -33,5 +29,7 @@ forbid (
   resource == AgentCore::Gateway::"<<gateway_arn>>"
 )
 when temporal {
-  formerly within 8h AgentCore::Action::"public-issue___read"::response
+  formerly within 8h AgentCore::Action::"public-issue___read"::response{
+    eventResource: resource
+  }
 };

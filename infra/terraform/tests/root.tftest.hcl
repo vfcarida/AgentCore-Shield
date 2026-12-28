@@ -126,8 +126,11 @@ variables {
   set_index_mode_with_aws_cli     = false
 
   mcp_lambda_targets = {
-    "finance-tools" = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-finance-tools" }
-    "customer-db"   = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-customer-db" }
+    "finance-tools"  = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-finance-tools" }
+    "customer-db"    = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-customer-db" }
+    "policy-auditor" = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-customer-db" }
+    "private-repo"   = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-customer-db" }
+    "public-issue"   = { lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:shield-customer-db" }
   }
 
   runtimes = {
@@ -160,14 +163,18 @@ variables {
     Admin   = ["arn:aws:iam::111122223333:role/platform-admin"]
     Curator = ["arn:aws:iam::111122223333:role/security-reviewer"]
   }
+
+  # The policy-change alert needs a CloudTrail trail (check policy_change_alert_needs_a_trail). The runs below create
+  # none, so the alert is off unless a run turns both on.
+  alert_on_policy_changes = false
 }
 
 run "wires_all_modules" {
   command = apply
 
   assert {
-    condition     = length(output.policy_names["definition.cedar"]) == 19 && length(output.policy_names["definition.policy"]) == 5
-    error_message = "All 12 control-library statements are loaded (7 Cedar, 5 Guardrails/Dogwood)."
+    condition     = length(output.policy_names["definition.cedar"]) == 16 && length(output.policy_names["definition.policy"]) == 3
+    error_message = "Every statement whose tools have a target is loaded (16 Cedar, 3 Guardrails/Dogwood); the triage-tools and memory-forensics statements are not."
   }
   assert {
     condition     = output.playground_env.COGNITO_CLIENT_ID == "exampleclientid" && startswith(output.playground_env.COGNITO_DOMAIN, "https://shield-demo-auth.auth.us-east-1.amazoncognito.com")
@@ -187,6 +194,75 @@ run "wires_all_modules" {
   }
 }
 
+run "no_runtime_role_may_apply_the_guardrail" {
+  command = apply
+  assert {
+    condition     = module.runtime_v2.guardrail_granted == false
+    error_message = "The policy auditor checks claims through the Gateway; no runtime role gets bedrock:ApplyGuardrail."
+  }
+}
+
+run "sandbox_profile" {
+  command = apply
+  variables {
+    lambda_package_dir              = "./modules/lambdas/tests/fixtures/package"
+    create_lambdas                  = true
+    create_hitl                     = true
+    create_mcp_tools                = true
+    request_interceptor_lambda_arn  = null
+    response_interceptor_lambda_arn = null
+    hitl_state_machine_arn          = null
+    mcp_lambda_targets              = {}
+    # --- sandbox profile: begin ---
+    deletion_protection       = false
+    kms_deletion_window_days  = 7
+    log_retention_days        = 1
+    create_slo                = false
+    create_audit_trail        = false
+    create_canary             = false
+    create_registry_publisher = false
+    create_gdpr_erasure       = false
+    enable_org_scps           = false
+    # --- sandbox profile: end ---
+  }
+  assert {
+    condition     = module.security_foundation.cognito_deletion_protection == "INACTIVE"
+    error_message = "The sandbox user pool can be deleted."
+  }
+  assert {
+    condition     = !module.lambdas[0].deletion_protection && !module.hitl[0].deletion_protection
+    error_message = "The sandbox tables can be deleted."
+  }
+  assert {
+    condition     = module.gateway_policy.force_destroy && module.memory_s3vectors.force_destroy
+    error_message = "Destroy empties the tool-schema and vector buckets in the sandbox."
+  }
+  assert {
+    condition     = module.security_foundation.kms_deletion_window_days == 7
+    error_message = "The sandbox keys use the shortest deletion window."
+  }
+  assert {
+    condition     = length(module.audit_trail) == 0 && length(module.canary) == 0 && length(module.slo) == 0 && length(module.registry_publisher) == 0 && length(module.gdpr_erasure) == 0
+    error_message = "Nothing that locks, probes or alarms is created in the sandbox."
+  }
+}
+
+run "the_default_profile_keeps_deletion_protection" {
+  command = plan
+  assert {
+    condition     = module.security_foundation.cognito_deletion_protection == "ACTIVE" && !module.gateway_policy.force_destroy && !module.memory_s3vectors.force_destroy && module.security_foundation.kms_deletion_window_days == 30
+    error_message = "Protection is on unless the sandbox profile turns it off."
+  }
+}
+
+run "the_key_window_must_be_one_that_kms_accepts" {
+  command = plan
+  variables {
+    kms_deletion_window_days = 6
+  }
+  expect_failures = [var.kms_deletion_window_days]
+}
+
 run "org_scp_when_enabled" {
   command = apply
 
@@ -199,6 +275,38 @@ run "org_scp_when_enabled" {
     condition     = length(module.org_scps) == 1
     error_message = "enable_org_scps creates the SCP module."
   }
+  assert {
+    condition     = module.org_scps[0].policy_mode_guard_arn == null
+    error_message = "The policy-mode guard needs an admin principal."
+  }
+}
+
+run "org_scps_with_the_policy_mode_guard" {
+  command = apply
+  variables {
+    enable_org_scps            = true
+    scp_target_ids             = ["ou-abcd-12345678"]
+    policy_admin_principal_arn = "arn:aws:iam::111122223333:role/shield-deployer"
+    alert_on_policy_changes    = true
+    create_audit_trail         = true
+  }
+  assert {
+    condition     = module.org_scps[0].policy_mode_guard_arn != null
+    error_message = "The guard SCP is created for the named admin principal."
+  }
+  assert {
+    condition     = module.security_foundation.policy_change_rule_arn != null
+    error_message = "Policy changes alert, with the trail that delivers the CloudTrail events."
+  }
+}
+
+run "the_policy_change_alert_warns_without_a_trail" {
+  command = plan
+  variables {
+    alert_on_policy_changes = true
+    create_audit_trail      = false
+  }
+  expect_failures = [check.policy_change_alert_needs_a_trail]
 }
 
 run "creates_the_interceptor_lambdas_with_adot_and_gives_their_arns_to_the_gateways" {
@@ -217,6 +325,10 @@ run "creates_the_interceptor_lambdas_with_adot_and_gives_their_arns_to_the_gatew
   assert {
     condition     = module.gateway_policy.mcp_gateway_arn != null
     error_message = "The Gateway is built from the function ARNs of the lambdas module."
+  }
+  assert {
+    condition     = module.lambdas[0].tenant_claim_function_arn != null
+    error_message = "The tenant claim trigger is created with the interceptors and attached to the user pool."
   }
 }
 
@@ -252,6 +364,10 @@ run "creates_hitl_mcp_tools_and_the_publisher_and_wires_them_into_the_gateway_an
   assert {
     condition     = alltrue([for t in values(local.mcp_lambda_targets) : t.lambda_arn == output.mcp_tools_lambda_arn])
     error_message = "All the targets point at the one tools Lambda."
+  }
+  assert {
+    condition     = module.mcp_tools[0].guardrail_configured
+    error_message = "The tools Lambda gets the guardrail for the claim compliance check."
   }
   assert {
     condition     = output.registry_manifest_bucket != null && module.registry_obs.publisher_rule_arn != null

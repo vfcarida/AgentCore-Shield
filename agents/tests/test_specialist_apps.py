@@ -30,8 +30,6 @@ VALUES = {
     "public_url": PUBLIC_URL,
     "card_kms_key_id": "alias/shield-cards",
     "card_kid": "card-key-1",
-    "guardrail_id": "gr-1",
-    "guardrail_version": "1",
 }
 DEFS = [TRIAGE, POLICY_AUDITOR, MEMORY_FORENSICS, ACTION_EXECUTOR]
 CREDS = Credentials("AKIDEXAMPLE0000000000", "secretsecretsecretsecretsecretsecret00", "tok")

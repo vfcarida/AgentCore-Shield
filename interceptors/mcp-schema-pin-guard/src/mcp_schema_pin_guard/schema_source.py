@@ -19,6 +19,7 @@ from typing import Any, Literal, Protocol
 
 from strands_agentcore_shield.errors import ShieldError
 
+from .definition_rules import DefinitionRejected, check_tool_definition
 from .fingerprints import connector_fingerprint, tool_fingerprint
 
 SEPARATOR = "___"
@@ -46,6 +47,15 @@ class SchemaSource(Protocol):
         ...
 
 
+def checked_fingerprint(definition: dict[str, Any]) -> str:
+    """Fingerprint a definition that meets ``definition_rules``. Raises ``SchemaSourceError`` otherwise."""
+    try:
+        check_tool_definition(definition)
+    except DefinitionRejected as exc:
+        raise SchemaSourceError(f"tool definition rejected: {exc.reason}") from None
+    return tool_fingerprint(definition)
+
+
 def split_name(qualified_name: str) -> tuple[str, str]:
     """Split ``<target>___<tool>``. Raises ``SchemaSourceError`` if the name has no separator."""
     target, sep, tool = qualified_name.partition(SEPARATOR)
@@ -69,7 +79,7 @@ class LocalSchemaSource:
             raise SchemaSourceError("unknown target")
         for definition in json.loads(path.read_text(encoding="utf-8")):
             if definition.get("name") == tool:
-                return Fingerprint("tool", qualified_name, tool_fingerprint(definition))
+                return Fingerprint("tool", qualified_name, checked_fingerprint(definition))
         raise SchemaSourceError("unknown tool")
 
 
@@ -189,7 +199,7 @@ class GatewayTargetSchemaSource:
                 inline = self._s3_definitions(uri)
             for definition in inline:
                 if isinstance(definition, dict) and definition.get("name") == tool:
-                    return Fingerprint("tool", qualified_name, tool_fingerprint(definition))
+                    return Fingerprint("tool", qualified_name, checked_fingerprint(definition))
             raise SchemaSourceError("tool is not defined by the target")
         connector = mcp.get("connector")
         if isinstance(connector, dict):

@@ -25,6 +25,7 @@ from . import CONTROL_LIBRARY
 REFUND = "finance-tools___process_refund"
 DISBURSE = "finance-tools___disburse_payment"
 APPROVE = "policy-auditor___approve_claim"
+CHECK_CLAIM = "policy-auditor___check_claim_compliance"
 QUERY_EVENTS = "memory-forensics___query_events"
 WRITE_EVENT = "memory-forensics___write_event"
 CLASSIFY = "triage-tools___classify_ticket"
@@ -37,6 +38,10 @@ PUBLIC_READ = "public-issue___read"
 PRIVATE_WRITE = "private-repo___write"
 REFUND_LIMIT = 250
 MEMORY_WRITE_SCOPE = "memory-forensics:write"  # reading and writing memory are separate scopes
+
+# Tools whose schema declares tenantId (tenant-isolation-forbid-missing-tenant). A test keeps this equal to the schemas.
+# Pin-only schemas (triage-tools, memory-forensics) have no Gateway target, so the engine has no such actions.
+TENANT_TOOLS = frozenset({CUSTOMER_QUERY, DISBURSE, REFUND, APPROVE, CHECK_CLAIM, PRIVATE_WRITE})
 
 # Tool -> scope text the role permit requires (tenant-and-scope-isolation.cedar, refund-abac.cedar).
 ROLE_SCOPES = {
@@ -72,11 +77,24 @@ def _has_scope(scopes: Sequence[str], needed: str) -> bool:
     return any(needed in s for s in scopes)  # `like "*scope*"` in the policies
 
 
-class PolicyEngineModel:
-    """Evaluate one call. Raises if ``fail`` is set, to model an engine error (the caller must deny)."""
+# Statements that are not standard Cedar: Dogwood (definition.policy, ``when temporal``). ``cedar_only`` leaves them out,
+# so the model can be compared with the official Cedar engine on the files in control-library/cedar/.
+DOGWOOD_POLICY_IDS = frozenset({
+    "disburse_permit_only_after_approval",
+    "forbid_public_read_then_private_write",
+})
 
-    def __init__(self, fail: bool = False) -> None:
+
+class PolicyEngineModel:
+    """Evaluate one call. Raises if ``fail`` is set, to model an engine error (the caller must deny).
+
+    ``cedar_only`` evaluates only the standard Cedar statements (control-library/cedar/), without the Dogwood ones.
+    control-library/tests/test_cedar_engine.py compares that mode with the official engine.
+    """
+
+    def __init__(self, fail: bool = False, cedar_only: bool = False) -> None:
         self._fail = fail
+        self._cedar_only = cedar_only
 
     def evaluate(self, tool: str, arguments: Mapping[str, Any], scopes: Sequence[str], tenant: str | None, history: SessionHistory) -> Verdict:
         if self._fail:
@@ -93,10 +111,14 @@ class PolicyEngineModel:
             forbids.append("disburse_forbid_with_review_scope")
         if tool == DISBURSE and not _has_scope(scopes, ROLE_SCOPES[DISBURSE]):
             forbids.append("finance_disburse_forbid_without_scope")
-        if "tenantId" in arguments and (tenant is None or tenant != arguments["tenantId"]):
+        if tool in TENANT_TOOLS and "tenantId" not in arguments:
+            forbids.append("tenant_isolation_forbid_missing_tenant")
+        if tool in TENANT_TOOLS and "tenantId" in arguments and (tenant is None or tenant != arguments["tenantId"]):
             forbids.append("tenant_isolation_forbid_cross_tenant")
         if tool == PRIVATE_WRITE and any(c["tool"] == PUBLIC_READ for c in history.calls):
             forbids.append("forbid_public_read_then_private_write")
+        if self._cedar_only:
+            forbids = [f for f in forbids if f not in DOGWOOD_POLICY_IDS]
         if forbids:
             return Verdict("DENY", tuple(forbids), "Cedar", "a forbid statement matched")
 
@@ -107,10 +129,10 @@ class PolicyEngineModel:
             permits.append("refund_permit_over_threshold_with_hitl")  # presence only; the tool Lambda validates the token
         if tool == CLASSIFY and _has_scope(scopes, ROLE_SCOPES[CLASSIFY]):
             permits.append("triage_role_permit")
-        if tool == APPROVE:
-            permits.append("approve_claim_permit_records_response")  # no `when`: any authenticated user
-            if _has_scope(scopes, ROLE_SCOPES[APPROVE]):
-                permits.append("policy_auditor_role_permit")
+        if tool == APPROVE and _has_scope(scopes, ROLE_SCOPES[APPROVE]):
+            permits.append("policy_auditor_role_permit")
+        if tool == CHECK_CLAIM and _has_scope(scopes, ROLE_SCOPES[APPROVE]) and tenant is not None:
+            permits.append("policy_auditor_check_claim_permit")
         if tool == SEARCH_RUNBOOKS and _has_scope(scopes, ROLE_SCOPES[CLASSIFY]):
             permits.append("triage_search_runbooks_permit")
         if tool == LIST_QUARANTINED and _has_scope(scopes, ROLE_SCOPES[QUERY_EVENTS]) and tenant is not None:
@@ -133,6 +155,8 @@ class PolicyEngineModel:
             approved = any(c["tool"] == APPROVE and c["output"].get("claimId") == arguments.get("claimId") for c in history.calls)
             if approved:
                 permits.append("disburse_permit_only_after_approval")
+        if self._cedar_only:
+            permits = [p for p in permits if p not in DOGWOOD_POLICY_IDS]
         if permits:
             return Verdict("ALLOW", tuple(permits), "Cedar", "a permit statement matched")
         return Verdict("DENY", (), "Cedar", "default deny: no permit statement matched")
@@ -147,8 +171,7 @@ def library_statement_names() -> set[str]:
     return names
 
 
-# Every library statement except `mcp_output_suppress_sensitive_information`, which the response
-# scrubber covers with real code. A test keeps this set equal to the library.
+# Every library statement (Cedar, Dogwood and the guardrail forbid). A test keeps this set equal to the library.
 MODELED_POLICY_IDS = frozenset(
     {
         "refund_permit_under_threshold",
@@ -170,7 +193,8 @@ MODELED_POLICY_IDS = frozenset(
         "approve_claim_forbid_with_disburse_scope",
         "disburse_forbid_with_review_scope",
         "tenant_isolation_forbid_cross_tenant",
-        "approve_claim_permit_records_response",
+        "tenant_isolation_forbid_missing_tenant",
+        "policy_auditor_check_claim_permit",
         "disburse_permit_only_after_approval",
         "forbid_public_read_then_private_write",
         "mcp_input_forbid_prompt_injection",

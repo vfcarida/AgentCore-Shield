@@ -52,6 +52,11 @@ def test_valid_token():
         token(key=OTHER),
         token(iss="https://evil.example.com/"),
         token(aud="other"),
+        token(aud="other", client_id=AUD, token_use="access"),  # a wrong aud is not rescued by client_id
+        token(aud=None),  # no aud and no client_id
+        token(aud=None, client_id=AUD, token_use="id"),
+        token(aud=None, client_id="other", token_use="access"),
+        token(aud=[]),
         token(exp=int(time.time()) - 600),
         token(exp=None),
         token(sub=None),
@@ -65,6 +70,13 @@ def test_bad_tokens_are_denied_without_detail(tok):
     with pytest.raises(AuthenticationError) as exc:
         verifier().verify(tok)
     assert str(exc.value) == "authentication failed"
+
+
+def test_a_cognito_access_token_names_the_audience_in_client_id():
+    # Cognito access tokens carry client_id and token_use, never aud (first live run).
+    claims = verifier().verify(token(aud=None, client_id=AUD, token_use="access"))
+    assert claims.subject == "u1"
+    assert verifier().verify(token(aud=["x", AUD])).subject == "u1"
 
 
 def test_resolver_failure_is_a_denial():

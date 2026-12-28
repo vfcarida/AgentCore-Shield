@@ -60,7 +60,7 @@ Terms: "Supervisor" is `agents/supervisor-agui`. "Specialist" is any of `triage-
 4. IF a Specialist receives no on-behalf-of token, THEN every Gateway tool call SHALL fail.
 5. Each Specialist SHALL allow only its own list of Gateway tools and SHALL refuse any other tool name.
 6. `triage-a2a` SHALL classify claims and incidents, SHALL query runbooks through the Gateway, and SHALL have no tool that writes financial data.
-7. `policy-auditor-a2a` SHALL evaluate compliance with Bedrock Automated Reasoning through `ApplyGuardrail`, SHALL treat any result other than all findings `valid` as non-compliant, and SHALL call `policy-auditor___approve_claim` only for a claim that passed in the same request.
+7. `policy-auditor-a2a` SHALL evaluate compliance with Bedrock Automated Reasoning through the Gateway tool `policy-auditor___check_claim_compliance`, which applies the guardrail (`ApplyGuardrail`) to the stored claim text, SHALL treat any result other than all findings `valid` as non-compliant, and SHALL call `policy-auditor___approve_claim` only for a claim that passed in the same request.
 8. `memory-forensics-a2a` SHALL read and write episodic memory only through Gateway tools, and SHALL NOT call the AgentCore Memory data-plane API directly.
 9. `action-executor-a2a` SHALL call `finance-tools___process_refund` and `finance-tools___disburse_payment` and SHALL request human approval through the Gateway tool backed by Step Functions with `connectorId: "states"`.
 10. `action-executor-a2a` SHALL take approval tokens only from approval results recorded in the same request, never from model-supplied text.

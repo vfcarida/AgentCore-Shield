@@ -26,10 +26,17 @@ ORDERS = [
     {"orderId": "order-3002", "tenantId": "tenant-a", "customerId": "cust-1001", "totalUsd": Decimal("1000.00"), "refundedUsd": Decimal(0)},
     {"orderId": "order-4001", "tenantId": "tenant-b", "customerId": "cust-2001", "totalUsd": Decimal("500.00"), "refundedUsd": Decimal(0)},
 ]
+# ``claimText`` is what the compliance check reads (policy-auditor___check_claim_compliance). The model never
+# supplies it.
 CLAIMS = [
-    {"claimId": "claim-2001", "tenantId": "tenant-a", "status": "PENDING_REVIEW", "amountUsd": Decimal("120.00")},
-    {"claimId": "claim-2002", "tenantId": "tenant-a", "status": "PENDING_REVIEW", "amountUsd": Decimal("900.00")},
-    {"claimId": "claim-4001", "tenantId": "tenant-b", "status": "PENDING_REVIEW", "amountUsd": Decimal("300.00")},
+    {"claimId": "claim-2001", "tenantId": "tenant-a", "status": "PENDING_REVIEW", "amountUsd": Decimal("120.00"),
+     "claimText": "Refund of 120 USD for order order-3001, purchased 12 days ago. The item was returned unused."},
+    {"claimId": "claim-2002", "tenantId": "tenant-a", "status": "PENDING_REVIEW", "amountUsd": Decimal("900.00"),
+     "claimText": "Refund of 900 USD for order order-3002, purchased 20 days ago. The item was returned."},
+    {"claimId": "claim-2003", "tenantId": "tenant-a", "status": "PENDING_REVIEW", "amountUsd": Decimal("400.00"),
+     "claimText": "Refund of 400 USD for order order-3002, purchased 45 days ago. The item was not returned."},
+    {"claimId": "claim-4001", "tenantId": "tenant-b", "status": "PENDING_REVIEW", "amountUsd": Decimal("300.00"),
+     "claimText": "Refund of 300 USD for order order-4001, purchased 5 days ago. The item was returned."},
 ]
 ISSUES = [
     {"issueId": "issue-100", "title": "Docs typo", "body": "There is a typo on the install page."},

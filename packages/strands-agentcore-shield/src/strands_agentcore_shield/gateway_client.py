@@ -19,10 +19,13 @@ import httpx
 
 from .a2a_sigv4 import is_blocked_address
 from .errors import GatewayError, SecurityConfigurationError
-from .trace_context import outbound_headers
+from .trace_context import current_session_id, is_valid_session_id, outbound_headers
 
 _TOOL_NAME = re.compile(r"[a-z0-9][a-z0-9-]*___[A-Za-z0-9_-]+")
 _MAX_RESPONSE_BYTES = 1_000_000
+# A policy engine that holds a temporal (Dogwood) policy needs this header on every request; the history of a
+# session is what "approved earlier in this session" is checked against. The value is the runtime session.
+POLICY_SESSION_HEADER = "x-amzn-bedrock-agentcore-policy-session-id"
 
 
 @dataclass(frozen=True)
@@ -94,6 +97,14 @@ class GatewayClient:
         if self._owns_http:
             await self._http.aclose()
 
+    @staticmethod
+    def _headers(token: str) -> dict[str, str]:
+        headers = {**outbound_headers(), "Authorization": f"Bearer {token}", "Accept": "application/json"}
+        session = current_session_id()
+        if session is not None and is_valid_session_id(session):
+            headers[POLICY_SESSION_HEADER] = session
+        return headers
+
     async def call_tool(self, name: str, arguments: Mapping[str, Any]) -> GatewayToolResult:
         """Call ``name`` with ``arguments``.
 
@@ -116,7 +127,7 @@ class GatewayClient:
             response = await self._http.post(
                 self._url,
                 json=payload,
-                headers={**outbound_headers(), "Authorization": f"Bearer {token}", "Accept": "application/json"},
+                headers=self._headers(token),
                 follow_redirects=False,
             )
         except httpx.HTTPError:

@@ -11,3 +11,8 @@ output "table_names" {
   description = "Tool tables by key."
   value       = { for k, t in aws_dynamodb_table.tool : k => t.name }
 }
+
+output "guardrail_configured" {
+  description = "True when the claim compliance check has a guardrail (GUARDRAIL_ID and the ApplyGuardrail permission)."
+  value       = var.guardrail_arn != null
+}

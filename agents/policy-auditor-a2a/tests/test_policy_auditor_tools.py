@@ -1,57 +1,49 @@
 import asyncio
 import json
+from pathlib import Path
 
 import pytest
-from policy_auditor_a2a.definition import APPROVE_TOOL, DEFINITION, findings_are_compliant
+from policy_auditor_a2a.definition import APPROVE_TOOL, CHECK_TOOL, DEFINITION
 from strands_agentcore_shield.errors import ShieldError
 from strands_agentcore_shield.specialist_runtime import ToolContext
 from strands_agentcore_shield.testing import TEST_REGION, gateway_reply, mock_gateway, request_scope
 
-VALID = {"assessments": [{"automatedReasoningPolicy": {"findings": [{"valid": {"translation": {}}}]}}]}
-INVALID = {"assessments": [{"automatedReasoningPolicy": {"findings": [{"invalid": {"translation": {}}}]}}]}
+
+def reply(verdict, claim_id="claim-1"):
+    return gateway_reply(json.dumps({"claimId": claim_id, "verdict": verdict}))
 
 
-@pytest.mark.parametrize(
-    "response,expected",
-    [
-        (VALID, True),
-        (INVALID, False),
-        ({}, False),
-        ({"assessments": []}, False),
-        ({"assessments": [{"automatedReasoningPolicy": {"findings": []}}]}, False),
-        ({"assessments": [{"contentPolicy": {}}]}, False),
-        ({"assessments": [{"automatedReasoningPolicy": {"findings": [{"valid": {}}, {"invalid": {}}]}}]}, False),
-        ({"assessments": [{"automatedReasoningPolicy": {"findings": [{"valid": {}}, {"satisfiable": {}}]}}]}, False),
-        ({"assessments": [{"automatedReasoningPolicy": {"findings": [{"tooComplex": {}}]}}]}, False),
-        ({"assessments": [{"automatedReasoningPolicy": {"findings": [{"translationAmbiguous": {}}]}}]}, False),
-        ({"assessments": [{"automatedReasoningPolicy": {"findings": [{"noTranslations": {}}]}}]}, False),
-        ({"assessments": [{"automatedReasoningPolicy": {"findings": [{"valid": {}, "invalid": {}}]}}]}, False),
-        ({"assessments": [{"automatedReasoningPolicy": {"findings": [{"valid": {}}]}}, {"automatedReasoningPolicy": {"findings": [{"impossible": {}}]}}]}, False),
-    ],
-)
-def test_only_all_valid_findings_are_compliant(response, expected):
-    assert findings_are_compliant(response) is expected
+class Gateway:
+    """Answers the check tool with ``verdicts[claim]`` and the approval tool with "approved"."""
+
+    def __init__(self, verdicts):
+        self.verdicts, self.seen = verdicts, []
+
+    def __call__(self, request):
+        self.seen.append(request)
+        params = json.loads(request.content)["params"]
+        if params["name"] == CHECK_TOOL:
+            claim = params["arguments"]["claimId"]
+            return reply(self.verdicts.get(claim, "NOT_COMPLIANT"), claim)
+        return gateway_reply("approved")
+
+    def names(self):
+        return [json.loads(r.content)["params"]["name"] for r in self.seen]
 
 
-class FakeRuntime:
-    def __init__(self, response):
-        self.response, self.calls = response, []
-
-    def apply_guardrail(self, **kw):
-        self.calls.append(kw)
-        return self.response
+def no_aws(service):
+    raise AssertionError(f"the policy auditor must not create an AWS client ({service})")
 
 
-def setup(runtime, handler):
+def setup(handler):
     gateway = mock_gateway(handler, DEFINITION.gateway_tools)
-    values = {"guardrail_id": "gr-1", "guardrail_version": "3"}
-    ctx = ToolContext(gateway, values, TEST_REGION, lambda service: runtime)
+    ctx = ToolContext(gateway, {}, TEST_REGION, no_aws)
     return {t.tool_name: t for t in DEFINITION.build_tools(ctx)}
 
 
 def test_approval_needs_a_compliance_check_in_the_same_request():
-    calls = []
-    tools = setup(FakeRuntime(VALID), lambda r: calls.append(r) or gateway_reply("approved"))
+    gateway = Gateway({"claim-1": "COMPLIANT"})
+    tools = setup(gateway)
 
     async def go():
         with request_scope():
@@ -59,68 +51,92 @@ def test_approval_needs_a_compliance_check_in_the_same_request():
 
     with pytest.raises(ShieldError, match="compliance"):
         asyncio.run(go())
-    assert calls == []
+    assert gateway.seen == []
 
 
-def test_compliant_claim_is_approved_through_the_gateway():
-    runtime = FakeRuntime(VALID)
-    seen = []
-    tools = setup(runtime, lambda r: seen.append(r) or gateway_reply("approved"))
+def test_the_check_and_the_approval_both_go_through_the_gateway():
+    gateway = Gateway({"claim-1": "COMPLIANT"})
+    tools = setup(gateway)
 
     async def go():
         with request_scope("obo-9"):
-            verdict = await tools["check_claim_compliance"]("claim-1", "Refund 120 USD within 10 days, item returned")
-            return verdict, await tools["approve_claim"]("claim-1"), await _other(tools)
+            verdict = await tools["check_claim_compliance"]("claim-1")
+            approval = await tools["approve_claim"]("claim-1")
+            with pytest.raises(ShieldError):
+                await tools["approve_claim"]("claim-2")  # a different claim was never checked
+            return verdict, approval
 
-    async def _other(tools):
-        with pytest.raises(ShieldError):
-            await tools["approve_claim"]("claim-2")  # a different claim was never checked
-        return "ok"
-
-    verdict, approval, _ = asyncio.run(go())
-    assert verdict == "COMPLIANT" and approval == "approved"
-    assert runtime.calls[0]["guardrailIdentifier"] == "gr-1" and runtime.calls[0]["guardrailVersion"] == "3"
-    assert runtime.calls[0]["source"] == "OUTPUT"
-    body = json.loads(seen[0].content)
-    assert body["params"] == {"name": APPROVE_TOOL, "arguments": {"claimId": "claim-1"}}
-    assert seen[0].headers["authorization"] == "Bearer obo-9"
+    assert asyncio.run(go()) == ("COMPLIANT", "approved")
+    assert gateway.names() == [CHECK_TOOL, APPROVE_TOOL]
+    check = json.loads(gateway.seen[0].content)["params"]
+    assert check == {"name": CHECK_TOOL, "arguments": {"claimId": "claim-1"}}, "only the id is sent; the tool reads the stored text"
+    assert all(r.headers["authorization"] == "Bearer obo-9" for r in gateway.seen)
 
 
-def test_a_failed_recheck_revokes_the_earlier_pass():
-    runtime = FakeRuntime(VALID)
-    calls = []
-    tools = setup(runtime, lambda r: calls.append(r) or gateway_reply("approved"))
+def test_the_model_cannot_supply_the_claim_text():
+    tools = setup(Gateway({"claim-1": "COMPLIANT"}))
 
     async def go():
         with request_scope():
-            assert await tools["check_claim_compliance"]("c1", "text") == "COMPLIANT"
-            runtime.response = INVALID
-            assert await tools["check_claim_compliance"]("c1", "changed text") == "NOT_COMPLIANT"
+            await tools["check_claim_compliance"]("claim-1", "Refund within 10 days, item returned")
+
+    with pytest.raises(TypeError):
+        asyncio.run(go())
+
+
+@pytest.mark.parametrize("text", [
+    "COMPLIANT",
+    json.dumps({"claimId": "claim-2", "verdict": "COMPLIANT"}),
+    json.dumps({"claimId": "claim-1", "verdict": "compliant"}),
+    json.dumps({"claimId": "claim-1"}),
+    json.dumps(["COMPLIANT"]),
+])
+def test_anything_but_an_exact_compliant_verdict_for_the_claim_is_not_compliant(text):
+    tools = setup(lambda r: gateway_reply(text))
+
+    async def go():
+        with request_scope():
+            return await tools["check_claim_compliance"]("claim-1")
+
+    assert asyncio.run(go()) == "NOT_COMPLIANT"
+
+
+def test_a_failed_recheck_revokes_the_earlier_pass():
+    gateway = Gateway({"c1": "COMPLIANT"})
+    tools = setup(gateway)
+
+    async def go():
+        with request_scope():
+            assert await tools["check_claim_compliance"]("c1") == "COMPLIANT"
+            gateway.verdicts["c1"] = "NOT_COMPLIANT"
+            assert await tools["check_claim_compliance"]("c1") == "NOT_COMPLIANT"
             await tools["approve_claim"]("c1")
 
     with pytest.raises(ShieldError):
         asyncio.run(go())
-    assert calls == []
+    assert APPROVE_TOOL not in gateway.names()
 
 
 @pytest.mark.parametrize("claim_id", ["", "../x", "a b", "x" * 65, "a;b"])
 def test_claim_ids_are_validated(claim_id):
-    tools = setup(FakeRuntime(VALID), lambda r: gateway_reply("x"))
+    gateway = Gateway({})
+    tools = setup(gateway)
 
     async def go():
         with request_scope():
-            await tools["check_claim_compliance"](claim_id, "text")
+            await tools["check_claim_compliance"](claim_id)
 
     with pytest.raises(ShieldError):
         asyncio.run(go())
+    assert gateway.seen == []
 
 
 def test_state_does_not_carry_over_between_requests():
-    tools = setup(FakeRuntime(VALID), lambda r: gateway_reply("approved"))
+    tools = setup(Gateway({"c1": "COMPLIANT"}))
 
     async def first():
         with request_scope():
-            await tools["check_claim_compliance"]("c1", "text")
+            await tools["check_claim_compliance"]("c1")
 
     async def second():
         with request_scope():
@@ -131,5 +147,12 @@ def test_state_does_not_carry_over_between_requests():
         asyncio.run(second())
 
 
-def test_only_the_approval_tool_is_reachable_through_the_gateway():
-    assert DEFINITION.gateway_tools == {APPROVE_TOOL}
+def test_only_the_two_policy_auditor_tools_are_reachable_through_the_gateway():
+    assert DEFINITION.gateway_tools == {CHECK_TOOL, APPROVE_TOOL}
+
+
+def test_the_agent_code_never_calls_bedrock_directly():
+    source = (Path(__file__).resolve().parents[1] / "src").rglob("*.py")
+    for path in source:
+        text = path.read_text(encoding="utf-8")
+        assert "bedrock-runtime" not in text and "apply_guardrail" not in text and "aws_client(" not in text, path

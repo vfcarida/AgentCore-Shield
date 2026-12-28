@@ -4,7 +4,7 @@
 // docs/ADOT_LAMBDA.md describes the layer.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Duration, Stack, aws_iam as iam, aws_kms as kms, aws_lambda as lambda, aws_logs as logs } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, aws_iam as iam, aws_kms as kms, aws_lambda as lambda, aws_logs as logs } from "aws-cdk-lib";
 import { Construct } from "constructs";
 
 export const ADOT_LAYER = /^arn:aws[a-z-]*:lambda:[a-z0-9-]+:[0-9]{12}:layer:[A-Za-z0-9_-]+:[0-9]+$/;
@@ -33,6 +33,8 @@ export interface FunctionSettings {
   readonly adotLayerArn?: string;
   /** Share of requests to trace when ADOT is on (0 to 1). */
   readonly adotSamplingRatio?: number;
+  /** false only in a sandbox: the tables of the construct lose deletion protection and the log group is deleted with the stack. */
+  readonly deletionProtection?: boolean;
 }
 
 export interface LambdaFunctionProps extends FunctionSettings {
@@ -80,6 +82,8 @@ export class LambdaFunction extends Construct {
       logGroupName: `/aws/lambda/${props.name}`,
       retention: (props.logRetentionDays ?? 30) as logs.RetentionDays,
       encryptionKey: dataKey,
+      // Terraform deletes the log group on destroy. CDK keeps it by default; the sandbox deletes it too.
+      removalPolicy: props.deletionProtection === false ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
     });
 
     this.role = new iam.CfnRole(this, "Role", {

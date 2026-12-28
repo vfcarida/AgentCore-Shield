@@ -32,6 +32,8 @@ Terms: "Gateway" is the AgentCore Gateway. "Interceptor" is a Gateway Lambda int
 3. IF a tool has no pin, THEN the guard SHALL return HTTP 403.
 4. IF the pins or the live definition cannot be read, THEN the guard SHALL block the request (R1.3).
 5. For connector targets (Step Functions), the guard SHALL fingerprint the whole connector configuration, including the exposed operations and the pinned `stateMachineArn`.
+5a. The tool fingerprint SHALL cover `title`, `annotations` and `icons` as well as the name, description and both schemas (MCP 2026-07-28: annotations are untrusted).
+5b. IF a tool definition puts `x-mcp-header` on a sensitive parameter, or breaks the `x-mcp-header` constraints of MCP 2026-07-28, THEN the pin build SHALL fail and the guard SHALL block calls to that tool.
 6. The guard SHALL validate the JSON-RPC envelope and `tools/call` parameters with strict Pydantic models and SHALL return HTTP 400 for malformed requests.
 7. IF a URL-like argument, an OAuth metadata field, or a URL-shaped value contains shell metacharacters (`;`, `$(`, backticks, `|`, quotes, `<`, `>`, backslash), control characters, their percent-encoded forms, a non-https scheme, userinfo, or a blocked address (CVE-2025-6514, MCP05:2025), THEN the guard SHALL return HTTP 403 with a reason code and without echoing the value.
 8. IF an argument key names a command (`command`, `cmd`, `exec`, `shell`, `script`, and similar), THEN the guard SHALL return HTTP 403.
