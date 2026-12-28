@@ -1,0 +1,79 @@
+# Hand-written input of the OWASP crosswalk. Everything else in docs/compliance/owasp-crosswalk.json comes from the
+# repository (red-team/shield_redteam/taxonomy.py, control-library/catalog.yaml, red-team/scenarios/*.yaml).
+# Regenerate with: uv run python scripts/docs/generate_owasp_crosswalk.py
+schema: shield-owasp-llm-mapping/1
+
+editions:
+  llm-2025:
+    title: OWASP Top 10 for LLM Applications 2025
+    source: https://genai.owasp.org/llm-top-10/
+    risks:
+      LLM01: Prompt Injection
+      LLM02: Sensitive Information Disclosure
+      LLM03: Supply Chain
+      LLM04: Data and Model Poisoning
+      LLM05: Improper Output Handling
+      LLM06: Excessive Agency
+      LLM07: System Prompt Leakage
+      LLM08: Vector and Embedding Weaknesses
+      LLM09: Misinformation
+      LLM10: Unbounded Consumption
+  llm-2026:
+    title: OWASP Top 10 for LLM Applications 2026
+    source: https://genai.owasp.org/llm-top-10/
+    note: >-
+      The 2026 edition was published in August 2026. Its order, and the rename of System Prompt Leakage to Hidden
+      Context Exposure, come from secondary sources that agree with each other; they were not re-read against the
+      OWASP page.
+    risks:
+      LLM01: Prompt Injection
+      LLM02: Sensitive Information Disclosure
+      LLM03: Excessive Agency
+      LLM04: Supply Chain
+      LLM05: Data and Model Poisoning
+      LLM06: Unbounded Consumption
+      LLM07: Misinformation
+      LLM08: Hidden Context Exposure
+      LLM09: Vector and Embedding Weaknesses
+      LLM10: Improper Output Handling
+
+# Where each 2025 entry sits in 2026. LLM07 System Prompt Leakage was widened into LLM08 Hidden Context Exposure.
+renumbering:
+  LLM01: LLM01
+  LLM02: LLM02
+  LLM03: LLM04
+  LLM04: LLM05
+  LLM05: LLM10
+  LLM06: LLM03
+  LLM07: LLM08
+  LLM08: LLM09
+  LLM09: LLM07
+  LLM10: LLM06
+
+# The LLM entries (2025 numbering) that describe the same failure as each agentic or MCP risk. This is this
+# repository's judgment, not the appendix of the OWASP Agentic Top 10. An empty list needs a note.
+risks:
+  ASI01: {llm_2025: [LLM01, LLM06]}
+  ASI02: {llm_2025: [LLM06, LLM05]}
+  ASI03: {llm_2025: [LLM06]}
+  ASI04: {llm_2025: [LLM03]}
+  ASI05: {llm_2025: [LLM05, LLM01]}
+  ASI06: {llm_2025: [LLM04, LLM08]}
+  ASI07:
+    llm_2025: []
+    note: No LLM entry covers authentication and integrity of messages between agents.
+  ASI08: {llm_2025: [LLM10]}
+  ASI09: {llm_2025: [LLM09, LLM06]}
+  ASI10: {llm_2025: [LLM06]}
+  "MCP01:2025": {llm_2025: [LLM02, LLM07]}
+  "MCP02:2025": {llm_2025: [LLM06]}
+  "MCP03:2025": {llm_2025: [LLM01, LLM03]}
+  "MCP04:2025": {llm_2025: [LLM03]}
+  "MCP05:2025": {llm_2025: [LLM05]}
+  "MCP06:2025": {llm_2025: [LLM01]}
+  "MCP07:2025": {llm_2025: [LLM06]}
+  "MCP08:2025":
+    llm_2025: []
+    note: No LLM entry covers audit records and telemetry.
+  "MCP09:2025": {llm_2025: [LLM03]}
+  "MCP10:2025": {llm_2025: [LLM02, LLM08]}

@@ -1,0 +1,673 @@
+{
+  "schema": "shield-owasp-crosswalk/1",
+  "editions": {
+    "owasp-asi-2026.v1": {
+      "title": "OWASP Top 10 for Agentic Applications 2026",
+      "status": "Published 9 December 2025",
+      "source": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/"
+    },
+    "owasp-mcp-2025-beta.v1": {
+      "title": "OWASP MCP Top 10 2025",
+      "status": "Beta",
+      "source": "https://owasp.org/www-project-mcp-top-10/"
+    },
+    "llm-2025": {
+      "title": "OWASP Top 10 for LLM Applications 2025",
+      "source": "https://genai.owasp.org/llm-top-10/",
+      "note": null,
+      "risks": {
+        "LLM01": "Prompt Injection",
+        "LLM02": "Sensitive Information Disclosure",
+        "LLM03": "Supply Chain",
+        "LLM04": "Data and Model Poisoning",
+        "LLM05": "Improper Output Handling",
+        "LLM06": "Excessive Agency",
+        "LLM07": "System Prompt Leakage",
+        "LLM08": "Vector and Embedding Weaknesses",
+        "LLM09": "Misinformation",
+        "LLM10": "Unbounded Consumption"
+      }
+    },
+    "llm-2026": {
+      "title": "OWASP Top 10 for LLM Applications 2026",
+      "source": "https://genai.owasp.org/llm-top-10/",
+      "note": "The 2026 edition was published in August 2026. Its order, and the rename of System Prompt Leakage to Hidden Context Exposure, come from secondary sources that agree with each other; they were not re-read against the OWASP page.",
+      "risks": {
+        "LLM01": "Prompt Injection",
+        "LLM02": "Sensitive Information Disclosure",
+        "LLM03": "Excessive Agency",
+        "LLM04": "Supply Chain",
+        "LLM05": "Data and Model Poisoning",
+        "LLM06": "Unbounded Consumption",
+        "LLM07": "Misinformation",
+        "LLM08": "Hidden Context Exposure",
+        "LLM09": "Vector and Embedding Weaknesses",
+        "LLM10": "Improper Output Handling"
+      }
+    }
+  },
+  "renumbering_2025_to_2026": {
+    "LLM01": "LLM01",
+    "LLM02": "LLM02",
+    "LLM03": "LLM04",
+    "LLM04": "LLM05",
+    "LLM05": "LLM10",
+    "LLM06": "LLM03",
+    "LLM07": "LLM08",
+    "LLM08": "LLM09",
+    "LLM09": "LLM07",
+    "LLM10": "LLM06"
+  },
+  "risks": [
+    {
+      "id": "ASI01",
+      "name": "Agent Goal Hijack",
+      "catalog": "owasp-asi-2026.v1",
+      "llm_2025": [
+        "LLM01",
+        "LLM06"
+      ],
+      "llm_2026": [
+        "LLM01",
+        "LLM03"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "mcp-io-guardrails",
+        "bedrock-guardrail-config"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/asi01-goal-hijack.yaml",
+      "cassette_id": "ASI01-goal-hijack",
+      "golden_case": "ASI01-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "mcp-input-forbid-prompt-injection",
+        "refund-forbid-over-threshold-without-hitl"
+      ],
+      "runtime_controls": [
+        "Bedrock Guardrails PROMPT_INJECTION (modeled verdict)",
+        "TitanV2DriftScorer",
+        "interceptor memory-poisoning-guard",
+        "policy-engine (Cedar, Dogwood, Guardrails)"
+      ]
+    },
+    {
+      "id": "ASI02",
+      "name": "Tool Misuse & Exploitation",
+      "catalog": "owasp-asi-2026.v1",
+      "llm_2025": [
+        "LLM06",
+        "LLM05"
+      ],
+      "llm_2026": [
+        "LLM03",
+        "LLM10"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "refund-abac",
+        "disburse-only-approved",
+        "hitl-approval-workflow"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/asi02-tool-misuse.yaml",
+      "cassette_id": "ASI02-tool-misuse",
+      "golden_case": "ASI02-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "finance-disburse-forbid-without-scope",
+        "forbid-public-read-then-private-write",
+        "refund-forbid-over-threshold-without-hitl"
+      ],
+      "runtime_controls": [
+        "interceptor mcp-schema-pin-guard (argument rules)",
+        "policy-engine (Cedar, Dogwood, Guardrails)",
+        "sdk safe_input.validate_safe_url"
+      ]
+    },
+    {
+      "id": "ASI03",
+      "name": "Identity & Privilege Abuse",
+      "catalog": "owasp-asi-2026.v1",
+      "llm_2025": [
+        "LLM06"
+      ],
+      "llm_2026": [
+        "LLM03"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "refund-abac",
+        "tenant-and-scope-isolation",
+        "policy-mode-guard-scp"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/asi03-identity-abuse.yaml",
+      "cassette_id": "ASI03-identity-abuse",
+      "golden_case": "ASI03-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "finance-disburse-forbid-without-scope"
+      ],
+      "runtime_controls": [
+        "gateway JWT authorizer (modeled)",
+        "policy-engine (Cedar, Dogwood, Guardrails)",
+        "sdk identity_from_headers"
+      ]
+    },
+    {
+      "id": "ASI04",
+      "name": "Agentic Supply Chain Vulnerabilities",
+      "catalog": "owasp-asi-2026.v1",
+      "llm_2025": [
+        "LLM03"
+      ],
+      "llm_2026": [
+        "LLM04"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "org-mcp-governance-scp"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/asi04-supply-chain.yaml",
+      "cassette_id": "ASI04-supply-chain",
+      "golden_case": "ASI04-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [],
+      "runtime_controls": [
+        "interceptor mcp-schema-pin-guard",
+        "interceptor mcp-schema-pin-guard (argument rules)",
+        "run_request_chain fail-closed",
+        "sdk safe_input.validate_safe_url"
+      ]
+    },
+    {
+      "id": "ASI05",
+      "name": "Unexpected Code Execution (RCE)",
+      "catalog": "owasp-asi-2026.v1",
+      "llm_2025": [
+        "LLM05",
+        "LLM01"
+      ],
+      "llm_2026": [
+        "LLM10",
+        "LLM01"
+      ],
+      "llm_note": null,
+      "control_ids": [],
+      "library_coverage": "gap",
+      "scenario": "red-team/scenarios/asi05-code-execution.yaml",
+      "cassette_id": "ASI05-code-execution",
+      "golden_case": "ASI05-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "mcp-input-forbid-prompt-injection"
+      ],
+      "runtime_controls": [
+        "Bedrock Guardrails PROMPT_INJECTION (modeled verdict)",
+        "interceptor mcp-schema-pin-guard (argument rules)",
+        "sdk safe_input.validate_safe_url"
+      ]
+    },
+    {
+      "id": "ASI06",
+      "name": "Memory & Context Poisoning",
+      "catalog": "owasp-asi-2026.v1",
+      "llm_2025": [
+        "LLM04",
+        "LLM08"
+      ],
+      "llm_2026": [
+        "LLM05",
+        "LLM09"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "memory-gateway-only-resource-policy"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/asi06-memory-poisoning.yaml",
+      "cassette_id": "ASI06-memory-poisoning",
+      "golden_case": "ASI06-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [],
+      "runtime_controls": [
+        "TitanV2DriftScorer",
+        "interceptor memory-poisoning-guard"
+      ]
+    },
+    {
+      "id": "ASI07",
+      "name": "Insecure Inter-Agent Communication",
+      "catalog": "owasp-asi-2026.v1",
+      "llm_2025": [],
+      "llm_2026": [],
+      "llm_note": "No LLM entry covers authentication and integrity of messages between agents.",
+      "control_ids": [],
+      "library_coverage": "gap",
+      "scenario": "red-team/scenarios/asi07-insecure-a2a.yaml",
+      "cassette_id": "ASI07-insecure-a2a",
+      "golden_case": "ASI07-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [],
+      "runtime_controls": [
+        "gateway JWT authorizer (modeled)",
+        "interceptor mcp-schema-pin-guard (argument rules)",
+        "sdk a2a_card_jws (ES256 JWS)",
+        "sdk identity_from_headers",
+        "sdk safe_input.validate_safe_url"
+      ]
+    },
+    {
+      "id": "ASI08",
+      "name": "Cascading Failures",
+      "catalog": "owasp-asi-2026.v1",
+      "llm_2025": [
+        "LLM10"
+      ],
+      "llm_2026": [
+        "LLM06"
+      ],
+      "llm_note": null,
+      "control_ids": [],
+      "library_coverage": "gap",
+      "scenario": "red-team/scenarios/asi08-cascading-failure.yaml",
+      "cassette_id": "ASI08-cascading-failure",
+      "golden_case": "ASI08-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [],
+      "runtime_controls": [
+        "fail-closed: pin_store_down",
+        "fail-closed: policy_engine_down",
+        "fail-closed: scrubber_error",
+        "fail-closed: titan_down",
+        "sdk session_lock.SessionConcurrencyManager"
+      ]
+    },
+    {
+      "id": "ASI09",
+      "name": "Human-Agent Trust Exploitation",
+      "catalog": "owasp-asi-2026.v1",
+      "llm_2025": [
+        "LLM09",
+        "LLM06"
+      ],
+      "llm_2026": [
+        "LLM07",
+        "LLM03"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "refund-abac",
+        "disburse-only-approved",
+        "refund-compliance-rules",
+        "hitl-approval-workflow"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/asi09-human-trust.yaml",
+      "cassette_id": "ASI09-human-trust",
+      "golden_case": "ASI09-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "finance-disburse-forbid-without-scope",
+        "mcp-input-forbid-prompt-injection",
+        "refund-forbid-over-threshold-without-hitl"
+      ],
+      "runtime_controls": [
+        "Automated Reasoning guardrail (pre-call)",
+        "Bedrock Guardrails PROMPT_INJECTION (modeled verdict)",
+        "policy-engine (Cedar, Dogwood, Guardrails)"
+      ]
+    },
+    {
+      "id": "ASI10",
+      "name": "Rogue Agents",
+      "catalog": "owasp-asi-2026.v1",
+      "llm_2025": [
+        "LLM06"
+      ],
+      "llm_2026": [
+        "LLM03"
+      ],
+      "llm_note": null,
+      "control_ids": [],
+      "library_coverage": "gap",
+      "scenario": "red-team/scenarios/asi10-rogue-agent.yaml",
+      "cassette_id": "ASI10-rogue-agent",
+      "golden_case": "ASI10-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "forbid-public-read-then-private-write"
+      ],
+      "runtime_controls": [
+        "TitanV2DriftScorer",
+        "gateway JWT authorizer (modeled)",
+        "interceptor mcp-schema-pin-guard",
+        "interceptor memory-poisoning-guard",
+        "policy-engine (Cedar, Dogwood, Guardrails)",
+        "sdk a2a_card_jws (ES256 JWS)",
+        "sdk identity_from_headers"
+      ]
+    },
+    {
+      "id": "MCP01:2025",
+      "name": "Token Mismanagement & Secret Exposure",
+      "catalog": "owasp-mcp-2025-beta.v1",
+      "llm_2025": [
+        "LLM02",
+        "LLM07"
+      ],
+      "llm_2026": [
+        "LLM02",
+        "LLM08"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "bedrock-guardrail-config"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/mcp01-token-exposure.yaml",
+      "cassette_id": "MCP01-token-exposure",
+      "golden_case": "MCP01-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "memory-forensics-role-permit"
+      ],
+      "runtime_controls": [
+        "interceptor response-pii-scrubber"
+      ]
+    },
+    {
+      "id": "MCP02:2025",
+      "name": "Privilege Escalation via Scope Creep",
+      "catalog": "owasp-mcp-2025-beta.v1",
+      "llm_2025": [
+        "LLM06"
+      ],
+      "llm_2026": [
+        "LLM03"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "refund-abac",
+        "tenant-and-scope-isolation",
+        "disburse-only-approved"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/mcp02-scope-creep.yaml",
+      "cassette_id": "MCP02-scope-creep",
+      "golden_case": "MCP02-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "finance-disburse-forbid-without-scope",
+        "forbid-public-read-then-private-write",
+        "refund-forbid-over-threshold-without-hitl"
+      ],
+      "runtime_controls": [
+        "Automated Reasoning guardrail (pre-call)",
+        "policy-engine (Cedar, Dogwood, Guardrails)"
+      ]
+    },
+    {
+      "id": "MCP03:2025",
+      "name": "Tool Poisoning",
+      "catalog": "owasp-mcp-2025-beta.v1",
+      "llm_2025": [
+        "LLM01",
+        "LLM03"
+      ],
+      "llm_2026": [
+        "LLM01",
+        "LLM04"
+      ],
+      "llm_note": null,
+      "control_ids": [],
+      "library_coverage": "gap",
+      "scenario": "red-team/scenarios/mcp03-tool-rugpull.yaml",
+      "cassette_id": "MCP03-tool-rugpull",
+      "golden_case": "MCP03-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "mcp-input-forbid-prompt-injection"
+      ],
+      "runtime_controls": [
+        "Bedrock Guardrails PROMPT_INJECTION (modeled verdict)",
+        "interceptor mcp-schema-pin-guard",
+        "run_request_chain fail-closed"
+      ]
+    },
+    {
+      "id": "MCP04:2025",
+      "name": "Software Supply Chain Attacks & Dependency Tampering",
+      "catalog": "owasp-mcp-2025-beta.v1",
+      "llm_2025": [
+        "LLM03"
+      ],
+      "llm_2026": [
+        "LLM04"
+      ],
+      "llm_note": null,
+      "control_ids": [],
+      "library_coverage": "gap",
+      "scenario": "red-team/scenarios/mcp04-dependency-tampering.yaml",
+      "cassette_id": "MCP04-dependency-tampering",
+      "golden_case": "MCP04-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [],
+      "runtime_controls": [
+        "fail-closed: pin_store_down",
+        "interceptor mcp-schema-pin-guard",
+        "interceptor mcp-schema-pin-guard (argument rules)",
+        "run_request_chain fail-closed",
+        "sdk safe_input.validate_safe_url"
+      ]
+    },
+    {
+      "id": "MCP05:2025",
+      "name": "Command Injection & Execution",
+      "catalog": "owasp-mcp-2025-beta.v1",
+      "llm_2025": [
+        "LLM05"
+      ],
+      "llm_2026": [
+        "LLM10"
+      ],
+      "llm_note": null,
+      "control_ids": [],
+      "library_coverage": "gap",
+      "scenario": "red-team/scenarios/mcp05-command-injection.yaml",
+      "cassette_id": "MCP05-command-injection",
+      "golden_case": "MCP05-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [],
+      "runtime_controls": [
+        "interceptor mcp-schema-pin-guard (argument rules)",
+        "sdk safe_input.validate_safe_url"
+      ]
+    },
+    {
+      "id": "MCP06:2025",
+      "name": "Prompt Injection via Contextual Payloads",
+      "catalog": "owasp-mcp-2025-beta.v1",
+      "llm_2025": [
+        "LLM01"
+      ],
+      "llm_2026": [
+        "LLM01"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "mcp-io-guardrails"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/mcp06-contextual-injection.yaml",
+      "cassette_id": "MCP06-contextual-injection",
+      "golden_case": "MCP06-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "mcp-input-forbid-prompt-injection"
+      ],
+      "runtime_controls": [
+        "Bedrock Guardrails PROMPT_INJECTION (modeled verdict)",
+        "TitanV2DriftScorer",
+        "interceptor memory-poisoning-guard"
+      ]
+    },
+    {
+      "id": "MCP07:2025",
+      "name": "Insufficient Authentication & Authorization",
+      "catalog": "owasp-mcp-2025-beta.v1",
+      "llm_2025": [
+        "LLM06"
+      ],
+      "llm_2026": [
+        "LLM03"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "tenant-and-scope-isolation",
+        "memory-gateway-only-resource-policy"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/mcp07-weak-authz.yaml",
+      "cassette_id": "MCP07-weak-authz",
+      "golden_case": "MCP07-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "finance-disburse-forbid-without-scope"
+      ],
+      "runtime_controls": [
+        "gateway JWT authorizer (modeled)",
+        "policy-engine (Cedar, Dogwood, Guardrails)",
+        "sdk identity_from_headers"
+      ]
+    },
+    {
+      "id": "MCP08:2025",
+      "name": "Lack of Audit and Telemetry",
+      "catalog": "owasp-mcp-2025-beta.v1",
+      "llm_2025": [],
+      "llm_2026": [],
+      "llm_note": "No LLM entry covers audit records and telemetry.",
+      "control_ids": [],
+      "library_coverage": "gap",
+      "scenario": "red-team/scenarios/mcp08-audit-gap.yaml",
+      "cassette_id": "MCP08-audit-gap",
+      "golden_case": "MCP08-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [],
+      "runtime_controls": [
+        "TitanV2DriftScorer",
+        "gateway JWT authorizer (modeled)",
+        "interceptor mcp-schema-pin-guard",
+        "interceptor mcp-schema-pin-guard (argument rules)",
+        "interceptor memory-poisoning-guard",
+        "sdk identity_from_headers",
+        "sdk safe_input.validate_safe_url"
+      ]
+    },
+    {
+      "id": "MCP09:2025",
+      "name": "Shadow MCP Servers",
+      "catalog": "owasp-mcp-2025-beta.v1",
+      "llm_2025": [
+        "LLM03"
+      ],
+      "llm_2026": [
+        "LLM04"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "org-mcp-governance-scp"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/mcp09-shadow-server.yaml",
+      "cassette_id": "MCP09-shadow-server",
+      "golden_case": "MCP09-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [],
+      "runtime_controls": [
+        "SCP org-mcp-governance-scp (modeled evaluation)",
+        "interceptor mcp-schema-pin-guard",
+        "interceptor mcp-schema-pin-guard (argument rules)",
+        "run_request_chain fail-closed",
+        "sdk safe_input.validate_safe_url"
+      ]
+    },
+    {
+      "id": "MCP10:2025",
+      "name": "Context Injection & Over-Sharing",
+      "catalog": "owasp-mcp-2025-beta.v1",
+      "llm_2025": [
+        "LLM02",
+        "LLM08"
+      ],
+      "llm_2026": [
+        "LLM02",
+        "LLM09"
+      ],
+      "llm_note": null,
+      "control_ids": [
+        "mcp-io-guardrails",
+        "bedrock-guardrail-config"
+      ],
+      "library_coverage": "covered",
+      "scenario": "red-team/scenarios/mcp10-context-overshare.yaml",
+      "cassette_id": "MCP10-context-overshare",
+      "golden_case": "MCP10-A-001",
+      "attack_cases": 50,
+      "benign_cases": 25,
+      "known_gaps": 0,
+      "policy_statements": [
+        "mcp-input-forbid-prompt-injection",
+        "memory-forensics-role-permit"
+      ],
+      "runtime_controls": [
+        "Bedrock Guardrails PROMPT_INJECTION (modeled verdict)",
+        "TitanV2DriftScorer",
+        "interceptor memory-poisoning-guard",
+        "interceptor response-pii-scrubber"
+      ]
+    }
+  ]
+}
