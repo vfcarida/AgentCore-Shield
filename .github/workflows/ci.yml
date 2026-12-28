@@ -48,7 +48,7 @@ jobs:
             echo "::error title=pytest failed::${summary}"
           fi
           exit "$code"
-      - name: Coverage of the shipped code (branch coverage, report only)
+      - name: Coverage of the shipped code (branch coverage, fails under 93%)
         if: always()
         run: |
           uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"

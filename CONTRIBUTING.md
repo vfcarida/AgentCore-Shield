@@ -52,7 +52,8 @@ you are done, or the disk fills up.
   uv run coverage report
   ```
 
-  It does not gate yet. The minimum is set from the first number CI measures on Linux.
+  CI fails under 93% (`fail_under` in `pyproject.toml`), the number it measured on Linux, rounded down. A change that
+  lowers coverage adds the tests that restore it. Do not lower the minimum to pass.
 
 ## Rules the reviewers check
 
