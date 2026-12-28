@@ -36,7 +36,8 @@ updates:
         update-types: [minor, patch]
     # The Node types follow the Node runtime of CI and the frontend (NODE_VERSION in ci.yml), not the newest Node.
     # @copilotkit/runtime pins @ag-ui/client, @ag-ui/core and rxjs exactly. The frontend must use the same versions,
-    # or tsc sees two Observable types; they move by hand when CopilotKit moves its pins.
+    # or tsc sees two Observable types; they move by hand when CopilotKit moves its pins. pnpm audit in CI still
+    # reports a vulnerable version.
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
