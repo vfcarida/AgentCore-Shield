@@ -34,9 +34,23 @@ updates:
     groups:
       javascript:
         update-types: [minor, patch]
+    # The Node types follow the Node runtime of CI and the frontend (NODE_VERSION in ci.yml), not the newest Node.
+    # @copilotkit/runtime pins @ag-ui/client, @ag-ui/core and rxjs exactly. The frontend must use the same versions,
+    # or tsc sees two Observable types; they move by hand when CopilotKit moves its pins.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@ag-ui/client"
+      - dependency-name: "@ag-ui/core"
+      - dependency-name: rxjs
   # The base images of the agents.
   - package-ecosystem: docker
     directories:
       - /agents/*
     schedule:
       interval: weekly
+    # The agents run the same Python as the Lambda functions (python3.12 in both stacks). A new Python line is a
+    # deliberate change to both, so only patch images of the current line arrive here.
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
