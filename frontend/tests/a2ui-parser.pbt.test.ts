@@ -10,7 +10,7 @@
  * P5  Arbitrary JSON either parses or fails with `A2UIError`; nothing else escapes.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { CATALOG, FORBIDDEN_KEYS } from "@/lib/a2ui/catalog";
