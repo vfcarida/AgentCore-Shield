@@ -15,6 +15,9 @@ A baseline entry that no longer matches a finding is reported as a warning: remo
     checkov -d infra/terraform --framework terraform --soft-fail -o json > checkov.json
     python3 scripts/security_baseline.py checkov --report checkov.json --baseline security/checkov-baseline.json
 
+    pip-audit -r requirements.txt --no-deps --disable-pip -f json -o pip-audit.json
+    python3 scripts/security_baseline.py python --report pip-audit.json --baseline security/python-audit-baseline.json
+
 Exit code 0 when the scan passes, 1 when it fails, 2 for a file that cannot be read.
 """
 from __future__ import annotations
@@ -91,6 +94,41 @@ def compare_js(report: dict[str, Any], baseline: dict[str, Any], today: date) ->
     return result
 
 
+# ---- pip-audit ----------------------------------------------------------------------------------------------------
+
+
+def python_findings(report: dict[str, Any]) -> dict[str, tuple[set[str], str]]:
+    """Return ``{advisory id: ({the id and its aliases}, "package version")}`` of the known vulnerabilities."""
+    found: dict[str, tuple[set[str], str]] = {}
+    for dep in report.get("dependencies") or []:
+        for vuln in dep.get("vulns") or []:
+            ids = {str(vuln["id"]), *map(str, vuln.get("aliases") or [])}
+            found[str(vuln["id"])] = (ids, f"{dep.get('name')} {dep.get('version')}")
+    return found
+
+
+def compare_python(report: dict[str, Any], baseline: dict[str, Any], today: date) -> Result:
+    """Compare a ``pip-audit -f json`` report with the baseline. An entry matches the advisory id or any alias of it."""
+    entries: dict[str, dict[str, Any]] = baseline.get("entries", {})
+    found = python_findings(report)
+    result = Result()
+    matched: set[str] = set()
+    for key, (ids, what) in sorted(found.items()):
+        hit = ids & entries.keys()
+        if hit:
+            matched |= hit
+        else:
+            result.new.append(f"{key} {what}")
+    for key, entry in sorted(entries.items()):
+        if not str(entry.get("reason", "")).strip():
+            raise SystemExit(f"{key}: a baseline entry needs a reason")
+        if _review_date(entry.get("reviewBy"), key) < today:
+            result.expired.append(f"{key} {entry.get('package', '')} (review by {entry['reviewBy']})")
+        if key not in matched:
+            result.stale.append(key)
+    return result
+
+
 # ---- checkov ------------------------------------------------------------------------------------------------------
 
 
@@ -141,7 +179,7 @@ def report(result: Result, label: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("scan", choices=("js", "checkov"))
+    parser.add_argument("scan", choices=("js", "python", "checkov"))
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--today", type=date.fromisoformat, default=None, help="For tests: the date to compare review dates with.")
@@ -150,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
     data, baseline = _load(args.report), _load(args.baseline)
     if args.scan == "js":
         return report(compare_js(data, baseline, today), "pnpm audit")
+    if args.scan == "python":
+        return report(compare_python(data, baseline, today), "pip-audit")
     return report(compare_checkov(data, baseline, today), "checkov")
 
 

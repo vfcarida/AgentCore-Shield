@@ -19,6 +19,7 @@ WORKFLOW = (REPO / ".github" / "workflows" / "security.yml").read_text(encoding=
 DEPENDABOT = yaml.safe_load((REPO / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
 JS_BASELINE = json.loads((REPO / "security" / "js-audit-baseline.json").read_text(encoding="utf-8"))
 CKV_BASELINE = json.loads((REPO / "security" / "checkov-baseline.json").read_text(encoding="utf-8"))
+PY_BASELINE = json.loads((REPO / "security" / "python-audit-baseline.json").read_text(encoding="utf-8"))
 DOC = (REPO / "docs" / "SECURITY_SCANNING.md").read_text(encoding="utf-8")
 README = (REPO / "README.md").read_text(encoding="utf-8")
 TODAY = date(2026, 12, 17)
@@ -111,12 +112,51 @@ def test_the_command_line_exit_codes(tmp_path):
         sb.main(["js", "--report", str(tmp_path / "missing.json"), "--baseline", str(base)])
 
 
+# ---- pip-audit -----------------------------------------------------------------------------------------------------
+
+
+def pip_report(*vulns: tuple[str, str, list[str]]) -> dict:
+    """A ``pip-audit -f json`` report: (package, id, aliases) for each vulnerability."""
+    return {"dependencies": [{"name": p, "version": "1.0", "vulns": [{"id": i, "aliases": a, "fix_versions": []}]} for p, i, a in vulns] + [{"name": "clean", "version": "2.0", "vulns": []}]}
+
+
+def py_baseline(**entries: str) -> dict:
+    return {"entries": {k: {"package": "p", "reason": "read it", "reviewBy": v} for k, v in entries.items()}}
+
+
+def test_a_python_finding_is_matched_by_its_id_or_by_an_alias():
+    report = pip_report(("pillow", "GHSA-aaaa-bbbb-cccc", ["CVE-2026-1"]))
+    assert not sb.compare_python(report, py_baseline(**{"GHSA-aaaa-bbbb-cccc": "2027-03-17"}), TODAY).failed
+    assert not sb.compare_python(report, py_baseline(**{"CVE-2026-1": "2027-03-17"}), TODAY).failed
+    result = sb.compare_python(report, py_baseline(**{"GHSA-other": "2027-03-17"}), TODAY)
+    assert result.failed and result.new == ["GHSA-aaaa-bbbb-cccc pillow 1.0"] and result.stale == ["GHSA-other"]
+
+
+def test_a_python_entry_past_its_review_date_fails_and_a_clean_report_only_warns():
+    report = pip_report(("pillow", "GHSA-aaaa-bbbb-cccc", []))
+    assert sb.compare_python(report, py_baseline(**{"GHSA-aaaa-bbbb-cccc": "2026-12-01"}), TODAY).expired
+    clean = sb.compare_python(pip_report(), py_baseline(**{"GHSA-aaaa-bbbb-cccc": "2027-03-17"}), TODAY)
+    assert not clean.failed and clean.stale
+
+
+def test_an_empty_python_baseline_fails_on_any_finding_and_the_command_line_reads_it(tmp_path):
+    report, base = tmp_path / "r.json", tmp_path / "b.json"
+    report.write_text(json.dumps(pip_report(("x", "GHSA-new", []))), encoding="utf-8")
+    base.write_text(json.dumps(py_baseline()), encoding="utf-8")
+    assert sb.main(["python", "--report", str(report), "--baseline", str(base), "--today", "2026-12-17"]) == 1
+    base.write_text(json.dumps(py_baseline(**{"GHSA-new": "2027-03-17"})), encoding="utf-8")
+    assert sb.main(["python", "--report", str(report), "--baseline", str(base), "--today", "2026-12-17"]) == 0
+
+
 # ---- the committed baselines ---------------------------------------------------------------------------------------
 
 
 def test_every_committed_entry_has_a_reason_and_a_review_date():
     for key, entry in JS_BASELINE["entries"].items():
         assert key.startswith("GHSA-") and len(entry["reason"]) > 40 and date.fromisoformat(entry["reviewBy"]), key
+    for key, entry in PY_BASELINE["entries"].items():
+        assert key.startswith("GHSA-") and len(entry["reason"]) > 40 and date.fromisoformat(entry["reviewBy"]), key
+        assert entry["package"] and entry["severity"]
     for check, entry in CKV_BASELINE["checks"].items():
         assert re.fullmatch(r"CKV2?_AWS_\d+", check) and len(entry["reason"]) > 40 and entry["resources"], check
         assert date.fromisoformat(entry["reviewBy"])
@@ -149,6 +189,15 @@ def test_the_scanners_are_pinned_and_the_workflow_runs_weekly():
     assert "pip-audit==${PIP_AUDIT_VERSION}" in WORKFLOW and "checkov==${CHECKOV_VERSION}" in WORKFLOW
     assert "schedule:" in WORKFLOW and re.search(r'cron: "\d+ \d+ \* \* 1"', WORKFLOW)
     assert ":latest" not in WORKFLOW
+
+
+def test_the_python_scan_is_decided_by_the_baseline():
+    assert "-f json" in WORKFLOW and "security_baseline.py python" in WORKFLOW and "security/python-audit-baseline.json" in WORKFLOW
+
+
+def test_the_tenant_claim_function_is_in_the_checkov_baseline_like_the_other_functions():
+    for check in ("CKV_AWS_115", "CKV_AWS_116", "CKV_AWS_117", "CKV_AWS_272"):
+        assert "module.lambdas.module.tenant_claim.aws_lambda_function.this" in CKV_BASELINE["checks"][check]["resources"], check
 
 
 def test_the_workflow_scans_the_same_lock_the_agents_install():
