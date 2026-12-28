@@ -149,6 +149,7 @@ The pages are grouped by what you want to do ([Diataxis](https://diataxis.fr/)).
 | [docs/TEARDOWN.md](docs/TEARDOWN.md) | The sandbox profile (no deletion protection, 7-day key windows, nothing that locks), the destroy order, and what can be left afterwards |
 | [docs/RECOVERY.md](docs/RECOVERY.md) | What is stored, how each store is protected, how to restore it, and the drills that would prove it (none has been run) |
 | [docs/LIVE_BENCHMARKS.md](docs/LIVE_BENCHMARKS.md) | The order to run the red-team and the matrix against AWS, what each guard does, and how to read a live result (none has been run) |
+| [docs/LIVE_SMOKE.md](docs/LIVE_SMOKE.md) | `scripts/live_smoke.py`: 15 calls to a deployed Gateway compared with the decisions of the 2026-12 run (not run against AWS yet) |
 | [docs/CONFERENCE_VCR_RUNBOOK.md](docs/CONFERENCE_VCR_RUNBOOK.md) | Running the offline demo on stage with no network |
 | [docs/RELEASE_VALIDATION.md](docs/RELEASE_VALIDATION.md) | The release gate (`scripts/validate_release.py`): everything that can be checked offline in one command, the last result, and what cannot be checked |
 | [docs/LAUNCH_PLAYBOOK.md](docs/LAUNCH_PLAYBOOK.md) | Registry, PyPI, awesome-list, and article submissions |
