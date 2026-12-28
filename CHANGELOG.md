@@ -29,6 +29,8 @@ applied once to a sandbox account and destroyed ([docs/LIVE_RUN_2026-12.md](docs
 
 - `scripts/live_smoke.py`: 15 calls to a deployed Gateway compared with the decisions of the 2026-12 run
   ([docs/LIVE_SMOKE.md](docs/LIVE_SMOKE.md)). Not run against AWS yet.
+- An OWASP crosswalk generated from the repository: the 20 ASI and MCP risks against the LLM Top 10 2025 and 2026,
+  with control-library artifacts, policy statements and scenarios ([docs/compliance/OWASP_CROSSWALK.md](docs/compliance/OWASP_CROSSWALK.md)).
 - Terraform stack and CDK stack with the same result, tested for parity from the same control library.
 - Modules and constructs: interceptor functions with an optional ADOT layer, MCP tools, the human approval workflow, the registry
   publisher, the Gateway SLO dashboard and burn-rate alarms, a composite security alarm, the erasure function (GDPR Article 17), the

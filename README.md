@@ -168,6 +168,7 @@ The pages are grouped by what you want to do ([Diataxis](https://diataxis.fr/)).
 | [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) | A checklist in which a box is checked only when a check or a document shows it, the review results (mypy, bandit, coverage), and the steps to release |
 | [docs/compliance/SOC2_CONTROLS.md](docs/compliance/SOC2_CONTROLS.md) | Which SOC 2 Trust Services Criteria (CC, A1, C1, PI1) the repository serves, with evidence paths, gaps and what an auditor still needs from you |
 | [docs/compliance/NIST_AI_RMF_MAPPING.md](docs/compliance/NIST_AI_RMF_MAPPING.md) | Which of the 19 NIST AI RMF 1.0 categories the controls serve, with evidence paths, gaps and what the adopting organization still owes |
+| [docs/compliance/OWASP_CROSSWALK.md](docs/compliance/OWASP_CROSSWALK.md) | The 20 ASI and MCP risks against the OWASP LLM Top 10 2025 and 2026, with the control-library artifacts, policy statements and scenario of each (generated; JSON in [owasp-crosswalk.json](docs/compliance/owasp-crosswalk.json)) |
 | [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) | The declared invariants every other file is checked against |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, from the commit history. Nothing has been released |
 | [red-team/README.md](red-team/README.md), [benchmarks/README.md](benchmarks/README.md) | Red/Blue runner, VCR recorder, and benchmark scripts |
