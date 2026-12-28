@@ -19,6 +19,13 @@ updates:
     groups:
       python:
         update-types: [minor, patch]
+    # aws-opentelemetry-distro pins these two exactly. Raising their floor on its own makes the workspace unsolvable,
+    # so they move when the distro moves. pip-audit in CI still reports a vulnerable version.
+    ignore:
+      - dependency-name: opentelemetry-api
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: pyyaml
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
   # The pnpm workspace: the frontend and the CDK stack (pnpm-lock.yaml).
   - package-ecosystem: npm
     directory: /
