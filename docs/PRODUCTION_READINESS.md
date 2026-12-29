@@ -92,8 +92,9 @@ Nobody has released this repository, and these steps need the owner: a version, 
 4. **Build and check the package**, without uploading:
    `uv build --package strands-agentcore-shield --out-dir dist-check` and `uvx twine check dist-check/*`. This was done for
    `0.1.0` and both files pass.
-5. **Tag and publish** (`git tag -a vX.Y.Z`, a GitHub release, and PyPI through trusted publishing or a token that you keep out of the
-   repository). Try TestPyPI first. Confirm that the name `strands-agentcore-shield` is yours before you upload.
+5. **Tag and publish.** Push `git tag -a vX.Y.Z`: `.github/workflows/release.yml` checks the tag against the versions and the
+   changelog, builds the files, attests their provenance and opens a draft release ([RELEASING.md](RELEASING.md)). Review and publish the draft. PyPI goes
+   through trusted publishing or a token that you keep out of the repository. Try TestPyPI first. Confirm that the name `strands-agentcore-shield` is yours before you upload.
 
 ## Not verified
 

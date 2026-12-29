@@ -30,6 +30,9 @@ applied once to a sandbox account and destroyed ([docs/LIVE_RUN_2026-12.md](docs
 
 ### Added
 
+- A release workflow (`.github/workflows/release.yml`): a version tag is checked against the package versions and the
+  changelog, the SDK, Lambda and canary packages and an SBOM are built, every file gets SLSA build provenance through
+  Sigstore, and a draft release holds them ([docs/RELEASING.md](docs/RELEASING.md)). It has not run.
 - `scripts/terraform_test.py`: the Terraform tests of CI, run locally with one shared provider cache and each module's
   `.terraform` deleted after its test, so a full run no longer fills the disk.
 - Scan each tool definition for poisoning before it is pinned (MCPTox shapes: hidden characters, injected instructions,
