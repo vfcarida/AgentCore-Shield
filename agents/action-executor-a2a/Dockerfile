@@ -27,7 +27,8 @@ ENV PATH="/opt/venv/bin:${PATH}" \
     AGENT_OBSERVABILITY_ENABLED=true \
     OTEL_PYTHON_DISTRO=aws_distro \
     OTEL_PYTHON_CONFIGURATOR=aws_configurator \
-    UNIFIED_TRACES_DESTINATION_ENABLED=true
+    UNIFIED_TRACES_DESTINATION_ENABLED=true \
+    OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental,gen_ai_unredacted_attributes=
 # Configuration comes from SSM Parameter Store. Set only SHIELD_SSM_PREFIX and AWS_REGION at deploy time.
 WORKDIR /app
 USER 10001:10001

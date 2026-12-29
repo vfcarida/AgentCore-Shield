@@ -24,6 +24,7 @@ from strands_agentcore_shield.runtime_support import (
     load_ssm_config,
 )
 from strands_agentcore_shield.session_lock import SessionConcurrencyManager
+from strands_agentcore_shield.trace_context import ensure_genai_redaction
 
 from .agent_factory import build_bedrock_model, build_strands_agent
 from .app import SupervisorDeps, create_app
@@ -82,6 +83,7 @@ def build_deps(cfg: SupervisorConfig, ssm_client: Any) -> SupervisorDeps:
 def main() -> None:
     """Serve on ``0.0.0.0:8080``; load the SSM configuration and build the app on the first request."""
     configure_json_logging()
+    ensure_genai_redaction()  # before the Agent (and the Strands tracer) exists
     bootstrap = bootstrap_from_env()
     shutdown = ShutdownCoordinator()
 

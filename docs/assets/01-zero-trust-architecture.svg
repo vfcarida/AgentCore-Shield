@@ -4166,7 +4166,7 @@ z
     </g>
    </g>
    <g id="text_38">
-    <!-- ADOT aws-opentelemetry-distro ~=0.21.0 -->
+    <!-- ADOT aws-opentelemetry-distro ~=0.24.0 -->
     <g style="fill: #f4f8ff" transform="translate(520.836205 835.955312) scale(0.11 -0.11)">
      <defs>
       <path id="DejaVuSans-61" d="M 4684 2553 
@@ -4226,7 +4226,7 @@ z
      <use xlink:href="#DejaVuSans-13" transform="translate(1804.5 0)"/>
      <use xlink:href="#DejaVuSans-11" transform="translate(1868.125 0)"/>
      <use xlink:href="#DejaVuSans-15" transform="translate(1899.90625 0)"/>
-     <use xlink:href="#DejaVuSans-14" transform="translate(1963.53125 0)"/>
+     <use xlink:href="#DejaVuSans-17" transform="translate(1963.53125 0)"/>
      <use xlink:href="#DejaVuSans-11" transform="translate(2027.15625 0)"/>
      <use xlink:href="#DejaVuSans-13" transform="translate(2058.9375 0)"/>
     </g>

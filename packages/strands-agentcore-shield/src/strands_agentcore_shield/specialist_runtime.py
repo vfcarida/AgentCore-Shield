@@ -30,6 +30,7 @@ from .runtime_support import (
     create_server,
     load_ssm_config,
 )
+from .trace_context import ensure_genai_redaction
 
 PORT = 9000
 COMMON_REQUIRED = ("model_id", "gateway_url", "public_url", "card_kms_key_id", "card_kid")
@@ -119,6 +120,7 @@ def build_specialist(
 def run_specialist(definition: SpecialistDefinition) -> None:
     """Load SSM configuration, build the Specialist, and serve it on ``0.0.0.0:9000``."""
     configure_json_logging()
+    ensure_genai_redaction()  # before the Agent (and the Strands tracer) exists
     bootstrap = bootstrap_from_env()
     shutdown = ShutdownCoordinator()
 

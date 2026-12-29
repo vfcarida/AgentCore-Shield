@@ -51,6 +51,18 @@ This document describes how AgentCore Shield is put together and where each cont
 
 The Runtime answers HTTP 409 with JSON-RPC code `-32054` when a second call hits a busy session. Each session is guarded by one lock, and session IDs are derived from actor and conversation, so a retry maps to the same session. A session ID is at least 33 characters. `/ping` never changes state.
 
+## Traces
+
+ADOT exports the agents' traces. Strands emits the GenAI spans: `invoke_agent <agent>`, `chat` (one per model call,
+with `gen_ai.request.model` and `gen_ai.usage.*` tokens) and `execute_tool <tool>` (`gen_ai.tool.name`,
+`gen_ai.tool.call.id`); every hop carries `session.id` baggage (`strands_agentcore_shield/trace_context.py`).
+The images pin `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental,gen_ai_unredacted_attributes=`: the current
+GenAI conventions (`gen_ai.provider.name`), and redaction of every content attribute. Strands 1.68 records prompts,
+system instructions, model output and tool arguments and results in clear text without that token, so each entry
+point also calls `ensure_genai_redaction()` before it builds an agent. `test_genai_spans.py` runs a real Strands agent
+against an in-memory exporter and checks the span names, the attributes and that no content reaches a span. Not
+verified against AWS: the spans as CloudWatch stores them.
+
 ## Control layers versus architecture layers
 
 The [OWASP coverage matrix](assets/02-owasp-20-coverage-matrix.svg) uses seven control layers, which group the checks that actually stop test cases: identity and transport, the policy engine, guardrails and output scrubbing, Automated Reasoning, interceptors and input validation, memory defense, and organization policy with fail-closed handling. They cut across the six architecture layers above. Each share in the matrix is the fraction of a risk's 50 attack cases whose recorded verdict engages that layer.

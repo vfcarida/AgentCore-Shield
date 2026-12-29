@@ -14,10 +14,14 @@ by hand (SigV4-signed A2A calls, Gateway calls).
 
 Only the session ID goes into baggage. Baggage is visible to every downstream service, so it
 must never hold tokens, tenant secrets, or user text.
+
+Strands emits the GenAI spans (``invoke_agent``, ``chat``, ``execute_tool``). ``ensure_genai_redaction`` pins their
+conventions and keeps message content out of them.
 """
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Iterator, Mapping, MutableMapping
 from contextlib import contextmanager
@@ -28,11 +32,38 @@ from opentelemetry.baggage.propagation import W3CBaggagePropagator
 from opentelemetry.propagators.composite import CompositePropagator
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
+# Strands reads this variable when it creates its tracer. ``gen_ai_latest_experimental`` selects the current OpenTelemetry
+# GenAI conventions (``gen_ai.provider.name``, ``invoke_agent`` / ``chat`` / ``execute_tool`` spans).
+# ``gen_ai_unredacted_attributes=`` with an empty list turns redaction on for every content attribute: prompts, system
+# instructions, model output, tool arguments and tool results become "[REDACTED]". Without the token Strands records
+# them in clear text, and ADOT ships the spans to CloudWatch.
+SEMCONV_ENV = "OTEL_SEMCONV_STABILITY_OPT_IN"
+GENAI_SEMCONV_OPT_IN = "gen_ai_latest_experimental,gen_ai_unredacted_attributes="
+_LATEST = "gen_ai_latest_experimental"
+_UNREDACTED = "gen_ai_unredacted_attributes="
+
 SESSION_BAGGAGE_KEY = "session.id"
 SESSION_SPAN_ATTRIBUTE = "session.id"
 PROPAGATED_HEADERS = ("traceparent", "tracestate", "baggage")
 _SESSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$")
 _PROPAGATOR = CompositePropagator([TraceContextTextMapPropagator(), W3CBaggagePropagator()])
+
+
+def ensure_genai_redaction(environ: MutableMapping[str, str] | None = None) -> str:
+    """Make sure Strands uses the pinned GenAI conventions and redacts content. Call before any ``Agent`` is built.
+
+    Adds ``gen_ai_latest_experimental`` and an empty ``gen_ai_unredacted_attributes=`` to ``OTEL_SEMCONV_STABILITY_OPT_IN``
+    when they are missing, so dropping the image's ``ENV`` line cannot turn clear-text prompts on. An operator's explicit
+    allow-list (``gen_ai_unredacted_attributes=gen_ai.output.*``) is kept: it is a deliberate choice. Returns the value.
+    """
+    env = os.environ if environ is None else environ
+    tokens = [t.strip() for t in env.get(SEMCONV_ENV, "").split(",") if t.strip()]
+    if _LATEST not in tokens:
+        tokens.insert(0, _LATEST)
+    if not any(t.startswith(_UNREDACTED) for t in tokens):
+        tokens.append(_UNREDACTED)
+    env[SEMCONV_ENV] = ",".join(tokens)
+    return env[SEMCONV_ENV]
 
 
 def is_valid_session_id(session_id: object) -> bool:
