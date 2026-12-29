@@ -27,6 +27,8 @@ applied once to a sandbox account and destroyed ([docs/LIVE_RUN_2026-12.md](docs
 
 ### Added
 
+- `scripts/terraform_test.py`: the Terraform tests of CI, run locally with one shared provider cache and each module's
+  `.terraform` deleted after its test, so a full run no longer fills the disk.
 - Scan each tool definition for poisoning before it is pinned (MCPTox shapes: hidden characters, injected instructions,
   key-file paths, URLs, secrecy, approval bypass). A finding stops the pin build, so a poisoned tool is never pinned
   (`interceptors/mcp-schema-pin-guard/src/mcp_schema_pin_guard/description_scan.py`).
