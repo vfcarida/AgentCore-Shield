@@ -31,7 +31,7 @@ For the parts you touched:
 |---|---|
 | Python | `uv run pytest -q <path>`, `uv run ruff check .`, `uv run mypy packages/strands-agentcore-shield/src` |
 | Control library | `uv run python scripts/kiro-hooks/validate_controls.py --all` |
-| Terraform | `terraform fmt -check -recursive`, then `terraform test` in `infra/terraform` and in each module you changed |
+| Terraform | `uv run python scripts/terraform_test.py` (fmt, validate, the root and every module, as CI does) or `... terraform_test.py <module>`; it shares one provider cache and deletes each module's `.terraform` so the disk does not fill |
 | CDK | `pnpm --dir infra/cdk typecheck` and `pnpm --dir infra/cdk test` |
 | Frontend | `pnpm typecheck` and `pnpm test` |
 | Docs | `uv run python scripts/docs/check_links.py` |

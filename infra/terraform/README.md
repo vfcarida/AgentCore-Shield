@@ -53,6 +53,9 @@ terraform test                                  # root wiring, mock providers, n
 (cd modules/<module> && terraform init -backend=false && terraform test)
 terraform test -filter=tests/root                # one file, without the .tftest.hcl suffix
 terraform test -verbose                           # print each plan or apply
+# from the repository root: every module the way CI runs them, one shared provider cache (about 0.8 GB once),
+# each module's .terraform deleted after its test, and a stop before a module when less than 2 GB is free
+uv run python scripts/terraform_test.py [module ...]
 uv run python infra/terraform/verify_parity.py  # from the repository root
 ```
 
