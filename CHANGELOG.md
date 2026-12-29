@@ -10,6 +10,9 @@ applied once to a sandbox account and destroyed ([docs/LIVE_RUN_2026-12.md](docs
 
 ### Security
 
+- Keep prompts, system instructions, model output and tool arguments and results out of the agents' traces. Strands
+  1.68 records them in clear text by default; the images now pin `OTEL_SEMCONV_STABILITY_OPT_IN` with the current GenAI
+  conventions and redaction on, and each entry point enforces the redaction token before it builds an agent.
 - Block SSRF through non-canonical IP addresses: decimal, hex, octal, shorthand and trailing-dot forms (F8, CVE-2026-103958).
 - Resolve DNS names and block those that point at internal addresses, and connect to the address that was checked, so DNS
   rebinding does not apply to Agent Card fetches (F10).

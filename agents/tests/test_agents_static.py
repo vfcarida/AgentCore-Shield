@@ -19,6 +19,8 @@ OTEL_ENV = {
     "OTEL_PYTHON_DISTRO": "aws_distro",
     "OTEL_PYTHON_CONFIGURATOR": "aws_configurator",
     "UNIFIED_TRACES_DESTINATION_ENABLED": "true",
+    # Pinned GenAI conventions with content redaction (strands_agentcore_shield.trace_context.GENAI_SEMCONV_OPT_IN).
+    "OTEL_SEMCONV_STABILITY_OPT_IN": "gen_ai_latest_experimental,gen_ai_unredacted_attributes=",
 }
 PINNED_FROM = re.compile(r"^FROM --platform=linux/arm64 \S+:[\w.\-]+@sha256:[0-9a-f]{64}( AS \w+)?$")
 
@@ -150,3 +152,21 @@ def test_main_modules_bind_the_documented_ports():
     assert "PORT = 9000" in (
         AGENTS_DIR.parent / "packages" / "strands-agentcore-shield" / "src" / "strands_agentcore_shield" / "specialist_runtime.py"
     ).read_text(encoding="utf-8")
+
+
+def test_the_image_semconv_pin_is_the_sdk_constant():
+    from strands_agentcore_shield.trace_context import GENAI_SEMCONV_OPT_IN, SEMCONV_ENV
+
+    assert OTEL_ENV[SEMCONV_ENV] == GENAI_SEMCONV_OPT_IN
+
+
+@pytest.mark.parametrize("path", [
+    AGENTS_DIR / "supervisor-agui" / "src" / "supervisor_agui" / "main.py",
+    AGENTS_DIR.parent / "packages" / "strands-agentcore-shield" / "src" / "strands_agentcore_shield" / "specialist_runtime.py",
+])
+def test_each_entry_point_turns_redaction_on_before_it_builds_an_agent(path):
+    """``main`` / ``run_specialist`` call ensure_genai_redaction() before the deferred build creates the Agent."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    entry = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in ("main", "run_specialist"))
+    calls = [n.value.func.id for n in entry.body if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Name)]
+    assert "ensure_genai_redaction" in calls[:2], calls

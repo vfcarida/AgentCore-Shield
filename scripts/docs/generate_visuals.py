@@ -205,7 +205,7 @@ ARCH_LAYERS = [
     ]),
     ("6", "Governance", "Registry and observability", [
         ("AWS Agent Registry\nmanual approval", 1.1),
-        ("ADOT aws-opentelemetry-distro ~=0.21.0\nCloudWatch Transaction Search", 1.8),
+        ("ADOT aws-opentelemetry-distro ~=0.24.0\nCloudWatch Transaction Search", 1.8),
         ("AgentCore Evaluations\nTrajectoryExactOrderMatch", 1.3),
     ]),
 ]
