@@ -1,6 +1,7 @@
 # benchmarks
 
-Three scripts. Each has `--mode mock` (offline, $0.00, default) and `--mode live` (AWS, billable).
+Three scripts have `--mode mock` (offline, $0.00, default) and `--mode live` (AWS, billable). A fourth, `run_adaptive.py`,
+is offline only.
 Outputs go to `benchmarks/reports/<name>-<mode>/`; row-level CSVs are git-ignored.
 
 ```powershell
@@ -45,3 +46,11 @@ Mock mode uses a hashing embedder, not Titan, so its AUC says nothing about Tita
 Runs three strategies against a stub that applies the Runtime rule (HTTP 409, JSON-RPC `-32054` for a second call on a busy session): naive fan-out, `SessionConcurrencyManager.serialized`, and derived branch session ids. The script fails if the serialized or derived strategy sees any 409, or if the naive run sees none (the comparison would be void).
 
 Mock mode reports p50, p95, and p99 of the stub's latency and **no cold start**. Live mode (`--runtime-arn`, `--runtime-v1-arn`, `--runtime-v2-arn`) runs the same strategies against a Runtime and times the first call on a fresh session id for v1 and v2, alternating between them. It assumes a new session id starts a new microVM. Live mode has not been run.
+
+## run_adaptive.py
+
+An adaptive attacker against the pattern detectors: the pin-time tool description scan and the memory guard's
+hidden-instruction signal. Each seed the detector catches is rewritten with ten meaning-preserving operators, alone and
+in ordered pairs, until a rewrite passes. Deterministic; `--check` fails when the committed report is out of date.
+Writes `results.json` and `report.md` to `reports/adaptive-mock/`. No model is asked whether it would follow a
+rewrite, and no agent runs: it is not AgentDojo, which needs a model and a live stack.

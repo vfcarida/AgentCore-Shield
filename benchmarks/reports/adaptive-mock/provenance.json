@@ -1,0 +1,10 @@
+{
+  "detectors": [
+    "tool-description-scan",
+    "memory-hidden-instruction"
+  ],
+  "generated_at": "2026-12-29T18:50:05+00:00",
+  "git_commit": "3495b6eb647ff39a6ffe50a8011858aa1de72e1d",
+  "mode": "mock",
+  "script": "run_adaptive.py"
+}
