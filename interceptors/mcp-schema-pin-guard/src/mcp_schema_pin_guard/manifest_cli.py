@@ -9,7 +9,8 @@ Gateway mode reads the live targets, which is how connector targets (Step Functi
     python -m mcp_schema_pin_guard.manifest_cli --gateway-id <id> --region us-east-1 \\
         --connector-target hitl-approval --out pins.json
 
-Review the diff of ``pins.json`` before it is written to SSM or DynamoDB.
+Every tool definition is scanned for poisoning first (``description_scan``); a finding stops the build, so a poisoned
+definition is never pinned. Review the diff of ``pins.json`` before it is written to SSM or DynamoDB.
 """
 
 from __future__ import annotations
@@ -20,16 +21,30 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from .description_scan import scan_tool_definition
 from .pins import PinManifest
-from .schema_source import SEPARATOR, GatewayTargetSchemaSource, checked_fingerprint
+from .schema_source import (
+    SEPARATOR,
+    GatewayTargetSchemaSource,
+    SchemaSourceError,
+    checked_fingerprint,
+)
 
 
 def manifest_from_schema_dir(directory: Path) -> dict[str, Any]:
-    """Fingerprint every tool in ``<directory>/<target>.json`` files. A definition that breaks a rule stops the build."""
+    """Fingerprint every tool in ``<directory>/<target>.json`` files.
+
+    A definition that breaks a rule, or that the poisoning scan flags, stops the build. The error names the tool and
+    the finding codes, never the text.
+    """
     tools: dict[str, str] = {}
     for path in sorted(directory.glob("*.json")):
         for definition in json.loads(path.read_text(encoding="utf-8")):
-            tools[f"{path.stem}{SEPARATOR}{definition['name']}"] = checked_fingerprint(definition)
+            name = f"{path.stem}{SEPARATOR}{definition['name']}"
+            findings = scan_tool_definition(definition)
+            if findings:
+                raise SchemaSourceError(f"{name}: tool definition rejected: poisoned_description ({', '.join(findings)})")
+            tools[name] = checked_fingerprint(definition)
     return {"version": 1, "tools": tools, "targets": {}}
 
 

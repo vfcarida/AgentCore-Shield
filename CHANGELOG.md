@@ -27,6 +27,9 @@ applied once to a sandbox account and destroyed ([docs/LIVE_RUN_2026-12.md](docs
 
 ### Added
 
+- Scan each tool definition for poisoning before it is pinned (MCPTox shapes: hidden characters, injected instructions,
+  key-file paths, URLs, secrecy, approval bypass). A finding stops the pin build, so a poisoned tool is never pinned
+  (`interceptors/mcp-schema-pin-guard/src/mcp_schema_pin_guard/description_scan.py`).
 - `scripts/live_smoke.py`: 15 calls to a deployed Gateway compared with the decisions of the 2026-12 run
   ([docs/LIVE_SMOKE.md](docs/LIVE_SMOKE.md)). Not run against AWS yet.
 - An OWASP crosswalk generated from the repository: the 20 ASI and MCP risks against the LLM Top 10 2025 and 2026,

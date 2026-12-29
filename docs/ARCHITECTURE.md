@@ -30,7 +30,7 @@ This document describes how AgentCore Shield is put together and where each cont
 2. The Runtime verifies the token. A missing or invalid configuration returns 401.
 3. The supervisor delegates to a specialist agent over A2A. The callee verifies the caller's signed agent card.
 4. The specialist calls a tool through the Gateway with the exchanged token.
-5. The Gateway runs the REQUEST chain: the schema-pin guard compares the tool definition with its pinned hash (a mismatch is a rug pull and is blocked), then the memory guard scores memory writes.
+5. The Gateway runs the REQUEST chain: the schema-pin guard compares the tool definition with its pinned hash (a mismatch is a rug pull and is blocked; a definition is scanned for poisoning before it is pinned, see `mcp_schema_pin_guard/description_scan.py`), then the memory guard scores memory writes.
 6. The policy engine evaluates every policy. Default is deny. A `forbid` wins over any `permit`.
 7. Allowed calls reach the tool Lambda. The RESPONSE chain removes secrets and personal data from the result. Guardrails can suppress output.
 8. Large refunds stop at a human approval step. A disbursement needs the `finance:disburse` scope (a forbid denies it without) and an approval recorded for the same claim in the last hour (the only permit for that action).
