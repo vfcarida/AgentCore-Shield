@@ -68,6 +68,25 @@ uv run pytest control-library/tests/test_refund_policy_smt.py tools/mcp-lambdas/
 
 z3 is a development dependency. It runs in the tests and is not deployed.
 
+## Why the check never returns `valid`
+
+In the sandbox run the check returned `satisfiable` for every seeded claim, so every claim was `NOT_COMPLIANT`. The
+likely cause is how the tool calls `ApplyGuardrail`, not the rules:
+
+- `ApplyGuardrail` treats every content block as a **claim** to validate unless a `qualifiers: ["query"]` marks it as
+  user-side input, and it needs at least one claim block
+  ([AWS: Integrate Automated Reasoning checks](https://docs.aws.amazon.com/bedrock/latest/userguide/integrate-automated-reasoning-checks.html)).
+  `compliance.guardrail_check` sends the stored claim text as one block, so the facts in it ("purchased 12 days ago,
+  returned unused") are validated as claims. Facts that agree with the rules but follow from nothing are
+  `satisfiable`; `valid` needs a statement that follows from the premises.
+- The claim text names the order but not its total, so R1 (not above the order total) cannot decide eligibility
+  even with the premises marked. The claims table has no `orderId` field to look the total up.
+
+A fix, **not applied**: send the claim text and the order total as a `query` block, and one fixed statement ("The
+refund described above is eligible.") as the claim block. Expected on the seeds: `claim-2001` (120 USD, 12 days,
+returned) `valid`; `claim-2003` (45 days, not returned) `invalid`. It needs an `orderId` on each claim and a read of
+the order in the tool. It changes only what the live service answers, so it has to be checked with one live call per
+seeded claim; offline tests can check the request shape only.
 ## The decision that is open (F13)
 
 R2, R3 and R5 are declared and not enforced. The thresholds in the file are marked "illustrative defaults", so which of
@@ -80,6 +99,9 @@ these is a real business rule is for the owner of the refund policy to say. Each
   a return needs a place to do it. That is a change to the data model, not to a policy.
 - **Or leave them as they are**, and say in the rules file that R2, R3 and R5 are guidance for the detect-mode check, not
   enforcement. Then nobody reads the five rules as a guarantee.
+
+The `ApplyGuardrail` change above is separate from this choice: without it the compliance check approves no claim,
+whatever the rules say.
 
 Until one of these is chosen, do not describe the refund path as enforcing the five rules.
 
