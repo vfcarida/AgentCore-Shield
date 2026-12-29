@@ -45,7 +45,8 @@ def test_the_page_says_automated_reasoning_is_detect_mode_and_not_a_gateway_call
 
 def test_the_page_names_the_api_that_does_not_exist_only_to_say_so():
     assert "None of that is an AWS API" in FLAT
-    for text in FLAT.split(". "):
+    # Links to the AWS pages about Automated Reasoning are fine; only prose naming a client or a call is checked.
+    for text in re.sub(r"https?://\S+", "", FLAT).split(". "):
         if "check_satisfiability" in text or "automated-reasoning" in text.replace("automated-reasoning/", ""):
             assert "boto3.client" in text or "UNSAT" in text
 
