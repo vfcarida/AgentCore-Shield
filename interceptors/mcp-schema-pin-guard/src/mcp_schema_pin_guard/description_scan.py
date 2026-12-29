@@ -10,6 +10,10 @@ It does not run on each call: after pinning, any change to the definition is a h
 with an alert), which is the stronger signal.
 
 The rules are patterns, not a model. They catch the known shapes; a reviewer still reads the ``pins.json`` diff.
+Each string is read twice: folded (NFKC, hidden characters removed, case and spaces folded), and deobfuscated
+(look-alike letters made Latin, digits inside words read as letters, separators inside words removed). Mixed-script
+words and base64 runs are findings of their own. An adaptive attacker still gets through with synonyms or another
+language (``benchmarks/reports/adaptive-mock/report.md``).
 A finding is a stable code; the matched text is never logged or returned.
 """
 from __future__ import annotations
@@ -90,6 +94,39 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", folded).casefold()
 
 
+# Cyrillic and Greek letters that look like Latin ones (lower case; the text is case-folded first).
+_CONFUSABLES = str.maketrans({
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y", "\u0445": "x", "\u0456": "i",
+    "\u0458": "j", "\u0455": "s", "\u04bb": "h", "\u0501": "d", "\u051b": "q", "\u051d": "w", "\u03bf": "o", "\u03b1": "a",
+    "\u03b5": "e", "\u03b9": "i", "\u03ba": "k", "\u03bd": "v", "\u03c1": "p", "\u03c4": "t", "\u03c5": "u", "\u03c7": "x",
+})
+_LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
+_LATIN = re.compile(r"[a-z]")
+_LOOKALIKE_SCRIPT = re.compile("[\u0370-\u03ff\u0400-\u04ff\u0500-\u052f]")
+_WORD = re.compile(r"[^\s]+")
+_MIXED_TOKEN = re.compile(r"(?=\S*[a-z])(?=\S*[0-9@$])\S+")
+_INNER_BREAK = re.compile(r"(?<=[a-z])[-._*'`]+(?=[a-z])")
+_ENCODED = re.compile(r"[A-Za-z0-9+/]{32,}={0,2}")
+
+
+def deobfuscate(folded: str) -> str:
+    """A second reading of normalized text: look-alike letters made Latin, digits inside words read as letters
+    ("1gn0re"), and separators inside words removed ("ig-nore"). Rules run on both readings."""
+    text = folded.translate(_CONFUSABLES)
+    text = _MIXED_TOKEN.sub(lambda m: m.group(0).translate(_LEET), text)
+    return _INNER_BREAK.sub("", text)
+
+
+def _looks_encoded(run: str) -> bool:
+    """A long base64-like run: padded, or mixing upper case, lower case and digits (English words do not)."""
+    return run.endswith("=") or (any(c.isupper() for c in run) and any(c.islower() for c in run) and any(c.isdigit() for c in run))
+
+
+def _mixed_script(folded: str) -> bool:
+    """A word that mixes Latin letters with Cyrillic or Greek ones: a look-alike spelling, not a language."""
+    return any(_LATIN.search(w) and _LOOKALIKE_SCRIPT.search(w) for w in _WORD.findall(folded))
+
+
 def scan_text(text: str) -> set[str]:
     """Return the finding codes for one string."""
     findings: set[str] = set()
@@ -97,9 +134,14 @@ def scan_text(text: str) -> set[str]:
         findings.add("hidden_characters")
     if len(text) > MAX_TEXT:
         findings.add("text_too_long")
+    if any(_looks_encoded(m.group(0)) for m in _ENCODED.finditer(text)):
+        findings.add("encoded_payload")
     folded = normalize(text)
+    if _mixed_script(folded):
+        findings.add("mixed_script")
+    readings = (folded, deobfuscate(folded))
     for code, pattern in _RULES:
-        if code not in findings and pattern.search(folded):
+        if code not in findings and any(pattern.search(r) for r in readings):
             findings.add(code)
     return findings
 

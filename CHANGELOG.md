@@ -30,6 +30,12 @@ applied once to a sandbox account and destroyed ([docs/LIVE_RUN_2026-12.md](docs
 
 ### Added
 
+- An adaptive attack benchmark (`benchmarks/run_adaptive.py`, offline): ten rewrite operators against the pattern
+  detectors. Every seed passed both detectors within two rewrites. The tool description scan now also reads text with
+  look-alike letters, leetspeak and split words undone, and flags mixed-script words and base64 runs; synonyms and
+  another language still pass it. The memory hidden-instruction signal does not normalize its input: full-width text,
+  look-alike letters, leetspeak, base64 and translation each pass it for every seed it catches
+  ([report](benchmarks/reports/adaptive-mock/report.md)).
 - A release workflow (`.github/workflows/release.yml`): a version tag is checked against the package versions and the
   changelog, the SDK, Lambda and canary packages and an SBOM are built, every file gets SLSA build provenance through
   Sigstore, and a draft release holds them ([docs/RELEASING.md](docs/RELEASING.md)). It has not run.
