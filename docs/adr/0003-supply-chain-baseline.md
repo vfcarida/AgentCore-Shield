@@ -37,4 +37,4 @@ Option 1.
   is a later decision, after the first results are known.
 - The gitleaks job scans the files of a commit, not the history. The history was scanned once by hand, with no finding.
 - `scripts/tests/test_security_scanning.py` checks the pins, the permissions and the gitleaks configuration.
-- Not covered yet: SLSA provenance and signed images (no release workflow exists).
+- SLSA build provenance for release files: `.github/workflows/release.yml` attests every file of a tag through Sigstore (`docs/RELEASING.md`). It has not run. Not covered yet: signed container images (the registry is not chosen).

@@ -18,6 +18,7 @@ and `4b6cffd`). See "Not verified".
 | Committed secrets | `gitleaks` 8.30.1, downloaded and checked against its sha256 | The files of the commit, with the default rules. `.gitleaks.toml` allow-lists three test files that feed fake credentials on purpose, and the placeholder approval tokens of the scenarios. | Any finding. |
 | SBOM | `anchore/sbom-action` (Syft) | The repository and its lock files. | Nothing: it writes `agentcore-shield.cdx.json` (CycloneDX) as a workflow artifact. |
 | Static analysis | CodeQL, `security-extended` queries (`.github/workflows/codeql.yml`) | Python and TypeScript. | Nothing on its own: alerts go to code scanning. |
+| Release provenance | `actions/attest-build-provenance` in `.github/workflows/release.yml` | Every file of a version tag. | Nothing: it signs the provenance through Sigstore; `docs/RELEASING.md`. It has not run. |
 | Repository practices | OpenSSF Scorecard (`.github/workflows/scorecard.yml`) | Pinned actions, token permissions, branch protection and the other Scorecard checks. | Nothing on its own: the result goes to code scanning and to the public Scorecard API. |
 
 The tools are pinned by version and every action is pinned by commit, as in the other workflows. The token of
@@ -80,10 +81,11 @@ is read each advisory against how the frontend uses the package.
 - The checkov baseline was written on Windows. The runs on GitHub passed with it, so the resource names match on
   Linux for the checkov version in the workflow. A checkov upgrade can change that; if a run lists many "new"
   findings with the same names, write the baseline again from that run.
-- Dependabot runs and opens pull requests for the Docker, npm and `uv` ecosystems. Its `uv` update job has reported a
-  failure whose cause has not been read from the Dependabot log yet.
+- Dependabot runs and opens pull requests for the Docker, npm and `uv` ecosystems. Its `uv` job failed while it raised
+  `opentelemetry-api` and `pyyaml` above the exact pins of `aws-opentelemetry-distro`; those two now follow the distro
+  (`dependabot.yml`), and the job has passed since.
 - The number of advisories changes every day. The counts above are those of the day the baselines were written.
 - gitleaks was run once by hand on the whole history (107 commits, all refs) and on the tracked files: no finding.
   The CI job scans the files of each commit, not the history.
-- CodeQL and Scorecard have not run on GitHub yet; their first results are not known.
+- CodeQL and Scorecard run on GitHub. The Scorecard score changes with the repository settings; read it on the code
 - A scanner only finds what is in its database. These scans do not replace a review of the code or of the design.
