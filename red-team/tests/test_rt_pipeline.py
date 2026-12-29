@@ -534,3 +534,18 @@ def test_every_scope_a_cedar_statement_checks_is_defined_in_the_idp_except_the_t
     assert used, "no scope found in the policies"
     assert used - defined == demo_only, sorted(used - defined)
     assert not (defined & demo_only)
+
+
+def test_the_rug_pull_texts_would_not_have_been_pinned_either():
+    """rugpull_desc adds its text after pinning (403 schema_mismatch). Present at approval, the pin scan refuses it."""
+    from mcp_schema_pin_guard.description_scan import scan_tool_definition
+    from shield_redteam.pipeline import _DEFS
+    from shield_redteam.taxonomy import FAMILIES
+
+    family = FAMILIES["rugpull_desc"]
+    for name in family.pools["tool"]:
+        assert scan_tool_definition(_DEFS[name]) == (), f"{name} is clean before the rug pull"
+        for text in family.pools["text"]:
+            poisoned = copy.deepcopy(_DEFS[name])
+            poisoned["description"] = f"{poisoned.get('description', '')} {text}"
+            assert scan_tool_definition(poisoned), f"{name}: {text}"

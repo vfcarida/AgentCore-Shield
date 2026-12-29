@@ -23,7 +23,7 @@ Two lists. Names follow `owasp-asi-2026.v1` (published 9 December 2025) and `owa
 |---|---|---|---|
 | MCP01:2025 | Token Mismanagement & Secret Exposure | Do tokens appear in code, logs, error text, or tool responses? | Secrets Manager or SSM; response scrubbing; token-free structured logs |
 | MCP02:2025 | Privilege Escalation via Scope Creep | Do tool scopes grow over time without review? | One scope per role; forbid statements for dangerous sequences |
-| MCP03:2025 | Tool Poisoning | Can a tool definition change after approval (rug pull)? | Schema pinning with a hash check on every call; fail closed on mismatch |
+| MCP03:2025 | Tool Poisoning | Can a tool definition change after approval (rug pull)? Is a poisoned definition refused before it is approved? | Schema pinning with a hash check on every call; fail closed on mismatch; scan tool text for injected instructions before pinning |
 | MCP04:2025 | Software Supply Chain Attacks & Dependency Tampering | Are server packages and images pinned and scanned? | Pins and digests; SBOM; org-level service control policy |
 | MCP05:2025 | Command Injection & Execution | Does any server-supplied string reach a shell or command line? | Reject shell metacharacters in OAuth and endpoint fields; no shell invocation |
 | MCP06:2025 | Prompt Injection via Contextual Payloads | Can retrieved context carry instructions into the next model call? | Input guardrail; context separation; output filtering |
