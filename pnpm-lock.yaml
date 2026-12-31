@@ -17,11 +17,11 @@ importers:
         specifier: 1.0.5
         version: 1.0.5(zod@3.25.76)
       '@copilotkit/react-core':
-        specifier: 1.93.1
-        version: 1.93.1(@cfworker/json-schema@4.1.7)(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1)(zod@3.25.76)
+        specifier: 1.93.2
+        version: 1.93.2(@cfworker/json-schema@4.1.7)(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1)(zod@3.25.76)
       '@copilotkit/runtime':
-        specifier: 1.93.1
-        version: 1.93.1(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@opentelemetry/api@1.10.0)(@types/express@5.0.6)(express@5.3.0)(langchain@1.6.8(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(ws@8.23.1))(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.93.2
+        version: 1.93.2(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@opentelemetry/api@1.10.0)(@types/express@5.0.6)(debug@4.4.3)(express@5.3.0)(langchain@1.6.8(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(ws@8.23.1))(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next:
         specifier: 16.5.3
         version: 16.5.3(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -287,8 +287,8 @@ packages:
   '@chevrotain/types@11.1.2':
     resolution: {integrity: sha512-U+HFai5+zmJCkK86QsaJtoITlboZHBqrVketcO2ROv865xfCMSFpELQoz1GkX5GzME8pTa+3kbKrZHQtI0gdbw==}
 
-  '@copilotkit/a2ui-renderer@1.93.1':
-    resolution: {integrity: sha512-XSDrMaKAHKzX54sHUNc4qMyM3DP38w8WyvzDCa4JilqI1gcZ9aOQFXOXDw25qHRKT1AdhYcNbjdDXdWlF+/xfg==}
+  '@copilotkit/a2ui-renderer@1.93.2':
+    resolution: {integrity: sha512-4QXSAFao+5PvJmzce2YOyYhrgQtllzJx9U6WqlqNlVEIjmEE64Zk0M64/hoT86rnpY3rnPvBXaN+otSvJ3tqMg==}
     peerDependencies:
       react: ^18 || ^19 || ^19.0.0-rc
       react-dom: ^18 || ^19 || ^19.0.0-rc
@@ -332,25 +332,25 @@ packages:
   '@copilotkit/channels-ui@0.13.1':
     resolution: {integrity: sha512-Iav1ECjMsm2Z0D1uUo7V7aUOb8o0uG6u1S7DNhIGsM/d7xxjAcwaf+isvdFGG7hyXpGeVW0iD+TDFlK8Tx7TmA==}
 
-  '@copilotkit/core@1.93.1':
-    resolution: {integrity: sha512-TCNhHlPsr7uhV9Zo8dlzu84oFHkJPw948mZhduAtH/K1S8g3Hj0mygXus/lzb5TwhmIFLVZoj9aV9B04fFbIXg==}
+  '@copilotkit/core@1.93.2':
+    resolution: {integrity: sha512-HraxCmJ9KznIAK4O6oKRh8W3ONhxwfMHYx+/9A3VPoR9bIGKKbV7wGOD5QC2/335GMbSUQD5kK8fvUDBjD8RSA==}
     engines: {node: '>=20'}
 
-  '@copilotkit/learning@1.93.1':
-    resolution: {integrity: sha512-7+toeT1Bo1LXr4QPFQucMiTuyE4xezUw8Coso8RIQTVOX0Pbz7XIuZOre/Mu+CuAv/QJdJwTv3Yq8NrNcgrezA==}
+  '@copilotkit/learning@1.93.2':
+    resolution: {integrity: sha512-UXIIawDKeyWKMwNBrWxYNXEcQA0x+fNV+o558pUtPlV2JSGVXpngCLNU2uj+OKaxwroXhrUuWjR2Jug19JvemA==}
     engines: {node: '>=20'}
 
   '@copilotkit/license-verifier@0.5.0':
     resolution: {integrity: sha512-vrwKtIpYwF0FT9ZoYASH8owa2cGV0dhDvJGaCRaRMStwDxpc6DRdydKkhx8cWZXyBRxEYcq/Vygv4JvevhQQdQ==}
 
-  '@copilotkit/mcp-apps-renderer@1.93.1':
-    resolution: {integrity: sha512-cz+4YtWWkP0a8FtM0CVGOMXcpHJiXTCbycaLrP9/tPrWTQDMrUTI/yGscB9wYsBsjueRTQrafjOqVkTAbETq7A==}
+  '@copilotkit/mcp-apps-renderer@1.93.2':
+    resolution: {integrity: sha512-mSgjv0iHf3dMh4fII5G7mWQVP7B6QFVbR4kTC4Ir8DwgPeSyP/4i96zmL2mfdgqAB/59WBH6T5j20bDtX6Jxpg==}
     peerDependencies:
       '@ag-ui/client': '>=0.0.59'
       zod: '>=3.25'
 
-  '@copilotkit/react-core@1.93.1':
-    resolution: {integrity: sha512-B58G3DVJ65bnqnojHgGM7yxMcYYNt11LADzQ+U0tJHMfMOTvUySixNthlZByr8mq/mAxGT7TrqxJaasr5HtqcA==}
+  '@copilotkit/react-core@1.93.2':
+    resolution: {integrity: sha512-1AXJkjjNXVIMLYAgRFpR/jS+bourjmp990/BVGGee5kEGuxz/Hbz/YQHDI5LHdupa+hfhEhK9ZC0HCEAsry2NA==}
     peerDependencies:
       maplibre-gl: ^5.0.0
       react: ^18 || ^19 || ^19.0.0-rc
@@ -360,13 +360,13 @@ packages:
       maplibre-gl:
         optional: true
 
-  '@copilotkit/runtime-client-gql@1.93.1':
-    resolution: {integrity: sha512-hRmdze3+rrN6Tcs3oULveS++/B20w9z3t4OfdCIpfmYKvq2ocLWq2GBbEd+mViY6IUJmJNSaBidNDdpz/NAweQ==}
+  '@copilotkit/runtime-client-gql@1.93.2':
+    resolution: {integrity: sha512-Q1Jxng3BXw1qUlqPfqB1o5TtMnus3mhsNSNTD3ZFE9fjW2hmTEThKMM6lNR/HAQmJro958qeXptSSuPEV00s/A==}
     peerDependencies:
       react: ^18 || ^19 || ^19.0.0-rc
 
-  '@copilotkit/runtime@1.93.1':
-    resolution: {integrity: sha512-yV6TSKAKrMwUukgZKFfHTRzXc6L5WFjUfLYCYJ3le3SCuG7i98txt204oUnpW0kgEMbZLIKsux0WJpf7MT+Znw==}
+  '@copilotkit/runtime@1.93.2':
+    resolution: {integrity: sha512-Jldy7w3tF26TXuVc18CkCYWYGcSlX03qTJ05l9r6ulEYRaIW2YW+UmT5oSXHSOHQ86jt8M+FGJFccBsCqX/kSg==}
     engines: {node: '>=20'}
     peerDependencies:
       '@anthropic-ai/sdk': '>=0.57.0'
@@ -400,19 +400,19 @@ packages:
       langchain:
         optional: true
 
-  '@copilotkit/shared@1.93.1':
-    resolution: {integrity: sha512-vWQCF24t1iqd/leVMliZZMn1Ae8Xo+BuDgoYiVa6QonA1ZfVUwNmcV/+TqBxwXsZXM2B3ACqf1FUtLhBhyD1XQ==}
+  '@copilotkit/shared@1.93.2':
+    resolution: {integrity: sha512-1aTQvQ25N+Sf26LCLkQNQhMaTTLYT/l+zGrA6q15775MSx8EAx0/TEoLhtXZBNRPFt5SuyTRt/2B164/0+89Jg==}
     peerDependencies:
       '@ag-ui/core': '>=0.0.48'
 
-  '@copilotkit/web-components@1.93.1':
-    resolution: {integrity: sha512-ce8PX7ufOVz+Lmd1jaKU9z0l3kHx3IMsa7uul69ddnvnyWABuqyWXm/gitD2j34/bnc3eX4bcZ1WPCf/F5GlQw==}
+  '@copilotkit/web-components@1.93.2':
+    resolution: {integrity: sha512-pbjz/c6H7j84nlRbn+MvthxKtnGlpxJNOwEBMZeoMZoBxaBLBBENUTsOCnuUdohWzLShKZoHD/dwU9Dx5TeSuQ==}
     engines: {node: '>=20'}
     peerDependencies:
       lit: ^3.3.2
 
-  '@copilotkit/web-inspector@1.93.1':
-    resolution: {integrity: sha512-6ljeHRcgX3mW6mjRaPLGCbmQcJ3c79w21Ef4048YhbMws77tmpeZKg4AFwifkFvewDZ/exevgiWYR4Q4iyujMA==}
+  '@copilotkit/web-inspector@1.93.2':
+    resolution: {integrity: sha512-qLFbR8TOL6cKsgbr89KjwFnF/VDObLdrvMFkORLFjp+nocHNEc9P9m43gleRzajs8rpaaF4n2QFEvEhQzZRHjA==}
     engines: {node: '>=20'}
 
   '@emnapi/runtime@1.11.3':
@@ -4773,10 +4773,10 @@ snapshots:
 
   '@chevrotain/types@11.1.2': {}
 
-  '@copilotkit/a2ui-renderer@1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@copilotkit/a2ui-renderer@1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@a2ui/web_core': 0.15.0
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
       clsx: 2.1.1
       marked: 12.0.2
       zod: 3.25.76
@@ -4793,8 +4793,8 @@ snapshots:
       '@ag-ui/client': 1.0.5(zod@3.25.76)
       '@ag-ui/core': 1.0.5(zod@3.25.76)
       '@copilotkit/channels-ui': 0.13.1(@ag-ui/core@1.0.5(zod@3.25.76))
-      '@copilotkit/core': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/core': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
       zod-to-json-schema: 3.25.2(zod@3.25.76)
     optionalDependencies:
       react: 19.3.1
@@ -4802,11 +4802,11 @@ snapshots:
       - encoding
       - zod
 
-  '@copilotkit/channels-intelligence@0.13.1(@ag-ui/core@1.0.5(zod@3.25.76))(@types/express@5.0.6)(express@5.3.0)(react@19.3.1)(zod@3.25.76)':
+  '@copilotkit/channels-intelligence@0.13.1(@ag-ui/core@1.0.5(zod@3.25.76))(@types/express@5.0.6)(debug@4.4.3)(express@5.3.0)(react@19.3.1)(zod@3.25.76)':
     dependencies:
       '@ag-ui/client': 1.0.5(zod@3.25.76)
       '@copilotkit/channels-core': 0.13.1(react@19.3.1)(zod@3.25.76)
-      '@copilotkit/channels-slack': 0.13.1(@types/express@5.0.6)(react@19.3.1)(zod@3.25.76)
+      '@copilotkit/channels-slack': 0.13.1(@types/express@5.0.6)(debug@4.4.3)(react@19.3.1)(zod@3.25.76)
       '@copilotkit/channels-teams': 0.13.1(express@5.3.0)(react@19.3.1)(zod@3.25.76)
       '@copilotkit/channels-ui': 0.13.1(@ag-ui/core@1.0.5(zod@3.25.76))
       phoenix: 1.8.17
@@ -4825,17 +4825,17 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@copilotkit/channels-slack@0.13.1(@types/express@5.0.6)(react@19.3.1)(zod@3.25.76)':
+  '@copilotkit/channels-slack@0.13.1(@types/express@5.0.6)(debug@4.4.3)(react@19.3.1)(zod@3.25.76)':
     dependencies:
       '@ag-ui/client': 1.0.5(zod@3.25.76)
       '@ag-ui/core': 1.0.5(zod@3.25.76)
       '@copilotkit/channels-core': 0.13.1(react@19.3.1)(zod@3.25.76)
       '@copilotkit/channels-ui': 0.13.1(@ag-ui/core@1.0.5(zod@3.25.76))
-      '@copilotkit/core': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
-      '@slack/bolt': 4.7.3(@types/express@5.0.6)
+      '@copilotkit/core': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@slack/bolt': 4.7.3(@types/express@5.0.6)(debug@4.4.3)
       '@slack/types': 2.22.0
-      '@slack/web-api': 7.19.0
+      '@slack/web-api': 7.19.0(debug@4.4.3)
       rxjs: 7.8.1
     transitivePeerDependencies:
       - '@types/express'
@@ -4854,8 +4854,8 @@ snapshots:
       '@ag-ui/core': 1.0.5(zod@3.25.76)
       '@copilotkit/channels-core': 0.13.1(react@19.3.1)(zod@3.25.76)
       '@copilotkit/channels-ui': 0.13.1(@ag-ui/core@1.0.5(zod@3.25.76))
-      '@copilotkit/core': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/core': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
       rxjs: 7.8.1
     optionalDependencies:
       express: 5.3.0
@@ -4867,17 +4867,17 @@ snapshots:
 
   '@copilotkit/channels-ui@0.13.1(@ag-ui/core@1.0.5(zod@3.25.76))':
     dependencies:
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
     transitivePeerDependencies:
       - '@ag-ui/core'
       - encoding
 
-  '@copilotkit/core@1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))':
+  '@copilotkit/core@1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))':
     dependencies:
       '@a2ui/web_core': 0.15.0
       '@ag-ui/client': 1.0.5(zod@3.25.76)
-      '@copilotkit/learning': 1.93.1
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/learning': 1.93.2
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
       '@tanstack/pacer': 0.20.1
       jsonrepair: 3.15.0
       phoenix: 1.8.17
@@ -4888,14 +4888,14 @@ snapshots:
       - '@ag-ui/core'
       - encoding
 
-  '@copilotkit/learning@1.93.1': {}
+  '@copilotkit/learning@1.93.2': {}
 
   '@copilotkit/license-verifier@0.5.0': {}
 
-  '@copilotkit/mcp-apps-renderer@1.93.1(@ag-ui/client@1.0.5(zod@3.25.76))(@ag-ui/core@1.0.5(zod@3.25.76))(@cfworker/json-schema@4.1.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)':
+  '@copilotkit/mcp-apps-renderer@1.93.2(@ag-ui/client@1.0.5(zod@3.25.76))(@ag-ui/core@1.0.5(zod@3.25.76))(@cfworker/json-schema@4.1.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)':
     dependencies:
       '@ag-ui/client': 1.0.5(zod@3.25.76)
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
       '@modelcontextprotocol/ext-apps': 1.7.5(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
       '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.1.7)(zod@3.25.76)
       zod: 3.25.76
@@ -4907,18 +4907,18 @@ snapshots:
       - react-dom
       - supports-color
 
-  '@copilotkit/react-core@1.93.1(@cfworker/json-schema@4.1.7)(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1)(zod@3.25.76)':
+  '@copilotkit/react-core@1.93.2(@cfworker/json-schema@4.1.7)(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1)(zod@3.25.76)':
     dependencies:
       '@a2ui/web_core': 0.15.0
       '@ag-ui/client': 1.0.5(zod@3.25.76)
       '@ag-ui/core': 1.0.5(zod@3.25.76)
-      '@copilotkit/a2ui-renderer': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@copilotkit/core': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
-      '@copilotkit/mcp-apps-renderer': 1.93.1(@ag-ui/client@1.0.5(zod@3.25.76))(@ag-ui/core@1.0.5(zod@3.25.76))(@cfworker/json-schema@4.1.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
-      '@copilotkit/runtime-client-gql': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))(react@19.3.1)
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
-      '@copilotkit/web-components': 1.93.1(lit@3.3.3)
-      '@copilotkit/web-inspector': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))(zod@3.25.76)
+      '@copilotkit/a2ui-renderer': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@copilotkit/core': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/mcp-apps-renderer': 1.93.2(@ag-ui/client@1.0.5(zod@3.25.76))(@ag-ui/core@1.0.5(zod@3.25.76))(@cfworker/json-schema@4.1.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
+      '@copilotkit/runtime-client-gql': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))(react@19.3.1)
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/web-components': 1.93.2(lit@3.3.3)
+      '@copilotkit/web-inspector': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))(zod@3.25.76)
       '@jetbrains/websandbox': 1.4.3
       '@radix-ui/react-dropdown-menu': 2.2.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-popover': 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4955,9 +4955,9 @@ snapshots:
       - redux
       - supports-color
 
-  '@copilotkit/runtime-client-gql@1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))(react@19.3.1)':
+  '@copilotkit/runtime-client-gql@1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))(react@19.3.1)':
     dependencies:
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
       '@graphql-typed-document-node/core': 3.2.0(graphql@16.15.0)
       '@urql/core': 5.2.0(graphql@16.15.0)
       graphql: 16.15.0
@@ -4968,7 +4968,7 @@ snapshots:
       - '@ag-ui/core'
       - encoding
 
-  '@copilotkit/runtime@1.93.1(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@opentelemetry/api@1.10.0)(@types/express@5.0.6)(express@5.3.0)(langchain@1.6.8(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(ws@8.23.1))(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@copilotkit/runtime@1.93.2(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@opentelemetry/api@1.10.0)(@types/express@5.0.6)(debug@4.4.3)(express@5.3.0)(langchain@1.6.8(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1))(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(ws@8.23.1))(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@ag-ui/a2ui-middleware': 0.0.16(@ag-ui/client@1.0.5(zod@3.25.76))(rxjs@7.8.1)
       '@ag-ui/client': 1.0.5(zod@3.25.76)
@@ -4984,9 +4984,9 @@ snapshots:
       '@ai-sdk/openai': 3.0.147(zod@3.25.76)
       '@cfworker/json-schema': 4.1.7
       '@copilotkit/channels-core': 0.13.1(react@19.3.1)(zod@3.25.76)
-      '@copilotkit/channels-intelligence': 0.13.1(@ag-ui/core@1.0.5(zod@3.25.76))(@types/express@5.0.6)(express@5.3.0)(react@19.3.1)(zod@3.25.76)
+      '@copilotkit/channels-intelligence': 0.13.1(@ag-ui/core@1.0.5(zod@3.25.76))(@types/express@5.0.6)(debug@4.4.3)(express@5.3.0)(react@19.3.1)(zod@3.25.76)
       '@copilotkit/license-verifier': 0.5.0
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
       '@graphql-yoga/plugin-defer-stream': 3.24.6(graphql-yoga@5.24.6(graphql@16.15.0))(graphql@16.15.0)
       '@hono/node-server': 1.19.19(hono@4.13.23)
       '@langchain/core': 1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(google-auth-library@10.9.1)(undici@8.14.1)(ws@8.23.1)(zod@3.25.76))(ws@8.23.1)
@@ -5036,7 +5036,7 @@ snapshots:
       - takumi-js
       - utf-8-validate
 
-  '@copilotkit/shared@1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))':
+  '@copilotkit/shared@1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))':
     dependencies:
       '@ag-ui/a2ui-middleware': 0.0.16(@ag-ui/client@1.0.5(zod@3.25.76))(rxjs@7.8.1)
       '@ag-ui/client': 1.0.5(zod@3.25.76)
@@ -5054,15 +5054,15 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@copilotkit/web-components@1.93.1(lit@3.3.3)':
+  '@copilotkit/web-components@1.93.2(lit@3.3.3)':
     dependencies:
       lit: 3.3.3
 
-  '@copilotkit/web-inspector@1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))(zod@3.25.76)':
+  '@copilotkit/web-inspector@1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))(zod@3.25.76)':
     dependencies:
       '@ag-ui/client': 1.0.5(zod@3.25.76)
-      '@copilotkit/core': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
-      '@copilotkit/shared': 1.93.1(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/core': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
+      '@copilotkit/shared': 1.93.2(@ag-ui/core@1.0.5(zod@3.25.76))
       lit: 3.3.3
       lucide: 0.525.0
       marked: 12.0.2
@@ -5470,7 +5470,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 1.19.19(hono@4.13.23)
       ajv: 8.20.0
-      ajv-formats: 3.0.1(ajv@8.20.0)
+      ajv-formats: 3.0.1
       content-type: 1.0.5
       cors: 2.8.6
       cross-spawn: 7.1.2
@@ -5998,15 +5998,15 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.1.0': {}
 
-  '@slack/bolt@4.7.3(@types/express@5.0.6)':
+  '@slack/bolt@4.7.3(@types/express@5.0.6)(debug@4.4.3)':
     dependencies:
       '@slack/logger': 4.0.1
-      '@slack/oauth': 3.0.5
-      '@slack/socket-mode': 2.0.7
+      '@slack/oauth': 3.0.5(debug@4.4.3)
+      '@slack/socket-mode': 2.0.7(debug@4.4.3)
       '@slack/types': 2.22.0
-      '@slack/web-api': 7.19.0
+      '@slack/web-api': 7.19.0(debug@4.4.3)
       '@types/express': 5.0.6
-      axios: 1.21.1
+      axios: 1.21.1(debug@4.4.3)
       express: 5.3.0
       path-to-regexp: 8.4.2
       raw-body: 3.0.2
@@ -6021,10 +6021,10 @@ snapshots:
     dependencies:
       '@types/node': 24.19.5
 
-  '@slack/oauth@3.0.5':
+  '@slack/oauth@3.0.5(debug@4.4.3)':
     dependencies:
       '@slack/logger': 4.0.1
-      '@slack/web-api': 7.19.0
+      '@slack/web-api': 7.19.0(debug@4.4.3)
       '@types/jsonwebtoken': 9.0.10
       '@types/node': 24.19.5
       jsonwebtoken: 9.0.3
@@ -6032,10 +6032,10 @@ snapshots:
       - debug
       - supports-color
 
-  '@slack/socket-mode@2.0.7':
+  '@slack/socket-mode@2.0.7(debug@4.4.3)':
     dependencies:
       '@slack/logger': 4.0.1
-      '@slack/web-api': 7.19.0
+      '@slack/web-api': 7.19.0(debug@4.4.3)
       '@types/node': 24.19.5
       '@types/ws': 8.18.2
       eventemitter3: 5.0.4
@@ -6048,13 +6048,13 @@ snapshots:
 
   '@slack/types@2.22.0': {}
 
-  '@slack/web-api@7.19.0':
+  '@slack/web-api@7.19.0(debug@4.4.3)':
     dependencies:
       '@slack/logger': 4.0.1
       '@slack/types': 2.22.0
       '@types/node': 24.19.5
       '@types/retry': 0.12.0
-      axios: 1.21.1
+      axios: 1.21.1(debug@4.4.3)
       eventemitter3: 5.0.4
       form-data: 4.0.6
       is-electron: 2.2.2
@@ -6581,8 +6581,8 @@ snapshots:
       '@opentelemetry/api': 1.10.0
       zod: 3.25.76
 
-  ajv-formats@3.0.1(ajv@8.20.0):
-    optionalDependencies:
+  ajv-formats@3.0.1:
+    dependencies:
       ajv: 8.20.0
 
   ajv@8.20.0:
@@ -6619,9 +6619,9 @@ snapshots:
 
   aws-cdk@2.1152.0: {}
 
-  axios@1.21.1:
+  axios@1.21.1(debug@4.4.3):
     dependencies:
-      follow-redirects: 1.16.3
+      follow-redirects: 1.16.3(debug@4.4.3)
       form-data: 4.0.6
       https-proxy-agent: 5.0.1
       proxy-from-env: 2.1.0
@@ -7187,7 +7187,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  follow-redirects@1.16.3: {}
+  follow-redirects@1.16.3(debug@4.4.3):
+    optionalDependencies:
+      debug: 4.4.3
 
   form-data@4.0.6:
     dependencies:
